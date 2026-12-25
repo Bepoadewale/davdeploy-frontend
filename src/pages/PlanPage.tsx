@@ -1,13 +1,27 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
-import type { CustomerPlanRevision } from '../api/contracts';
+import type {
+  CustomerPlanRevision,
+  GeneratedPlanApplyRunHistory,
+  GeneratedPlanApplyRunSummary,
+  GeneratedPlanRunHistory,
+  GeneratedPlanRunSummary,
+} from '../api/contracts';
 import { AsyncRegion } from '../components/AsyncRegion';
-import { ReadableData, RawData } from '../components/ReadableData';
+import { ReadableData } from '../components/ReadableData';
 import { StatusBadge } from '../components/StatusBadge';
 import { ProductVisual } from '../components/ProductVisual';
 import { useAsync } from '../hooks/useAsync';
 import { downloadJson } from '../utils/downloadJson';
+import {
+  applyRunTone,
+  describeApplyRun,
+  describePlanRun,
+  healthStep as novaHealthStep,
+  latestByMode,
+  planRunTone,
+} from './novaLifecycle';
 
 type MutationBody = Record<string, unknown> | undefined;
 
@@ -16,13 +30,11 @@ function PlanDetail({
   title,
   summary,
   value,
-  raw,
 }: {
   eyebrow: string;
   title: string;
   summary: string;
   value: unknown;
-  raw?: boolean;
 }) {
   return (
     <section className="panel plan-detail">
@@ -40,7 +52,6 @@ function PlanDetail({
         <p className="plan-detail-summary">{summary}</p>
         <div className="plan-detail-content">
           <ReadableData value={value} />
-          {raw ? <RawData value={value} /> : null}
         </div>
         <button
           className="button button-quiet plan-detail-close-bottom"
@@ -93,10 +104,22 @@ export default function PlanPage() {
 
   function exportSummary() {
     if (!review) return;
-    downloadJson(`davdeploy-plan-${review.id}.json`, {
+    downloadJson(`davdeploy-plan-revision-${review.revision}.json`, {
       exported_at: new Date().toISOString(),
-      export_type: 'plan-review-evidence',
-      revision: review,
+      export_type: 'customer-plan-summary',
+      plan: {
+        title: review.title ?? review.content.summary.selected_profile,
+        revision: review.revision,
+        approval_state: review.state.toLowerCase().replaceAll('_', ' '),
+        summary: review.content.summary,
+        resources: review.content.resource_breakdown,
+        requirements: review.content.application_analysis,
+        estimated_cost: review.content.cost_estimate,
+        security: review.content.security,
+        observability: review.content.observability,
+        deployment_strategy: review.content.deployment_strategy,
+        risks: review.content.risks_and_limitations,
+      },
     });
   }
 
@@ -185,10 +208,6 @@ export default function PlanPage() {
                     <small>{resource.purpose}</small>
                   </div>
                 ))}
-                <div className="monitoring">
-                  <b>Prometheus + Grafana</b>
-                  <small>Metrics and dashboards</small>
-                </div>
               </div>
             </section>
             <div className="review-grid">
@@ -197,14 +216,12 @@ export default function PlanPage() {
                 title="Interpreted requirements"
                 summary="Repository, workload, and constraints used for this plan."
                 value={review.content.application_analysis}
-                raw
               />
               <PlanDetail
                 eyebrow="Cost"
                 title="Estimated range and assumptions"
                 summary="A planning estimate, not an AWS bill."
                 value={review.content.cost_estimate}
-                raw
               />
               <PlanDetail
                 eyebrow="Security"
@@ -240,7 +257,7 @@ export default function PlanPage() {
                   <p className="eyebrow">Governance</p>
                   <h2>
                     {review.state === 'APPROVED' || review.state === 'SELF_APPROVED'
-                      ? 'Deployment status'
+                      ? 'Decision recorded'
                       : 'Available next action'}
                   </h2>
                 </div>
@@ -324,7 +341,7 @@ export default function PlanPage() {
                   </button>
                 ) : null}
                 {review.state === 'APPROVED' || review.state === 'SELF_APPROVED' ? (
-                  <ApprovedProgress review={review} onRefresh={state.reload} />
+                  <ApprovedProgress review={review} api={api} onRefresh={state.reload} />
                 ) : null}
               </div>
             </section>
@@ -351,19 +368,6 @@ export default function PlanPage() {
                 </button>
               </form>
             </section>
-            <PlanDetail
-              eyebrow="Evidence inventory"
-              title="Technical records (optional)"
-              summary="Detailed audit records for support and review. Most customers can ignore these."
-              value={{
-                desired_state_publications: review.desired_state_publications ?? [],
-                terraform_plan_renders: review.terraform_plan_renders ?? [],
-                cloud_readiness_preflights: review.cloud_readiness_preflights ?? [],
-                terraform_plan_reviews: review.terraform_plan_reviews ?? [],
-                cloud_execution_runs: review.cloud_execution_runs ?? [],
-                local_executions: review.local_executions ?? [],
-              }}
-            />
           </>
         ) : null}
       </AsyncRegion>
@@ -373,11 +377,43 @@ export default function PlanPage() {
 
 function ApprovedProgress({
   review,
+  api,
   onRefresh,
 }: {
   review: CustomerPlanRevision;
+  api: ReturnType<typeof useAuth>['api'];
   onRefresh: () => void;
 }) {
+  const generatedRunHistory = useAsync(
+    (signal) => {
+      if (!review.project_id) {
+        return Promise.resolve({ project_id: '', items: [], next_cursor: null });
+      }
+      const query = new URLSearchParams({ revision_id: review.id, limit: '10' });
+      return api.request<GeneratedPlanRunHistory>(
+        `/api/v1/projects/${encodeURIComponent(review.project_id)}/generated-plan-runs?${query}`,
+        { signal },
+      );
+    },
+    [api, review.id, review.project_id],
+  );
+  const generatedApplyHistory = useAsync(
+    (signal) => {
+      if (!review.project_id) {
+        return Promise.resolve({ project_id: '', items: [], next_cursor: null });
+      }
+      const query = new URLSearchParams({ revision_id: review.id, limit: '10' });
+      return api.request<GeneratedPlanApplyRunHistory>(
+        `/api/v1/projects/${encodeURIComponent(review.project_id)}/generated-plan-apply-runs?${query}`,
+        { signal },
+      );
+    },
+    [api, review.id, review.project_id],
+  );
+  const generatedRun = generatedRunHistory.data?.items?.[0];
+  const novaApplies = latestByMode(generatedApplyHistory.data?.items);
+  const generatedApplyRun = novaApplies.apply;
+  const generatedTeardownRun = novaApplies.destroy;
   const latestPlanRecord = review.terraform_plan_reviews?.[0];
   const applyRecord = review.cloud_execution_runs?.find(
     (item) => item.mode === 'AUTHENTICATED_APP_RUNNER_APPLY',
@@ -385,23 +421,84 @@ function ApprovedProgress({
   const teardownRecord = review.cloud_execution_runs?.find(
     (item) => item.mode === 'AUTHENTICATED_APP_RUNNER_DESTROY',
   );
-  const planStatus = describePlanReview(latestPlanRecord);
-  const applyStatus = applyRecord
-    ? describeOperationState(applyRecord.state, 'deployment')
-    : 'Not started. Approval alone does not create resources.';
-  const teardownStatus = teardownRecord
-    ? describeOperationState(teardownRecord.state, 'teardown')
-    : 'Not started. No resources are being deleted; teardown is not available here yet.';
-  const nextStep = describeNextStep(applyRecord, teardownRecord);
+  const planStatus = generatedRun
+    ? describePlanRun(generatedRun)
+    : describePlanReview(latestPlanRecord);
+  const planStepTone = generatedRun
+    ? planRunTone(generatedRun.state)
+    : getPlanStepTone(undefined, latestPlanRecord);
+  const currentApplyRecord = applyRecord;
+  const applyStatusUnavailable = generatedApplyHistory.error && !generatedApplyRun;
+  const applyStepTone = applyStatusUnavailable
+    ? 'needs-attention'
+    : generatedApplyRun
+      ? applyRunTone(generatedApplyRun.state)
+      : getOperationStepTone(currentApplyRecord, 'deployment');
+  const healthStep = applyStatusUnavailable
+    ? {
+        tone: 'needs-attention' as const,
+        label: 'Unavailable',
+        description: 'Apply status must be confirmed before application health can be checked.',
+      }
+    : generatedApplyRun
+      ? novaHealthStep(generatedApplyRun)
+      : getHealthStep(applyRecord);
+  const teardownStepTone = generatedTeardownRun
+    ? applyRunTone(generatedTeardownRun.state)
+    : getOperationStepTone(teardownRecord, 'teardown');
+  const applyStatus = generatedApplyRun
+    ? describeApplyRun(generatedApplyRun)
+    : applyStatusUnavailable
+      ? 'Apply status could not be loaded. Refresh this page to check again.'
+      : applyRecord
+        ? describeOperationState(applyRecord.state, 'deployment')
+        : 'Not started. Approval alone does not create resources.';
+  const teardownStatus = generatedTeardownRun
+    ? describeApplyRun(generatedTeardownRun)
+    : teardownRecord
+      ? describeOperationState(teardownRecord.state, 'teardown')
+      : 'Not started. No resources are being deleted; teardown is not available here yet.';
+  const nextStep = applyStatusUnavailable
+    ? {
+        title: 'Apply status could not be confirmed',
+        description: 'This page cannot tell whether an apply has started or finished.',
+        followUp: (
+          <>
+            Refresh this page later, or check <Link to="/history">Plan history</Link> for this
+            revision’s latest status.
+          </>
+        ),
+      }
+    : generatedRun || generatedApplyRun || generatedTeardownRun
+      ? describeNovaNextStep(generatedRun, generatedApplyRun, generatedTeardownRun)
+      : describeNextStep(currentApplyRecord, teardownRecord);
+  const hasRecordedOperation = Boolean(
+    generatedRun ||
+    latestPlanRecord ||
+    generatedApplyRun ||
+    generatedTeardownRun ||
+    applyRecord ||
+    teardownRecord,
+  );
   return (
     <section className="approved-progress" aria-labelledby="deployment-progress-title">
       <div className="approved-progress-heading">
         <div>
           <p className="eyebrow">After approval</p>
-          <h3 id="deployment-progress-title">Deployment progress</h3>
+          <h3 id="deployment-progress-title">
+            {hasRecordedOperation ? 'Recorded activity' : 'Approval status'}
+          </h3>
         </div>
         <div className="approved-progress-actions">
-          <button className="button button-secondary" type="button" onClick={onRefresh}>
+          <button
+            className="button button-secondary"
+            type="button"
+            onClick={() => {
+              onRefresh();
+              generatedRunHistory.reload();
+              generatedApplyHistory.reload();
+            }}
+          >
             Refresh status
           </button>
           <Link className="button button-secondary" to="/history">
@@ -409,58 +506,116 @@ function ApprovedProgress({
           </Link>
         </div>
       </div>
-      <ol className="deployment-steps">
-        <li className="deployment-step is-complete">
-          <span className="deployment-step-marker" aria-hidden="true">
-            ✓
-          </span>
-          <div>
-            <strong>Administrator approval</strong>
-            <span>Approved · revision {review.revision}</span>
-          </div>
-        </li>
-        <li className="deployment-step">
-          <span className="deployment-step-marker" aria-hidden="true">
-            2
-          </span>
-          <div>
-            <strong>Terraform plan</strong>
-            <span>{planStatus}</span>
-          </div>
-        </li>
-        <li className="deployment-step">
-          <span className="deployment-step-marker" aria-hidden="true">
-            3
-          </span>
-          <div>
-            <strong>Deployment</strong>
-            <span>{applyStatus}</span>
-          </div>
-        </li>
-        <li className="deployment-step">
-          <span className="deployment-step-marker" aria-hidden="true">
-            4
-          </span>
-          <div>
-            <strong>Application health</strong>
-            <span>No independent health result is attached to this record.</span>
-          </div>
-        </li>
-        <li className="deployment-step">
-          <span className="deployment-step-marker" aria-hidden="true">
-            5
-          </span>
-          <div>
-            <strong>Teardown</strong>
-            <span>{teardownStatus}</span>
-          </div>
-        </li>
-      </ol>
-      <div className="approved-next-step" role="status">
-        <strong>{nextStep.title}</strong>
-        <p>{nextStep.description}</p>
-        <p>{nextStep.followUp}</p>
-      </div>
+      {!hasRecordedOperation ? (
+        <div className="approved-next-step" role="status">
+          <strong>
+            {generatedRunHistory.loading || generatedApplyHistory.loading
+              ? 'Checking plan status…'
+              : generatedRunHistory.error || generatedApplyHistory.error
+                ? 'Approval recorded. Current operation status could not be loaded.'
+                : 'Approved. No deployment has started.'}
+          </strong>
+          <p>
+            {generatedRunHistory.error || generatedApplyHistory.error
+              ? 'Plan or apply status could not be retrieved right now. Refresh this page to try again.'
+              : 'DavDeploy has recorded the administrator’s decision. Approval does not start deployment; a generated Terraform plan must be reviewed and approved separately.'}
+          </p>
+          <p>
+            Reopen this record from <Link to="/history">Plan history</Link>. Refresh it later to
+            check for updates.
+          </p>
+        </div>
+      ) : null}
+      {hasRecordedOperation ? (
+        <div className="approved-next-step current-deployment-status" role="status">
+          <span className="eyebrow">Current status</span>
+          <strong>{nextStep.title}</strong>
+          <p>{nextStep.description}</p>
+          <p>{nextStep.followUp}</p>
+        </div>
+      ) : null}
+      {hasRecordedOperation ? (
+        <details className="deployment-details">
+          <summary>View all deployment stages</summary>
+          <p className="deployment-progress-help">
+            This history shows completed and current stages as well as future stages. “Not started”
+            is informational; it does not mean an action is available on this page.
+          </p>
+          <ol className="deployment-steps" aria-label="Deployment progress">
+            <li className="deployment-step is-complete">
+              <span className="deployment-step-marker" aria-hidden="true">
+                ✓
+              </span>
+              <div>
+                <strong>Administrator approval</strong>
+                <span className="deployment-step-status">Complete</span>
+                <span>Approved · revision {review.revision}</span>
+              </div>
+            </li>
+            <li
+              className={`deployment-step is-${planStepTone}`}
+              aria-current={planStepTone === 'in-progress' ? 'step' : undefined}
+            >
+              <span className="deployment-step-marker" aria-hidden="true">
+                2
+              </span>
+              <div>
+                <strong>Terraform plan</strong>
+                <span className="deployment-step-status">{stageLabel(planStepTone)}</span>
+                <span>{planStatus}</span>
+                {generatedRun ? (
+                  <span>Nova plan request · revision {generatedRun.revision_number}</span>
+                ) : null}
+              </div>
+            </li>
+            <li
+              className={`deployment-step is-${applyStepTone}`}
+              aria-current={applyStepTone === 'in-progress' ? 'step' : undefined}
+            >
+              <span className="deployment-step-marker" aria-hidden="true">
+                3
+              </span>
+              <div>
+                <strong>Deployment</strong>
+                <span className="deployment-step-status">{stageLabel(applyStepTone)}</span>
+                <span>{applyStatus}</span>
+              </div>
+            </li>
+            <li
+              className={`deployment-step is-${healthStep.tone}`}
+              aria-current={healthStep.tone === 'in-progress' ? 'step' : undefined}
+            >
+              <span className="deployment-step-marker" aria-hidden="true">
+                4
+              </span>
+              <div>
+                <strong>Application health</strong>
+                <span className="deployment-step-status">{healthStep.label}</span>
+                <span>{healthStep.description}</span>
+              </div>
+            </li>
+            <li
+              className={`deployment-step is-${teardownStepTone}`}
+              aria-current={teardownStepTone === 'in-progress' ? 'step' : undefined}
+            >
+              <span className="deployment-step-marker" aria-hidden="true">
+                5
+              </span>
+              <div>
+                <strong>Teardown</strong>
+                <span className="deployment-step-status">{stageLabel(teardownStepTone)}</span>
+                <span>{teardownStatus}</span>
+              </div>
+            </li>
+          </ol>
+        </details>
+      ) : null}
+      {hasRecordedOperation && (generatedRunHistory.error || generatedApplyHistory.error) ? (
+        <p className="muted" role="status">
+          The latest Nova plan or apply status could not be refreshed. Refresh this page to try
+          again.
+        </p>
+      ) : null}
     </section>
   );
 }
@@ -476,10 +631,88 @@ function describeOperationState(state: unknown, phase: 'deployment' | 'teardown'
   if (state.includes('RECONCILIATION') || state.includes('UNKNOWN'))
     return 'The operation needs its outcome confirmed.';
   if (state.includes('FAIL'))
-    return 'The operation failed. Open the evidence inventory for details.';
+    return 'The operation failed. Contact workspace support for help investigating it.';
   if (state.includes('RUNNING') || state.includes('PROGRESS') || state.includes('QUEUED'))
     return phase === 'deployment' ? 'Deployment is in progress.' : 'Teardown is in progress.';
-  return 'An operation record exists; open the evidence inventory for its exact status.';
+  return 'An operation record exists, but its status is unclear. Contact workspace support for help.';
+}
+
+type ProgressTone = 'complete' | 'in-progress' | 'not-started' | 'needs-attention' | 'not-verified';
+
+function stageLabel(tone: ProgressTone): string {
+  if (tone === 'complete') return 'Complete';
+  if (tone === 'in-progress') return 'In progress';
+  if (tone === 'needs-attention') return 'Needs attention';
+  if (tone === 'not-verified') return 'Not verified';
+  return 'Not started';
+}
+
+function getPlanStepTone(
+  state: string | undefined,
+  record: Record<string, unknown> | undefined,
+): ProgressTone {
+  if (state === 'PREPARING' || state === 'BUILD_STARTED') return 'in-progress';
+  if (state === 'PLAN_READY_REVIEW_ONLY') return 'complete';
+  if (state === 'FAILED' || state === 'RECONCILIATION_REQUIRED') return 'needs-attention';
+  if (state) return 'needs-attention';
+  if (!record) return 'not-started';
+  if (record.mode === 'LOCAL_CONTRACT_ONLY' || record.state === 'LOCAL_CONTRACT_PLAN_REVIEWED')
+    return 'not-started';
+  if (record.state === 'AUTHENTICATED_PLAN_REVIEWED') return 'complete';
+  return 'needs-attention';
+}
+
+function getOperationStepTone(
+  operation: Record<string, unknown> | undefined,
+  phase: 'deployment' | 'teardown',
+): ProgressTone {
+  if (!operation) return 'not-started';
+  const state = typeof operation.state === 'string' ? operation.state : '';
+  if (state === 'READY_FOR_OPERATOR_APP_RUNNER_EXECUTION') return 'needs-attention';
+  if (isActiveOperationState(state)) return 'in-progress';
+  if (state === 'SUCCEEDED_AWAITING_OBSERVATION')
+    return phase === 'deployment' ? 'complete' : 'not-verified';
+  return 'needs-attention';
+}
+
+function getHealthStep(apply: Record<string, unknown> | undefined): {
+  tone: ProgressTone;
+  label: string;
+  description: string;
+} {
+  if (!apply) {
+    return {
+      tone: 'not-started',
+      label: 'Not started',
+      description: 'A health check can run after a deployment finishes.',
+    };
+  }
+  const state = typeof apply.state === 'string' ? apply.state : '';
+  if (isActiveOperationState(state)) {
+    return {
+      tone: 'not-started',
+      label: 'Waiting for deployment',
+      description: 'Health is checked only after the deployment operation finishes.',
+    };
+  }
+  if (state === 'SUCCEEDED_AWAITING_OBSERVATION') {
+    return {
+      tone: 'not-verified',
+      label: 'Not verified',
+      description: 'No independent health result is attached to this record.',
+    };
+  }
+  return {
+    tone: 'needs-attention',
+    label: 'Unavailable',
+    description: 'Health cannot be confirmed from the current deployment record.',
+  };
+}
+
+function isActiveOperationState(state: string): boolean {
+  return ['QUEUED', 'PENDING', 'STARTED', 'RUNNING', 'IN_PROGRESS', 'PROGRESS'].some((part) =>
+    state.includes(part),
+  );
 }
 
 function describePlanReview(record: Record<string, unknown> | undefined): string {
@@ -488,7 +721,7 @@ function describePlanReview(record: Record<string, unknown> | undefined): string
     return 'A local plan contract was recorded. It is not a customer-account Terraform plan.';
   if (record.state === 'AUTHENTICATED_PLAN_REVIEWED')
     return 'A customer-account plan review was recorded. Final costed approval is still required.';
-  return 'A plan review record exists. Open the technical records for its details.';
+  return 'A plan review record exists, but its status is unclear. Contact workspace support for help.';
 }
 
 function describeNextStep(
@@ -497,10 +730,7 @@ function describeNextStep(
 ): { title: string; description: string; followUp: ReactNode } {
   const applyState = typeof apply?.state === 'string' ? apply.state : '';
   const teardownState = typeof teardown?.state === 'string' ? teardown.state : '';
-  const isActive = (state: string) =>
-    ['QUEUED', 'PENDING', 'STARTED', 'RUNNING', 'IN_PROGRESS'].some((part) => state.includes(part));
-
-  if (teardown && isActive(teardownState)) {
+  if (teardown && isActiveOperationState(teardownState)) {
     return {
       title: 'Teardown in progress',
       description:
@@ -513,7 +743,7 @@ function describeNextStep(
       ),
     };
   }
-  if (apply && isActive(applyState)) {
+  if (apply && isActiveOperationState(applyState)) {
     return {
       title: 'Deployment in progress',
       description:
@@ -526,6 +756,18 @@ function describeNextStep(
       ),
     };
   }
+  if (applyState === 'CANCELLED') {
+    return {
+      title: 'Apply was cancelled',
+      description: 'Check the run history before requesting another change.',
+      followUp: (
+        <>
+          Contact <Link to="/settings">workspace support</Link> if you are unsure whether any
+          resources changed. Reopen this plan from <Link to="/history">Plan history</Link>.
+        </>
+      ),
+    };
+  }
   if (applyState === 'READY_FOR_OPERATOR_APP_RUNNER_EXECUTION') {
     return {
       title: 'Deployment is waiting for an operator',
@@ -533,7 +775,7 @@ function describeNextStep(
         'A pilot deployment request is ready, but this customer page cannot start that operation.',
       followUp: (
         <>
-          Ask your workspace administrator to review the technical records. Reopen this plan from{' '}
+          Contact <Link to="/settings">workspace support</Link> for help. Reopen this plan from{' '}
           <Link to="/history">Plan history</Link>.
         </>
       ),
@@ -569,10 +811,11 @@ function describeNextStep(
     return {
       title: 'An operation needs attention',
       description:
-        'A recorded lifecycle operation failed. Review its technical records; this page has no recovery action.',
+        'A recorded lifecycle operation failed. This page cannot recover it; contact workspace support for help.',
       followUp: (
         <>
-          Refresh for updates, or reopen this revision from <Link to="/history">Plan history</Link>.
+          <Link to="/settings">Contact workspace support</Link>, or reopen this revision from{' '}
+          <Link to="/history">Plan history</Link>.
         </>
       ),
     };
@@ -587,5 +830,127 @@ function describeNextStep(
         Plan, apply, health, and deletion updates appear here only when the backend records them.
       </>
     ),
+  };
+}
+
+type NextStep = { title: string; description: string; followUp: ReactNode };
+
+const historyLink = (
+  <>
+    Return to <Link to="/history">Plan history</Link> to reopen this revision later.
+  </>
+);
+const supportLink = (
+  <>
+    <Link to="/settings">Contact workspace support</Link>, or reopen this revision from{' '}
+    <Link to="/history">Plan history</Link>.
+  </>
+);
+
+/** The operation the latest plan request led to, if it has started. */
+function currentNovaOperation(
+  plan: GeneratedPlanRunSummary | undefined,
+  deployment: GeneratedPlanApplyRunSummary | undefined,
+  teardown: GeneratedPlanApplyRunSummary | undefined,
+): GeneratedPlanApplyRunSummary | undefined {
+  const operations = [deployment, teardown].filter((item): item is GeneratedPlanApplyRunSummary =>
+    Boolean(item),
+  );
+  if (plan) return operations.find((item) => item.artifact_id === plan.artifact_id);
+  return operations.sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''))[0];
+}
+
+function describeNovaNextStep(
+  plan: GeneratedPlanRunSummary | undefined,
+  deployment: GeneratedPlanApplyRunSummary | undefined,
+  teardown: GeneratedPlanApplyRunSummary | undefined,
+): NextStep {
+  const operation = currentNovaOperation(plan, deployment, teardown);
+  if (operation) {
+    const destroying = operation.plan_mode === 'destroy';
+    switch (operation.state) {
+      case 'QUEUED':
+      case 'DISPATCHING':
+      case 'BUILD_STARTED':
+        return {
+          title: destroying ? 'Teardown in progress' : 'Deployment in progress',
+          description: destroying
+            ? 'Resources may still exist while deletion runs. Do not assume teardown is complete yet.'
+            : 'Terraform is applying the approved plan. Application health has not been confirmed yet.',
+          followUp: <>Refresh this page for updates. {historyLink}</>,
+        };
+      case 'APPLIED_HEALTHY':
+        return {
+          title: 'Deployed and healthy',
+          description:
+            'The approved plan was applied and every health check passed against the running application.',
+          followUp: historyLink,
+        };
+      case 'APPLIED_UNHEALTHY':
+        return {
+          title: 'Deployed, but health checks failed',
+          description:
+            'The infrastructure was created, but the application did not pass its health checks.',
+          followUp: supportLink,
+        };
+      case 'DESTROYED_VERIFIED':
+        return {
+          title: 'Torn down and verified',
+          description:
+            'The teardown finished and DavDeploy checked in your AWS account that every resource is gone.',
+          followUp: historyLink,
+        };
+      case 'TEARDOWN_INCOMPLETE':
+        return {
+          title: 'Teardown is incomplete',
+          description:
+            'The teardown finished, but some resources are still present in your AWS account.',
+          followUp: supportLink,
+        };
+      default:
+        return {
+          title: destroying ? 'Teardown needs attention' : 'Deployment needs attention',
+          description: describeApplyRun(operation),
+          followUp: supportLink,
+        };
+    }
+  }
+  if (!plan) {
+    return {
+      title: 'What happens next',
+      description:
+        'Approval records permission to continue; it does not start a Terraform plan or create AWS resources.',
+      followUp: historyLink,
+    };
+  }
+  const destroying = plan.plan_mode === 'destroy';
+  if (plan.state === 'PLAN_READY_REVIEW_ONLY')
+    return {
+      title: destroying
+        ? 'Teardown plan ready for review'
+        : 'Plan created; costed review is still needed',
+      description: destroying
+        ? 'The teardown plan lists what will be deleted. Nothing has been deleted yet.'
+        : 'The Terraform plan is ready and has not been applied. Cost review and final approval are separate steps.',
+      followUp: historyLink,
+    };
+  if (plan.state === 'FAILED')
+    return {
+      title: destroying ? 'Teardown plan failed' : 'Plan generation failed',
+      description: 'No change was made to your AWS account.',
+      followUp: supportLink,
+    };
+  if (plan.state === 'RECONCILIATION_REQUIRED')
+    return {
+      title: 'Plan status needs confirmation',
+      description:
+        'DavDeploy cannot yet confirm the outcome of this planning request. Do not start another request until its status is resolved.',
+      followUp: supportLink,
+    };
+  return {
+    title: destroying ? 'Teardown planning is in progress' : 'Terraform planning is in progress',
+    description:
+      'Nova and Terraform are preparing a review-only plan. Planning does not change your AWS account.',
+    followUp: <>Refresh this page to check again. {historyLink}</>,
   };
 }

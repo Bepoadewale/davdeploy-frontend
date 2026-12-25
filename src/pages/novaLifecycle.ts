@@ -1,0 +1,205 @@
+import type { GeneratedPlanApplyRunSummary, GeneratedPlanRunSummary } from '../api/contracts';
+
+/**
+ * Customer wording for the hosted plan → approve → apply → teardown lifecycle.
+ *
+ * State names follow the backend exactly. A plan request and its apply run say
+ * whether they deploy or tear down (`plan_mode`); older records without it are
+ * read as deploys, which is what they were.
+ */
+
+export type PlanMode = 'apply' | 'destroy';
+export type ProgressTone =
+  'complete' | 'in-progress' | 'not-started' | 'needs-attention' | 'not-verified';
+
+export const PLAN_RUN_ACTIVE_STATES = new Set([
+  'QUEUED',
+  'PREPARING',
+  'BUILD_STARTED',
+  'BUILD_SUCCEEDED_UNVERIFIED',
+]);
+export const APPLY_RUN_ACTIVE_STATES = new Set(['QUEUED', 'DISPATCHING', 'BUILD_STARTED']);
+
+export function modeOf(run: { plan_mode?: string | null } | undefined): PlanMode {
+  return run?.plan_mode === 'destroy' ? 'destroy' : 'apply';
+}
+
+/** The newest record of each mode; history pages arrive newest first. */
+export function latestByMode<T extends { plan_mode?: string | null }>(
+  items: T[] | undefined,
+): Partial<Record<PlanMode, T>> {
+  const latest: Partial<Record<PlanMode, T>> = {};
+  for (const item of items ?? []) {
+    const mode = modeOf(item);
+    if (!latest[mode]) latest[mode] = item;
+  }
+  return latest;
+}
+
+export function describePlanRun(run: GeneratedPlanRunSummary): string {
+  const subject = modeOf(run) === 'destroy' ? 'teardown plan' : 'deployment plan';
+  switch (run.state) {
+    case 'QUEUED':
+      return `The ${subject} is queued.`;
+    case 'PREPARING':
+      return `Nova is preparing the ${subject}.`;
+    case 'BUILD_STARTED':
+    case 'BUILD_SUCCEEDED_UNVERIFIED':
+      return `Terraform is creating the ${subject}.`;
+    case 'PLAN_READY_REVIEW_ONLY':
+      return modeOf(run) === 'destroy'
+        ? 'The teardown plan is ready for review. Nothing has been deleted.'
+        : 'Terraform plan is ready for review. It has not been applied.';
+    case 'FAILED':
+      return `The ${subject} could not be created.`;
+    case 'RECONCILIATION_REQUIRED':
+      return `The ${subject} status needs confirmation. Contact workspace support for help.`;
+    default:
+      return `A ${subject} request exists, but its status is unclear. Contact workspace support for help.`;
+  }
+}
+
+export function planRunTone(state: string | undefined): ProgressTone {
+  if (!state) return 'not-started';
+  if (PLAN_RUN_ACTIVE_STATES.has(state)) return 'in-progress';
+  if (state === 'PLAN_READY_REVIEW_ONLY') return 'complete';
+  return 'needs-attention';
+}
+
+const RETRYABLE_DISPATCH_ERRORS = new Set([
+  'APPLY_BUILD_OUTCOME_UNCERTAIN',
+  'APPLY_DISPATCH_LEASE_EXPIRED',
+]);
+
+/** A dispatch that recorded no build can be re-queued; anything else needs support. */
+export function canRetryDispatch(run: GeneratedPlanApplyRunSummary): boolean {
+  return (
+    run.state === 'RECONCILIATION_REQUIRED' &&
+    typeof run.error_code === 'string' &&
+    RETRYABLE_DISPATCH_ERRORS.has(run.error_code)
+  );
+}
+
+export function describeApplyRun(run: GeneratedPlanApplyRunSummary): string {
+  const destroying = modeOf(run) === 'destroy';
+  switch (run.state) {
+    case 'QUEUED':
+    case 'DISPATCHING':
+      return destroying ? 'Teardown is queued.' : 'Deployment is queued.';
+    case 'BUILD_STARTED':
+      return destroying
+        ? 'Teardown is running. Resources may still exist.'
+        : 'Deployment is running. Application health is not confirmed yet.';
+    case 'APPLIED_HEALTHY':
+      return 'Deployed. Health checks passed.';
+    case 'APPLIED_UNHEALTHY':
+      return 'Deployed, but health checks failed.';
+    case 'DESTROYED_VERIFIED':
+      return 'Torn down. DavDeploy checked that every resource is gone.';
+    case 'TEARDOWN_INCOMPLETE':
+      return 'Teardown finished, but some resources are still present.';
+    case 'RECONCILIATION_REQUIRED':
+      return canRetryDispatch(run)
+        ? `The ${destroying ? 'teardown' : 'deployment'} did not start. It can be retried safely.`
+        : `The ${destroying ? 'teardown' : 'deployment'} outcome needs confirmation. Do not start another one until it is resolved.`;
+    case 'FAILED':
+      return `The ${destroying ? 'teardown' : 'deployment'} failed. Contact workspace support for help.`;
+    case 'CANCELLED':
+      return `The ${destroying ? 'teardown' : 'deployment'} was cancelled.`;
+    default:
+      return `A ${destroying ? 'teardown' : 'deployment'} record exists, but its status is unclear. Contact workspace support for help.`;
+  }
+}
+
+export function applyRunTone(state: string | undefined): ProgressTone {
+  if (!state) return 'not-started';
+  if (APPLY_RUN_ACTIVE_STATES.has(state)) return 'in-progress';
+  if (state === 'APPLIED_HEALTHY' || state === 'APPLIED_UNHEALTHY') return 'complete';
+  if (state === 'DESTROYED_VERIFIED') return 'complete';
+  return 'needs-attention';
+}
+
+export interface HealthStep {
+  tone: ProgressTone;
+  label: string;
+  description: string;
+}
+
+export function healthStep(deployment: GeneratedPlanApplyRunSummary | undefined): HealthStep {
+  if (!deployment)
+    return {
+      tone: 'not-started',
+      label: 'Not started',
+      description: 'Health is checked after a deployment finishes.',
+    };
+  if (deployment.state === 'APPLIED_HEALTHY')
+    return {
+      tone: 'complete',
+      label: 'Healthy',
+      description: 'DavDeploy called the deployed application and every health check passed.',
+    };
+  if (deployment.state === 'APPLIED_UNHEALTHY')
+    return {
+      tone: 'needs-attention',
+      label: 'Unhealthy',
+      description: 'The deployment finished, but at least one health check failed.',
+    };
+  if (APPLY_RUN_ACTIVE_STATES.has(deployment.state))
+    return {
+      tone: 'not-started',
+      label: 'Waiting for deployment',
+      description: 'Health is checked only after the deployment finishes.',
+    };
+  return {
+    tone: 'needs-attention',
+    label: 'Unavailable',
+    description: 'Health cannot be confirmed from the current deployment record.',
+  };
+}
+
+/** Short history label for the latest apply run of a revision. */
+export function applyRunLabel(run: GeneratedPlanApplyRunSummary): string {
+  const destroying = modeOf(run) === 'destroy';
+  switch (run.state) {
+    case 'QUEUED':
+    case 'DISPATCHING':
+      return destroying ? 'Teardown queued' : 'Deployment queued';
+    case 'BUILD_STARTED':
+      return destroying ? 'Teardown in progress' : 'Deployment in progress';
+    case 'APPLIED_HEALTHY':
+      return 'Deployed · healthy';
+    case 'APPLIED_UNHEALTHY':
+      return 'Deployed · health checks failed';
+    case 'DESTROYED_VERIFIED':
+      return 'Torn down · verified';
+    case 'TEARDOWN_INCOMPLETE':
+      return 'Teardown incomplete';
+    case 'RECONCILIATION_REQUIRED':
+      return destroying ? 'Teardown needs attention' : 'Deployment needs attention';
+    case 'FAILED':
+      return destroying ? 'Teardown failed' : 'Deployment failed';
+    case 'CANCELLED':
+      return destroying ? 'Teardown cancelled' : 'Deployment cancelled';
+    default:
+      return destroying ? 'Teardown status unclear' : 'Deployment status unclear';
+  }
+}
+
+export function planRunLabel(run: GeneratedPlanRunSummary): string {
+  const destroying = modeOf(run) === 'destroy';
+  switch (run.state) {
+    case 'QUEUED':
+    case 'PREPARING':
+    case 'BUILD_STARTED':
+    case 'BUILD_SUCCEEDED_UNVERIFIED':
+      return destroying ? 'Teardown plan in progress' : 'Deployment plan in progress';
+    case 'PLAN_READY_REVIEW_ONLY':
+      return destroying ? 'Teardown plan ready · nothing deleted' : 'Plan ready · not applied';
+    case 'FAILED':
+      return destroying ? 'Teardown plan failed' : 'Plan generation failed';
+    case 'RECONCILIATION_REQUIRED':
+      return 'Plan status needs confirmation';
+    default:
+      return 'Plan status unclear';
+  }
+}
