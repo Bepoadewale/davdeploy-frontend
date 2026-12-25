@@ -117,6 +117,25 @@ describe('browser-session Pages Function', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('https://api.example.test/api/v1/me');
   });
 
+  it('fails closed when the refresh cookie contains malformed URL encoding', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    const response = await onRequest({
+      request: request('/api/v1/me', {
+        headers: {
+          Cookie:
+            `davdeploy_browser_id=${token(Math.floor(Date.now() / 1000) + 10)}; ` +
+            'davdeploy_browser_refresh=%E0%A4%A',
+        },
+      }),
+      env,
+    });
+
+    expect(response.status).toBe(401);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('rejects a cross-site cookie-authenticated mutation', async () => {
     const response = await onRequest({
       request: request('/api/v1/plans', {
