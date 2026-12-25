@@ -1,49 +1,61 @@
-# Browser session token refresh and 30-day sign-in
+# ticket111 — silently refresh browser sessions for 30 days
 
-## Goal
+PR: https://github.com/Bepoadewale/davdeploy-frontend/pull/111
 
-Keep a signed-in browser session active for DavDeploy's configured 30-day sign-in period. Refresh the 15-minute ID token silently; do not require the customer to enter their password and authenticator code every time that token expires.
+## Problem / goal
 
-## Current state
+Keep browser sign-in active for the configured 30-day Cognito refresh-token period. The 15-minute ID-token expiry must be renewed silently, without asking customers for their password and authenticator code every time.
 
-- Cognito is configured for a 30-day refresh token and 15-minute ID/access tokens.
-- The Pages Function gives the ID cookie a 900-second lifetime, which is appropriate because it renews the ID token through Cognito.
-- The refresh cookie currently lasts one day. The cookie writer URL-encodes values, but the parser forwards the encoded refresh token without decoding it. Cognito refresh tokens can contain characters that require URL encoding, so a refresh can fail and send the browser back through password and TOTP sign-in.
-- The production deployment's refresh behavior has not yet been exercised in a live browser for this change.
+## Current repo state
 
-## References
+- Frontend `main` is `f645d64` before this PR.
+- The live Cognito app client is configured for a 30-day refresh token and 15-minute access and ID tokens.
+- The existing Pages Function sets a 900-second ID cookie and a one-day refresh cookie. It URL-encodes cookie values when setting them but did not decode them before sending the refresh token to Cognito. Reserved characters in the opaque token can therefore cause a failed refresh.
+- The function's existing test used a plain refresh-token value, so it did not cover the encoding round-trip or the 30-day browser lifetime.
 
-- `functions/api/v1/[[path]].ts`
-- `functions/api/v1/[[path]].test.ts`
-- `src/auth/AuthContext.tsx`
-- `docs/CLOUDFLARE_DEPLOY_HANDOFF.md`
-- AWS Cognito app client: 15-minute ID/access tokens, 30-day refresh token.
+## Research / references used
 
-## Planned work
+- `functions/api/v1/[[path]].ts` and its tests.
+- `src/auth/AuthContext.tsx` and `src/auth/cognitoEmail.ts`.
+- `docs/CLOUDFLARE_DEPLOY_HANDOFF.md`.
+- AWS Cognito's live app-client configuration and [refresh-token documentation](https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-the-refresh-token.html).
 
-- Decode URL-encoded cookie values before using them for a Cognito token refresh; reject malformed values safely.
-- Keep the 15-minute ID cookie and extend the HttpOnly refresh cookie to 30 days.
-- Test a refresh token containing reserved URL characters and verify the renewed ID token and cookie lifetimes.
-- Update the browser deployment handoff to describe the 30-day period and the silent 15-minute refresh.
+## Work planned for the PR
+
+- Decode percent-encoded cookie values safely before using them for Cognito token refresh.
+- Keep the ID-token cookie at 15 minutes and make the HttpOnly refresh cookie last 30 days.
+- Cover encoded refresh tokens with reserved characters, malformed encoding, silent refresh, and both cookie lifetimes.
+- Update the production browser-session handoff to describe the 30-day period.
 
 ## Acceptance criteria
 
-- [ ] The Pages Function silently renews an expired 15-minute ID token using the stored refresh token without an MFA challenge.
-- [ ] The refresh cookie is HttpOnly, Secure, host-only, SameSite=Lax, and expires after 30 days; the ID cookie remains 15 minutes.
-- [ ] Reserved characters in an opaque Cognito refresh token survive the cookie round-trip unchanged.
-- [ ] The existing Cognito app client remains configured for a 30-day refresh token and 15-minute ID/access tokens.
-- [ ] Required CI passes, the production Pages deployment succeeds, and a browser session stays signed in across an ID-token refresh.
+- [ ] An expired 15-minute ID token is refreshed silently through the same-origin Pages Function.
+- [ ] Reserved characters in the Cognito refresh token survive the cookie round-trip unchanged; malformed encoding fails closed.
+- [ ] The refresh cookie is Secure, HttpOnly, host-only, SameSite=Lax, and lasts 30 days; the ID cookie remains 15 minutes.
+- [ ] Cognito remains configured for a 30-day refresh token and 15-minute access/ID tokens.
+- [ ] Required CI passes, production Pages deployment succeeds, and an authenticated browser session survives an ID-token refresh without a new TOTP challenge.
 
-## Validation
+## Acceptance status
 
-Pending implementation and clean frontend verification.
+Implementation is on the draft PR. Required checks and production browser verification are pending.
 
-## Evidence and boundaries
+## Tests / validation performed
 
-- The refresh cookie contains a refresh token, so it remains HttpOnly and is never copied into browser storage or logs.
-- No Cognito MFA requirement is removed. Password plus TOTP is still required for a new sign-in after the 30-day refresh period or an explicit sign-out.
-- The 15-minute access and ID token lifetimes remain unchanged.
+- Read-only AWS check confirmed the live app-client token lifetimes.
+- The first PR CI run found ticket-heading and Prettier issues; those are being corrected. No claim of passing verification yet.
 
-## Follow-up
+## Evidence files produced
 
-- Record the live production browser refresh and 30-day cookie configuration after deployment.
+- `docs/test/test111.md`
+- `functions/api/v1/[[path]].test.ts`
+
+## Boundaries
+
+- MFA stays required for a new sign-in after explicit sign-out or refresh-token expiry.
+- The 15-minute access and ID token lifetimes stay unchanged.
+- Refresh tokens remain in Secure, HttpOnly, host-only cookies and never enter browser storage or logs.
+- No customer infrastructure or backend Terraform is changed.
+
+## Follow-up work
+
+- After merge and the automatic Pages deployment, verify an authenticated browser refresh and record the result here.

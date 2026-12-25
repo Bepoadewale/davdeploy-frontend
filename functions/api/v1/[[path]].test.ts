@@ -70,7 +70,9 @@ describe('browser-session Pages Function', () => {
 
     expect(fetchMock.mock.calls[0][0]).toBe('https://auth.example.test/oauth2/token');
     const refreshRequest = fetchMock.mock.calls[0][1] as RequestInit;
-    expect(new URLSearchParams(String(refreshRequest.body)).get('refresh_token')).toBe(refreshToken);
+    expect(new URLSearchParams(String(refreshRequest.body)).get('refresh_token')).toBe(
+      refreshToken,
+    );
     expect(fetchMock.mock.calls[1][0]).toBe('https://api.example.test/api/v1/me');
     expect(
       new Headers((fetchMock.mock.calls[1][1] as RequestInit).headers).get('Authorization'),
