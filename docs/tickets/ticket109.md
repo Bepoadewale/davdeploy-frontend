@@ -1,4 +1,6 @@
-# ticket109: Plan history shows current status, and times are shown in the viewer's zone
+# ticket109 — Plan history shows current status, and times are shown in the viewer's zone
+
+PR: [#109](https://github.com/Bepoadewale/davdeploy-frontend/pull/109)
 
 ## Problem / goal
 
