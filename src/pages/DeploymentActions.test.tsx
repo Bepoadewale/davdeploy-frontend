@@ -530,6 +530,73 @@ describe('deploy and teardown actions on an approved revision', () => {
     expect(screen.getByText(/your current deployment stays as it is/i)).toBeInTheDocument();
   });
 
+  it('lets an administrator confirm a plan whose build was lost, without a second build', async () => {
+    mockApi({
+      plans: [
+        planRun({
+          state: 'RECONCILIATION_REQUIRED',
+          error_code: 'BUILD_START_RECONCILIATION_REQUIRED',
+          artifact_id: null,
+        }),
+      ],
+    });
+    const user = userEvent.setup();
+    renderPlan();
+    await user.click(await screen.findByRole('button', { name: 'Check the plan’s status' }));
+    await waitFor(() =>
+      expect(posted('/api/v1/generated-plan-runs/run-1/reconcile-build')).toEqual(
+        expect.objectContaining({ retrySafe: false }),
+      ),
+    );
+  });
+
+  it('checks or discards an attempt whose input may not have been saved', async () => {
+    mockApi({
+      plans: [
+        planRun({
+          state: 'RECONCILIATION_REQUIRED',
+          error_code: 'INPUT_STAGE_RECONCILIATION_REQUIRED',
+          artifact_id: null,
+        }),
+      ],
+    });
+    const user = userEvent.setup();
+    renderPlan();
+    await user.click(await screen.findByRole('button', { name: 'Discard this attempt' }));
+    await waitFor(() =>
+      expect(posted('/api/v1/generated-plan-runs/run-1/reconcile-input')).toEqual(
+        expect.objectContaining({ body: { abandon_attempt: true } }),
+      ),
+    );
+  });
+
+  it('discards an interrupted plan write and leaves recovery to administrators', async () => {
+    mockApi({
+      plans: [
+        planRun({
+          state: 'RECONCILIATION_REQUIRED',
+          error_code: 'PROPOSAL_GENERATION_RECONCILIATION_REQUIRED',
+          artifact_id: null,
+        }),
+      ],
+    });
+    const user = userEvent.setup();
+    const { unmount } = renderPlan();
+    await user.click(await screen.findByRole('button', { name: 'Discard this attempt' }));
+    await waitFor(() =>
+      expect(posted('/api/v1/generated-plan-runs/run-1/reconcile-generation')).toEqual(
+        expect.objectContaining({ body: { abandon_attempt: true } }),
+      ),
+    );
+    unmount();
+    auth.profile.user.role = 'developer';
+    renderPlan();
+    expect(
+      await screen.findByText(/a workspace administrator can check it from this page/i),
+    ).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Discard this attempt' })).not.toBeInTheDocument();
+  });
+
   it('refreshes on its own while a deployment runs', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {

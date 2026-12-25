@@ -60,6 +60,9 @@ const required = [
   ['post', '/api/v1/generated-plan-runs/{run_id}/replan'],
   ['post', '/api/v1/customer-plan-revisions/{revision_id}/cloud-execution-runs'],
   ['post', '/api/v1/cloud-execution-runs/{run_id}/execute'],
+  ['post', '/api/v1/generated-plan-runs/{run_id}/reconcile-build'],
+  ['post', '/api/v1/generated-plan-runs/{run_id}/reconcile-input'],
+  ['post', '/api/v1/generated-plan-runs/{run_id}/reconcile-generation'],
 ];
 
 const missing = required.filter(([method, path]) => !document.paths?.[path]?.[method]);
