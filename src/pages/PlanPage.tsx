@@ -14,6 +14,7 @@ import { StatusBadge } from '../components/StatusBadge';
 import { ProductVisual } from '../components/ProductVisual';
 import { useAsync } from '../hooks/useAsync';
 import { downloadJson } from '../utils/downloadJson';
+import { ConstraintRevision } from './ConstraintRevision';
 import { DeploymentActions } from './DeploymentActions';
 import {
   applyRunTone,
@@ -340,6 +341,10 @@ export default function PlanPage() {
                   >
                     Create revised draft
                   </button>
+                ) : null}
+                {(review.state === 'DRAFT' || review.state === 'REJECTED') &&
+                profile?.user.subject === review.creator_subject ? (
+                  <ConstraintRevision review={review} api={api} />
                 ) : null}
                 {review.state === 'APPROVED' || review.state === 'SELF_APPROVED' ? (
                   <ApprovedProgress
