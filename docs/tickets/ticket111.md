@@ -29,21 +29,21 @@ Keep browser sign-in active for the configured 30-day Cognito refresh-token peri
 
 ## Acceptance criteria
 
-- [ ] An expired 15-minute ID token is refreshed silently through the same-origin Pages Function, including after the ID cookie expires during an idle gap.
-- [ ] Reserved characters in the Cognito refresh token survive the cookie round-trip unchanged; malformed encoding fails closed.
-- [ ] The refresh cookie is Secure, HttpOnly, host-only, SameSite=Lax, and lasts 30 days; the ID cookie remains 15 minutes.
+- [x] An expired 15-minute ID token is refreshed silently through the same-origin Pages Function, including after the ID cookie expires during an idle gap.
+- [x] Reserved characters in the Cognito refresh token survive the cookie round-trip unchanged; malformed encoding fails closed.
+- [x] The refresh cookie is Secure, HttpOnly, host-only, SameSite=Lax, and lasts 30 days; the ID cookie remains 15 minutes.
 - [x] Cognito remains configured for a 30-day refresh token and 15-minute access/ID tokens.
 - [ ] Required CI passes, production Pages deployment succeeds, and an authenticated browser session survives an ID-token refresh without a new TOTP challenge.
 
 ## Acceptance status
 
-The branch now includes main's idle-gap renewal change from PR #112. CI must rerun against the combined implementation. Production deployment and authenticated production browser verification remain pending.
+Combined-code CI and the PR preview passed in run [51775731229](https://github.com/Bepoadewale/davdeploy-frontend/actions/runs/51775731229). Production deployment and authenticated production browser verification remain pending.
 
 ## Tests / validation performed
 
 - Read-only AWS check confirmed the live app-client token lifetimes: 30-day refresh token, 15-minute access and ID tokens.
-- Before rebasing onto PR #112, required PR CI passed: `npm run verify`, `npm run test:browser`, and `npm run check:pr-evidence` in run [51775095325](https://github.com/Bepoadewale/davdeploy-frontend/actions/runs/51775095325). The combined branch needs a fresh CI run.
-- Cloudflare Pages preview deployment passed for that earlier commit. Production deployment and a real authenticated session refresh still need verification after merge.
+- Required PR CI passed on the combined branch: `npm run verify`, `npm run test:browser`, and `npm run check:pr-evidence` in run [51775731229](https://github.com/Bepoadewale/davdeploy-frontend/actions/runs/51775731229).
+- Cloudflare Pages preview deployment passed. Production deployment and a real authenticated session refresh still need verification after merge.
 
 ## Evidence files produced
 
