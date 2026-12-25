@@ -65,6 +65,37 @@ describe('browser-session Pages Function', () => {
     expect(await response.json()).toEqual({ workspace: 'ok' });
   });
 
+  it('renews after an idle gap in which the identity cookie expired', async () => {
+    const newToken = token(Math.floor(Date.now() / 1000) + 900);
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ id_token: newToken }), { status: 200 }))
+      .mockResolvedValueOnce(new Response('{"workspace":"ok"}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const response = await onRequest({
+      request: request('/api/v1/me', { headers: { Cookie: 'davdeploy_browser_refresh=refresh' } }),
+      env,
+    });
+
+    expect(fetchMock.mock.calls[0][0]).toBe('https://auth.example.test/oauth2/token');
+    expect(
+      new Headers((fetchMock.mock.calls[1][1] as RequestInit).headers).get('Authorization'),
+    ).toBe(`Bearer ${newToken}`);
+    expect(response.headers.getSetCookie().join('\n')).toContain('davdeploy_browser_id=');
+    expect(response.status).toBe(200);
+  });
+
+  it('does not renew without any session cookie', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('{}', { status: 401 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await onRequest({ request: request('/api/v1/me'), env });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe('https://api.example.test/api/v1/me');
+  });
+
   it('rejects a cross-site cookie-authenticated mutation', async () => {
     const response = await onRequest({
       request: request('/api/v1/plans', {

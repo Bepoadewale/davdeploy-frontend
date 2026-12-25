@@ -117,11 +117,12 @@ export const onRequest = async ({ request, env }: { request: Request; env: Env }
   let identityToken = stored[ID_COOKIE];
   const refreshToken = stored[REFRESH_COOKIE];
   let renewed = false;
-  if (
-    !suppliedAuthorization &&
+  // The identity cookie lives only as long as its token, so after an idle gap it is
+  // gone while the refresh cookie remains: renew in that case too.
+  const identityExpiring =
     identityToken &&
-    jwtExpiresAt(identityToken) <= Math.floor(Date.now() / 1000) + REFRESH_EARLY_SECONDS
-  ) {
+    jwtExpiresAt(identityToken) <= Math.floor(Date.now() / 1000) + REFRESH_EARLY_SECONDS;
+  if (!suppliedAuthorization && (identityExpiring || (!identityToken && refreshToken))) {
     if (!refreshToken)
       return Response.json({ message: 'Your session has ended. Sign in again.' }, { status: 401 });
     identityToken = await renew(env, refreshToken);
