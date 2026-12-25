@@ -7,13 +7,25 @@ interface Env {
 const ID_COOKIE = 'davdeploy_browser_id';
 const REFRESH_COOKIE = 'davdeploy_browser_refresh';
 const REFRESH_EARLY_SECONDS = 60;
-const REFRESH_MAX_AGE = 60 * 60 * 24;
+const REFRESH_MAX_AGE = 60 * 60 * 24 * 30;
+
+function decodeCookieValue(value: string | undefined): string {
+  if (!value) return '';
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return '';
+  }
+}
 
 function cookies(request: Request): Record<string, string> {
   return Object.fromEntries(
     (request.headers.get('Cookie') ?? '')
       .split(';')
-      .map((entry) => entry.trim().split(/=(.*)/s, 2))
+      .map((entry) => {
+        const [name, value] = entry.trim().split(/=(.*)/s, 2);
+        return [name, decodeCookieValue(value)] as const;
+      })
       .filter(([name]) => Boolean(name)),
   );
 }

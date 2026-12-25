@@ -77,8 +77,9 @@ configuration is available.
 6. Open browser developer tools: confirm API calls use the same-origin `/api/v1/*` proxy, no token
    or secret appears in local/session storage or the bundle, and security headers are present.
 7. Close the DavDeploy tab, reopen `https://davdeploy.tech`, and confirm the workspace restores
-   for the one-day refresh-session period. Sign out, reopen the site, and confirm a new password
-   and authenticator sign-in is required.
+   for the 30-day refresh-session period. Leave the tab open past the 15-minute ID-token lifetime
+   and confirm API activity silently renews the token without another authenticator challenge.
+   Sign out, reopen the site, and confirm a new password and authenticator sign-in is required.
 8. Exercise a read-only dashboard and a local/plan-only workflow before enabling any live execution.
 
 If authentication or API calls fail, verify the exact Pages origin in API CORS and OIDC callback
