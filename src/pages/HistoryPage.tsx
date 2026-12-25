@@ -17,6 +17,7 @@ import { EmptyState } from '../components/EmptyState';
 import { StatusBadge } from '../components/StatusBadge';
 import { ProductVisual } from '../components/ProductVisual';
 import { useAsync } from '../hooks/useAsync';
+import { applyRunLabel, planRunLabel } from './novaLifecycle';
 
 interface ProjectHistory {
   project: ProjectSummary;
@@ -115,7 +116,7 @@ export default function HistoryPage() {
             const run = history.latestRunsByRevision[plan.id];
             const applyRun = history.latestAppliesByRevision[plan.id];
             const value =
-              `${plan.title} ${plan.state} ${run ? describeRunState(run.state) : ''} ${applyRun ? describeApplyRunState(applyRun.state) : ''}`.toLowerCase();
+              `${plan.title} ${plan.state} ${run ? planRunLabel(run) : ''} ${applyRun ? applyRunLabel(applyRun) : ''}`.toLowerCase();
             return matchesState && value.includes(query.trim().toLowerCase());
           }),
         }))
@@ -236,14 +237,12 @@ export default function HistoryPage() {
                           </small>
                           {history.latestRunsByRevision[plan.id] ? (
                             <small className="plan-run-status">
-                              {describeRunState(history.latestRunsByRevision[plan.id].state)}
+                              {planRunLabel(history.latestRunsByRevision[plan.id])}
                             </small>
                           ) : null}
                           {history.latestAppliesByRevision[plan.id] ? (
                             <small className="plan-run-status">
-                              {describeApplyRunState(
-                                history.latestAppliesByRevision[plan.id].state,
-                              )}
+                              {applyRunLabel(history.latestAppliesByRevision[plan.id])}
                               {history.latestAppliesByRevision[plan.id].error_summary
                                 ? ` · ${history.latestAppliesByRevision[plan.id].error_summary}`
                                 : ''}
@@ -311,25 +310,4 @@ export default function HistoryPage() {
       </AsyncRegion>
     </div>
   );
-}
-
-function describeRunState(state: string): string {
-  if (state === 'PREPARING') return 'Nova is preparing the Terraform plan';
-  if (state === 'BUILD_STARTED') return 'Terraform planning is in progress';
-  if (state === 'PLAN_READY_REVIEW_ONLY') return 'Terraform plan ready · not applied';
-  if (state === 'FAILED') return 'Terraform plan generation failed';
-  if (state === 'RECONCILIATION_REQUIRED') return 'Plan status needs confirmation';
-  return 'Nova plan status is unclear';
-}
-
-function describeApplyRunState(state: string): string {
-  if (state === 'QUEUED') return 'Terraform apply queued';
-  if (state === 'BUILD_STARTED' || state === 'APPLY_RUNNING') return 'Terraform apply in progress';
-  if (state === 'APPLY_SUCCEEDED' || state === 'SUCCEEDED')
-    return 'Terraform apply completed · health not verified';
-  if (state === 'APPLY_FAILED' || state === 'FAILED') return 'Terraform apply failed';
-  if (state === 'OUTCOME_UNCERTAIN' || state === 'RECONCILIATION_REQUIRED')
-    return 'Apply result needs confirmation';
-  if (state === 'CANCELLED') return 'Terraform apply cancelled';
-  return 'Terraform apply status is unclear';
 }

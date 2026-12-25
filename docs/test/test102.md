@@ -206,3 +206,16 @@ This frontend change does not add Terraform planning, apply, health observation,
   dependency audit passed (0 vulnerabilities).
 - No customer API call, AWS call, plan, apply, or infrastructure change was
   made. PR #102 remains a draft and is not deployed.
+
+## Current backend lifecycle states — 2026-12-25
+
+- Commands: `npm ci --ignore-scripts`; `npm run verify`; `npm run test:browser`.
+- Result: verify passed with 22 test files and 110 tests, Prettier, ESLint,
+  TypeScript, API contract (47 operations), public environment, production
+  build, static and SPA checks, and 0 production vulnerabilities. Browser
+  acceptance passed 13 desktop/mobile cases; one project-guarded case skipped.
+- New coverage: a healthy exact-plan deployment shows its health result; plan
+  history labels a healthy deployment and a running teardown.
+- Execution boundary: presentation only. The hosted API fields it reads
+  (`plan_mode`, `destroys_apply_run_id`) were confirmed against the deployed
+  backend with read-only requests; no customer data or AWS resource changed.

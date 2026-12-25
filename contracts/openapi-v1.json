@@ -35,6 +35,27 @@
         "title": "ApprovalRequest",
         "type": "object"
       },
+      "AverageDurationRange": {
+        "additionalProperties": false,
+        "description": "Customer-declared average billed Lambda duration in milliseconds.",
+        "properties": {
+          "maximum": {
+            "maximum": 900000.0,
+            "minimum": 1.0,
+            "title": "Maximum",
+            "type": "integer"
+          },
+          "minimum": {
+            "maximum": 900000.0,
+            "minimum": 1.0,
+            "title": "Minimum",
+            "type": "integer"
+          }
+        },
+        "required": ["minimum", "maximum"],
+        "title": "AverageDurationRange",
+        "type": "object"
+      },
       "AwsConnectionVerificationRequest": {
         "properties": {
           "region": {
@@ -47,16 +68,193 @@
         "title": "AwsConnectionVerificationRequest",
         "type": "object"
       },
-      "AwsQuickCreateRequest": {
+      "AwsExistingRoleRequest": {
         "properties": {
           "account_id": {
             "pattern": "^[0-9]{12}$",
             "title": "Account Id",
             "type": "string"
+          },
+          "discovery_role_arn": {
+            "pattern": "^arn:aws:iam::[0-9]{12}:role/.+$",
+            "title": "Discovery Role Arn",
+            "type": "string"
+          },
+          "execution_role_arn": {
+            "anyOf": [
+              {
+                "pattern": "^arn:aws:iam::[0-9]{12}:role/.+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Role Arn"
+          }
+        },
+        "required": ["account_id", "discovery_role_arn"],
+        "title": "AwsExistingRoleRequest",
+        "type": "object"
+      },
+      "AwsQuickCreateRequest": {
+        "properties": {
+          "access_mode": {
+            "default": "discovery",
+            "pattern": "^(discovery|plan-only|administrator-pilot|nova-apply)$",
+            "title": "Access Mode",
+            "type": "string"
+          },
+          "account_id": {
+            "pattern": "^[0-9]{12}$",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "acknowledge_administrator_access": {
+            "default": false,
+            "title": "Acknowledge Administrator Access",
+            "type": "boolean"
+          },
+          "acknowledge_nova_apply_role_setup": {
+            "default": false,
+            "title": "Acknowledge Nova Apply Role Setup",
+            "type": "boolean"
           }
         },
         "required": ["account_id"],
         "title": "AwsQuickCreateRequest",
+        "type": "object"
+      },
+      "BatchCloudWatchLogPricingUsageAssumptions": {
+        "additionalProperties": false,
+        "description": "Customer-declared CloudWatch Logs usage for one Batch job definition.",
+        "properties": {
+          "monthly_ingested_gb": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          },
+          "monthly_retained_gb_month": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          }
+        },
+        "required": ["monthly_ingested_gb", "monthly_retained_gb_month"],
+        "title": "BatchCloudWatchLogPricingUsageAssumptions",
+        "type": "object"
+      },
+      "BatchJobMonthlyPricingUsageAssumptions": {
+        "additionalProperties": false,
+        "description": "Customer-declared Batch job count, compute, address, and log usage.",
+        "properties": {
+          "average_billed_runtime_seconds": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          },
+          "average_public_ipv4_address_seconds_per_attempt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MonthlyUsageRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cloudwatch_logs": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BatchCloudWatchLogPricingUsageAssumptions"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maximum_attempts_per_job": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum Attempts Per Job"
+          },
+          "monthly_jobs": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          }
+        },
+        "required": ["monthly_jobs", "average_billed_runtime_seconds"],
+        "title": "BatchJobMonthlyPricingUsageAssumptions",
+        "type": "object"
+      },
+      "BatchPricingUsageAssumptions": {
+        "additionalProperties": false,
+        "description": "Usage bounds keyed by exact planned AWS Batch job-definition address.",
+        "properties": {
+          "jobs": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/BatchJobMonthlyPricingUsageAssumptions"
+            },
+            "maxProperties": 20,
+            "minProperties": 1,
+            "title": "Jobs",
+            "type": "object"
+          }
+        },
+        "required": ["jobs"],
+        "title": "BatchPricingUsageAssumptions",
+        "type": "object"
+      },
+      "BlogCommentRequest": {
+        "properties": {
+          "body": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          }
+        },
+        "required": ["body"],
+        "title": "BlogCommentRequest",
+        "type": "object"
+      },
+      "BlogPostRequest": {
+        "properties": {
+          "body": {
+            "maxLength": 40000,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          },
+          "slug": {
+            "maxLength": 120,
+            "minLength": 3,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "title": "Slug",
+            "type": "string"
+          },
+          "state": {
+            "default": "DRAFT",
+            "pattern": "^(DRAFT|PUBLISHED)$",
+            "title": "State",
+            "type": "string"
+          },
+          "summary": {
+            "maxLength": 360,
+            "minLength": 12,
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 180,
+            "minLength": 3,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": ["slug", "title", "summary", "body"],
+        "title": "BlogPostRequest",
         "type": "object"
       },
       "CloudConnectionRequest": {
@@ -148,7 +346,7 @@
           },
           "mode": {
             "default": "GUARDED_CLOUD_EXECUTION",
-            "pattern": "^(GUARDED_CLOUD_EXECUTION|AUTHENTICATED_APP_RUNNER_APPLY)$",
+            "pattern": "^(GUARDED_CLOUD_EXECUTION|AUTHENTICATED_APP_RUNNER_APPLY|AUTHENTICATED_APP_RUNNER_DESTROY|AUTHENTICATED_APP_RUNNER_IMAGE_BUILD|AUTHENTICATED_SERVERLESS_CERTIFICATION)$",
             "title": "Mode",
             "type": "string"
           },
@@ -162,6 +360,43 @@
               }
             ],
             "title": "Preflight Id"
+          },
+          "prior_run_id": {
+            "anyOf": [
+              {
+                "maxLength": 36,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prior Run Id"
+          },
+          "serverless_operation": {
+            "anyOf": [
+              {
+                "pattern": "^(build-artifact|plan|apply-saved-plan|health|destroy-plan|destroy-saved-plan|verify-cleanup)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serverless Operation"
+          },
+          "source_commit": {
+            "anyOf": [
+              {
+                "pattern": "^[a-fA-F0-9]{40}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Commit"
           },
           "terraform_plan_review_id": {
             "anyOf": [
@@ -331,10 +566,199 @@
         "title": "DesiredStatePublicationStateRequest",
         "type": "object"
       },
+      "DynamoDbPricingUsageAssumptions": {
+        "additionalProperties": false,
+        "description": "Strict monthly cost quantities keyed by exact planned table address.",
+        "properties": {
+          "tables": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/DynamoDbTablePricingUsageAssumptions"
+            },
+            "maxProperties": 40,
+            "minProperties": 1,
+            "title": "Tables",
+            "type": "object"
+          }
+        },
+        "required": ["tables"],
+        "title": "DynamoDbPricingUsageAssumptions",
+        "type": "object"
+      },
+      "DynamoDbTablePricingUsageAssumptions": {
+        "additionalProperties": false,
+        "description": "Billed monthly quantities for one exact DynamoDB table address.",
+        "properties": {
+          "monthly_pitr_storage_gb_month": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          },
+          "monthly_read_request_units": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          },
+          "monthly_storage_gb_month": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          },
+          "monthly_write_request_units": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          }
+        },
+        "required": [
+          "monthly_read_request_units",
+          "monthly_write_request_units",
+          "monthly_storage_gb_month",
+          "monthly_pitr_storage_gb_month"
+        ],
+        "title": "DynamoDbTablePricingUsageAssumptions",
+        "type": "object"
+      },
+      "EcrPricingUsageAssumptions": {
+        "additionalProperties": false,
+        "description": "Usage bounds keyed by exact planned private ECR repository address.",
+        "properties": {
+          "repositories": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/EcrRepositoryStoragePricingUsageAssumptions"
+            },
+            "maxProperties": 20,
+            "minProperties": 1,
+            "title": "Repositories",
+            "type": "object"
+          }
+        },
+        "required": ["repositories"],
+        "title": "EcrPricingUsageAssumptions",
+        "type": "object"
+      },
+      "EcrRepositoryStoragePricingUsageAssumptions": {
+        "additionalProperties": false,
+        "description": "Customer-declared monthly standard-tier storage for one ECR repository.",
+        "properties": {
+          "monthly_stored_gb": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          }
+        },
+        "required": ["monthly_stored_gb"],
+        "title": "EcrRepositoryStoragePricingUsageAssumptions",
+        "type": "object"
+      },
+      "EcsExpressPricingUsageAssumptions": {
+        "additionalProperties": false,
+        "description": "Bounded monthly quantities for one ECS Express service and its hidden resources.",
+        "properties": {
+          "average_billed_task_runtime_seconds": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          },
+          "average_task_public_ipv4_address_seconds": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          },
+          "cloudwatch_logs": {
+            "$ref": "#/components/schemas/BatchCloudWatchLogPricingUsageAssumptions"
+          },
+          "log_group_address": {
+            "const": "aws_cloudwatch_log_group.workload",
+            "title": "Log Group Address",
+            "type": "string"
+          },
+          "monthly_alb_billed_hours": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          },
+          "monthly_alb_lcu_hours": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          },
+          "monthly_alb_public_ipv4_address_seconds": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          },
+          "monthly_cross_az_transfer_gb": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          },
+          "monthly_internet_egress_gb": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          },
+          "monthly_task_starts": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          },
+          "service_address": {
+            "const": "aws_ecs_express_gateway_service.workload[0]",
+            "title": "Service Address",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service_address",
+          "log_group_address",
+          "monthly_task_starts",
+          "average_billed_task_runtime_seconds",
+          "average_task_public_ipv4_address_seconds",
+          "monthly_alb_billed_hours",
+          "monthly_alb_lcu_hours",
+          "monthly_alb_public_ipv4_address_seconds",
+          "cloudwatch_logs",
+          "monthly_internet_egress_gb",
+          "monthly_cross_az_transfer_gb"
+        ],
+        "title": "EcsExpressPricingUsageAssumptions",
+        "type": "object"
+      },
       "EnvironmentName": {
         "enum": ["staging", "production"],
         "title": "EnvironmentName",
         "type": "string"
+      },
+      "GeneratedPlanArtifactApprovalRequest": {
+        "description": "Human approval binds one immutable generated-plan manifest digest.",
+        "properties": {
+          "manifest_sha256": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Manifest Sha256",
+            "type": "string"
+          }
+        },
+        "required": ["manifest_sha256"],
+        "title": "GeneratedPlanArtifactApprovalRequest",
+        "type": "object"
+      },
+      "GeneratedPlanGenerationReconciliationRequest": {
+        "description": "Require explicit confirmation before abandoning an uncertain or pre-call attempt.",
+        "properties": {
+          "abandon_attempt": {
+            "const": true,
+            "title": "Abandon Attempt",
+            "type": "boolean"
+          }
+        },
+        "required": ["abandon_attempt"],
+        "title": "GeneratedPlanGenerationReconciliationRequest",
+        "type": "object"
+      },
+      "GeneratedPlanInputReconciliationRequest": {
+        "description": "Resolve only an ambiguous S3 input-stage attempt before any build starts.",
+        "properties": {
+          "abandon_attempt": {
+            "default": false,
+            "title": "Abandon Attempt",
+            "type": "boolean"
+          }
+        },
+        "title": "GeneratedPlanInputReconciliationRequest",
+        "type": "object"
+      },
+      "GeneratedPlanRunRequest": {
+        "description": "Request a generated plan for one exact immutable customer revision.\n\n``mode=\"destroy\"`` plans the removal of what an earlier apply of this\nrevision created, through the same review, preflight and approval.",
+        "properties": {
+          "content_digest": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Content Digest",
+            "type": "string"
+          },
+          "mode": {
+            "default": "apply",
+            "enum": ["apply", "destroy"],
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "required": ["content_digest"],
+        "title": "GeneratedPlanRunRequest",
+        "type": "object"
       },
       "HTTPValidationError": {
         "properties": {
@@ -349,7 +773,23 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "HttpApiPricingUsageAssumptions": {
+        "additionalProperties": false,
+        "description": "Usage bounds for one API Gateway v2 HTTP API address.",
+        "properties": {
+          "monthly_internet_egress_gb": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          },
+          "monthly_requests": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          }
+        },
+        "required": ["monthly_requests", "monthly_internet_egress_gb"],
+        "title": "HttpApiPricingUsageAssumptions",
+        "type": "object"
+      },
       "InfrastructurePlanConstraintUpdateRequest": {
+        "additionalProperties": false,
         "description": "User-editable planning constraints for a new draft revision.",
         "properties": {
           "accepted_assumptions": {
@@ -372,6 +812,16 @@
             ],
             "title": "Availability Target"
           },
+          "batch_pricing_usage_assumptions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BatchPricingUsageAssumptions"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "data_classification": {
             "anyOf": [
               {
@@ -383,6 +833,36 @@
               }
             ],
             "title": "Data Classification"
+          },
+          "dynamodb_pricing_usage_assumptions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DynamoDbPricingUsageAssumptions"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ecr_pricing_usage_assumptions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EcrPricingUsageAssumptions"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ecs_express_pricing_usage_assumptions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EcsExpressPricingUsageAssumptions"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "environment": {
             "anyOf": [
@@ -410,6 +890,16 @@
             ],
             "title": "Monthly Budget Usd"
           },
+          "pricing_usage_assumptions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/S3PricingUsageAssumptions"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "public_access": {
             "anyOf": [
               {
@@ -420,6 +910,16 @@
               }
             ],
             "title": "Public Access"
+          },
+          "rds_pricing_usage_assumptions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RdsPricingUsageAssumptions"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "region": {
             "anyOf": [
@@ -440,6 +940,36 @@
             "maxItems": 20,
             "title": "Rejected Assumptions",
             "type": "array"
+          },
+          "serverless_pricing_usage_assumptions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ServerlessPricingUsageAssumptions"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sqs_pricing_usage_assumptions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SqsPricingUsageAssumptions"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "vpc_pricing_usage_assumptions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VpcPricingUsageAssumptions"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "workload_type": {
             "anyOf": [
@@ -549,6 +1079,21 @@
         "title": "IntentRequest",
         "type": "object"
       },
+      "InterfaceVpcEndpointPricingUsageAssumptions": {
+        "additionalProperties": false,
+        "description": "Monthly billable usage for one exact planned interface endpoint.",
+        "properties": {
+          "monthly_billed_hours_per_az": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          },
+          "monthly_data_processed_gb": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          }
+        },
+        "required": ["monthly_billed_hours_per_az", "monthly_data_processed_gb"],
+        "title": "InterfaceVpcEndpointPricingUsageAssumptions",
+        "type": "object"
+      },
       "InvitationRequest": {
         "properties": {
           "email": {
@@ -566,6 +1111,36 @@
         },
         "required": ["email"],
         "title": "InvitationRequest",
+        "type": "object"
+      },
+      "LambdaFunctionPricingUsageAssumptions": {
+        "additionalProperties": false,
+        "description": "Usage bounds for one exact planned Lambda function address.",
+        "properties": {
+          "average_billed_duration_ms": {
+            "$ref": "#/components/schemas/AverageDurationRange"
+          },
+          "monthly_cloudwatch_log_ingestion_gb": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          },
+          "monthly_internet_egress_gb": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          },
+          "monthly_invocations": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          },
+          "monthly_log_storage_gb_month": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          }
+        },
+        "required": [
+          "monthly_invocations",
+          "average_billed_duration_ms",
+          "monthly_internet_egress_gb",
+          "monthly_cloudwatch_log_ingestion_gb",
+          "monthly_log_storage_gb_month"
+        ],
+        "title": "LambdaFunctionPricingUsageAssumptions",
         "type": "object"
       },
       "LocalLoginRequest": {
@@ -591,6 +1166,53 @@
         },
         "required": ["role"],
         "title": "MembershipRoleRequest",
+        "type": "object"
+      },
+      "MonthlyUsageRange": {
+        "additionalProperties": false,
+        "description": "Customer-declared inclusive range for a monthly usage quantity.",
+        "properties": {
+          "maximum": {
+            "maximum": 1000000000000.0,
+            "minimum": 0.0,
+            "title": "Maximum",
+            "type": "integer"
+          },
+          "minimum": {
+            "maximum": 1000000000000.0,
+            "minimum": 0.0,
+            "title": "Minimum",
+            "type": "integer"
+          }
+        },
+        "required": ["minimum", "maximum"],
+        "title": "MonthlyUsageRange",
+        "type": "object"
+      },
+      "NatGatewayPricingUsageAssumptions": {
+        "additionalProperties": false,
+        "description": "Monthly billable quantities for one exact planned public NAT gateway.",
+        "properties": {
+          "monthly_available_hours": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          },
+          "monthly_cross_az_payload_gb": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          },
+          "monthly_data_processed_gb": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          },
+          "monthly_internet_egress_gb": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          }
+        },
+        "required": [
+          "monthly_available_hours",
+          "monthly_data_processed_gb",
+          "monthly_internet_egress_gb",
+          "monthly_cross_az_payload_gb"
+        ],
+        "title": "NatGatewayPricingUsageAssumptions",
         "type": "object"
       },
       "OnboardingRequest": {
@@ -635,7 +1257,9 @@
       "ProjectRequest": {
         "properties": {
           "name": {
-            "pattern": "^[a-z][a-z0-9-]{2,40}$",
+            "maxLength": 64,
+            "minLength": 3,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9 .,'()&-]{2,63}$",
             "title": "Name",
             "type": "string"
           },
@@ -668,6 +1292,186 @@
         },
         "required": ["name"],
         "title": "ProjectRequest",
+        "type": "object"
+      },
+      "RdsPricingUsageAssumptions": {
+        "additionalProperties": false,
+        "description": "Bounded RDS/Aurora usage quantities; prices are never customer supplied.",
+        "properties": {
+          "aurora_monthly_backup_overage_gb_month": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MonthlyUsageRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "aurora_monthly_cross_region_transfer_gb": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MonthlyUsageRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "aurora_monthly_data_api_units": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MonthlyUsageRange"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Monthly billable Data API request units, including 32 KB payload increments."
+          },
+          "aurora_monthly_inter_az_transfer_gb": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MonthlyUsageRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "aurora_monthly_internet_egress_gb": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MonthlyUsageRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "aurora_monthly_io_requests": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MonthlyUsageRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "aurora_monthly_secret_api_requests": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MonthlyUsageRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "aurora_monthly_storage_gb_month": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MonthlyUsageRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "monthly_backup_storage_gb_month": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MonthlyUsageRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": ["monthly_backup_storage_gb_month"],
+        "title": "RdsPricingUsageAssumptions",
+        "type": "object"
+      },
+      "S3PricingUsageAssumptions": {
+        "additionalProperties": false,
+        "description": "Explicit S3 Standard usage ranges; these are quantities, never prices.",
+        "properties": {
+          "monthly_get_requests": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          },
+          "monthly_internet_egress_gb": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          },
+          "monthly_put_copy_post_list_requests": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          },
+          "monthly_storage_gb": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          }
+        },
+        "required": [
+          "monthly_storage_gb",
+          "monthly_put_copy_post_list_requests",
+          "monthly_get_requests",
+          "monthly_internet_egress_gb"
+        ],
+        "title": "S3PricingUsageAssumptions",
+        "type": "object"
+      },
+      "ServerlessPricingUsageAssumptions": {
+        "additionalProperties": false,
+        "description": "Explicit per-resource quantities for bounded Lambda and HTTP API pricing.",
+        "properties": {
+          "http_apis": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/HttpApiPricingUsageAssumptions"
+            },
+            "maxProperties": 40,
+            "title": "Http Apis",
+            "type": "object"
+          },
+          "lambda_functions": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LambdaFunctionPricingUsageAssumptions"
+            },
+            "maxProperties": 40,
+            "title": "Lambda Functions",
+            "type": "object"
+          }
+        },
+        "title": "ServerlessPricingUsageAssumptions",
+        "type": "object"
+      },
+      "SqsPricingUsageAssumptions": {
+        "additionalProperties": false,
+        "description": "Proposal-wide SQS units including source, retry, and DLQ requests.",
+        "properties": {
+          "monthly_cross_region_transfer_gb": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          },
+          "monthly_fair_queue_request_units": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          },
+          "monthly_fifo_request_units": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          },
+          "monthly_internet_egress_gb": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          },
+          "monthly_standard_request_units": {
+            "$ref": "#/components/schemas/MonthlyUsageRange"
+          }
+        },
+        "required": [
+          "monthly_standard_request_units",
+          "monthly_fifo_request_units",
+          "monthly_fair_queue_request_units",
+          "monthly_cross_region_transfer_gb",
+          "monthly_internet_egress_gb"
+        ],
+        "title": "SqsPricingUsageAssumptions",
         "type": "object"
       },
       "SubscriptionRequest": {
@@ -714,6 +1518,18 @@
         },
         "required": ["subject", "body"],
         "title": "SupportTicketRequest",
+        "type": "object"
+      },
+      "SupportTicketStateRequest": {
+        "properties": {
+          "state": {
+            "pattern": "^(OPEN|IN_PROGRESS|RESOLVED|CLOSED)$",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": ["state"],
+        "title": "SupportTicketStateRequest",
         "type": "object"
       },
       "TerraformPlanRenderRequest": {
@@ -768,7 +1584,7 @@
           },
           "mode": {
             "default": "LOCAL_CONTRACT_ONLY",
-            "pattern": "^(LOCAL_CONTRACT_ONLY|AUTHENTICATED_TERRAFORM_PLAN)$",
+            "pattern": "^(LOCAL_CONTRACT_ONLY|AUTHENTICATED_TERRAFORM_PLAN|AUTHENTICATED_TERRAFORM_DESTROY_PLAN)$",
             "title": "Mode",
             "type": "string"
           },
@@ -822,6 +1638,37 @@
         },
         "required": ["loc", "msg", "type"],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "VpcPricingUsageAssumptions": {
+        "additionalProperties": false,
+        "description": "Explicit usage bounds keyed by exact planned VPC resource address.",
+        "properties": {
+          "interface_endpoints": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/InterfaceVpcEndpointPricingUsageAssumptions"
+                },
+                "maxProperties": 20,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interface Endpoints"
+          },
+          "nat_gateways": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/NatGatewayPricingUsageAssumptions"
+            },
+            "maxProperties": 10,
+            "title": "Nat Gateways",
+            "type": "object"
+          }
+        },
+        "title": "VpcPricingUsageAssumptions",
         "type": "object"
       }
     }
@@ -1134,7 +1981,7 @@
     },
     "/api/v1/auth/local-login": {
       "post": {
-        "description": "Local fixture only. Production uses a trusted external OIDC issuer.",
+        "description": "Local fixture only, and only when DAVDEPLOY_LOCAL_FIXTURE_AUTH=true outside hosted mode.\n\nProduction uses a trusted external OIDC issuer.",
         "operationId": "local_login_api_v1_auth_local_login_post",
         "requestBody": {
           "content": {
@@ -1249,6 +2096,382 @@
           }
         },
         "summary": "Set Subscription"
+      }
+    },
+    "/api/v1/blog/author-access": {
+      "get": {
+        "operationId": "blog_author_access_api_v1_blog_author_access_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Blog Author Access"
+      }
+    },
+    "/api/v1/blog/comments/{comment_id}": {
+      "patch": {
+        "operationId": "edit_public_blog_comment_api_v1_blog_comments__comment_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "comment_id",
+            "required": true,
+            "schema": {
+              "title": "Comment Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlogCommentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit Public Blog Comment"
+      }
+    },
+    "/api/v1/blog/posts": {
+      "get": {
+        "description": "Published editorial posts are readable without a workspace account.",
+        "operationId": "list_public_blog_posts_api_v1_blog_posts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Public Blog Posts"
+      }
+    },
+    "/api/v1/blog/posts/{slug}": {
+      "get": {
+        "operationId": "get_public_blog_post_api_v1_blog_posts__slug__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Public Blog Post"
+      }
+    },
+    "/api/v1/blog/posts/{slug}/comments": {
+      "get": {
+        "operationId": "list_public_blog_comments_api_v1_blog_posts__slug__comments_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Public Blog Comments"
+      },
+      "post": {
+        "operationId": "create_public_blog_comment_api_v1_blog_posts__slug__comments_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlogCommentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Public Blog Comment"
+      }
+    },
+    "/api/v1/blog/team/posts": {
+      "get": {
+        "operationId": "list_team_blog_posts_api_v1_blog_team_posts_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Team Blog Posts"
+      },
+      "post": {
+        "operationId": "create_team_blog_post_api_v1_blog_team_posts_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlogPostRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Team Blog Post"
+      }
+    },
+    "/api/v1/blog/team/posts/{post_id}": {
+      "patch": {
+        "operationId": "edit_team_blog_post_api_v1_blog_team_posts__post_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "title": "Post Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlogPostRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit Team Blog Post"
       }
     },
     "/api/v1/cloud-connections": {
@@ -1416,6 +2639,62 @@
           }
         },
         "summary": "Get Cloud Connection"
+      }
+    },
+    "/api/v1/cloud-connections/{connection_id}/aws-existing-role": {
+      "post": {
+        "operationId": "attach_existing_aws_roles_api_v1_cloud_connections__connection_id__aws_existing_role_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connection_id",
+            "required": true,
+            "schema": {
+              "title": "Connection Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AwsExistingRoleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Attach Existing Aws Roles"
       }
     },
     "/api/v1/cloud-connections/{connection_id}/aws-quick-create": {
@@ -1870,6 +3149,53 @@
         "summary": "Execute Cloud Execution Run"
       }
     },
+    "/api/v1/cloud-execution-runs/{run_id}/reconcile-result": {
+      "post": {
+        "description": "Replay a decrypt/read failure for a completed immutable runner result.",
+        "operationId": "reconcile_cloud_execution_run_result_api_v1_cloud_execution_runs__run_id__reconcile_result_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reconcile Cloud Execution Run Result"
+      }
+    },
     "/api/v1/customer-plan-revisions/{revision_id}": {
       "get": {
         "operationId": "get_customer_plan_revision_api_v1_customer_plan_revisions__revision_id__get",
@@ -2026,6 +3352,62 @@
           }
         },
         "summary": "Create Customer Plan Cloud Preflight"
+      }
+    },
+    "/api/v1/customer-plan-revisions/{revision_id}/customer-image-builds": {
+      "post": {
+        "operationId": "create_customer_image_build_api_v1_customer_plan_revisions__revision_id__customer_image_builds_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "revision_id",
+            "required": true,
+            "schema": {
+              "title": "Revision Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloudExecutionRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Customer Image Build"
       }
     },
     "/api/v1/customer-plan-revisions/{revision_id}/decisions": {
@@ -2304,6 +3686,74 @@
           }
         },
         "summary": "Execute Customer Plan Dry Run"
+      }
+    },
+    "/api/v1/customer-plan-revisions/{revision_id}/generated-plan-runs": {
+      "post": {
+        "description": "Queue one exact submitted revision through the separate plan-only project.",
+        "operationId": "request_generated_plan_run_api_v1_customer_plan_revisions__revision_id__generated_plan_runs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "revision_id",
+            "required": true,
+            "schema": {
+              "title": "Revision Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 16,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeneratedPlanRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Request Generated Plan Run"
       }
     },
     "/api/v1/customer-plan-revisions/{revision_id}/submit": {
@@ -3268,6 +4718,536 @@
         "summary": "Get Generated Plan Apply Run"
       }
     },
+    "/api/v1/generated-plan-apply-runs/{apply_run_id}/retry-dispatch": {
+      "post": {
+        "description": "Re-queue an exact-plan apply whose dispatch recorded no CodeBuild build.",
+        "operationId": "retry_generated_plan_apply_dispatch_api_v1_generated_plan_apply_runs__apply_run_id__retry_dispatch_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "apply_run_id",
+            "required": true,
+            "schema": {
+              "title": "Apply Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retry Generated Plan Apply Dispatch"
+      }
+    },
+    "/api/v1/generated-plan-artifacts/{artifact_id}": {
+      "get": {
+        "description": "Return safe review evidence only; never return saved-plan bytes or object references.",
+        "operationId": "get_generated_plan_artifact_api_v1_generated_plan_artifacts__artifact_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "artifact_id",
+            "required": true,
+            "schema": {
+              "title": "Artifact Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Generated Plan Artifact"
+      }
+    },
+    "/api/v1/generated-plan-artifacts/{artifact_id}/apply": {
+      "post": {
+        "description": "Queue an exact-plan apply request tied to an existing admin approval.",
+        "operationId": "create_generated_plan_apply_run_api_v1_generated_plan_artifacts__artifact_id__apply_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "artifact_id",
+            "required": true,
+            "schema": {
+              "title": "Artifact Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeneratedPlanArtifactApprovalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Generated Plan Apply Run"
+      }
+    },
+    "/api/v1/generated-plan-artifacts/{artifact_id}/approve": {
+      "post": {
+        "description": "Approve one immutable generated plan by its exact manifest digest.",
+        "operationId": "approve_generated_plan_artifact_api_v1_generated_plan_artifacts__artifact_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "artifact_id",
+            "required": true,
+            "schema": {
+              "title": "Artifact Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeneratedPlanArtifactApprovalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Approve Generated Plan Artifact"
+      }
+    },
+    "/api/v1/generated-plan-artifacts/{artifact_id}/permission-preflight": {
+      "post": {
+        "description": "Check the customer apply role against this plan's whole apply scope before approval.\n\nRead-only: it simulates every permission the plan needs and reports all gaps,\nor the one role-stack update that closes them. Nothing is applied.",
+        "operationId": "run_generated_plan_permission_preflight_api_v1_generated_plan_artifacts__artifact_id__permission_preflight_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "artifact_id",
+            "required": true,
+            "schema": {
+              "title": "Artifact Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Generated Plan Permission Preflight"
+      }
+    },
+    "/api/v1/generated-plan-runs/{run_id}": {
+      "get": {
+        "description": "Return safe status for one organization-owned Nova plan request.",
+        "operationId": "get_generated_plan_run_api_v1_generated_plan_runs__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Generated Plan Run"
+      }
+    },
+    "/api/v1/generated-plan-runs/{run_id}/reconcile-build": {
+      "post": {
+        "description": "Find one exact CodeBuild attempt after its start response was lost.",
+        "operationId": "reconcile_generated_plan_build_attempt_api_v1_generated_plan_runs__run_id__reconcile_build_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reconcile Generated Plan Build Attempt"
+      }
+    },
+    "/api/v1/generated-plan-runs/{run_id}/reconcile-generation": {
+      "post": {
+        "description": "Explicitly abandon an uncertain or pre-call expired attempt for a fresh retry.",
+        "operationId": "abandon_generated_plan_generation_attempt_api_v1_generated_plan_runs__run_id__reconcile_generation_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeneratedPlanGenerationReconciliationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Abandon Generated Plan Generation Attempt"
+      }
+    },
+    "/api/v1/generated-plan-runs/{run_id}/reconcile-input": {
+      "post": {
+        "description": "Verify a staged input or explicitly abandon that pre-build attempt.",
+        "operationId": "reconcile_generated_plan_input_api_v1_generated_plan_runs__run_id__reconcile_input_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeneratedPlanInputReconciliationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reconcile Generated Plan Input"
+      }
+    },
+    "/api/v1/generated-plan-runs/{run_id}/retry": {
+      "post": {
+        "description": "Explicitly retry a confirmed failure with a new idempotency key.",
+        "operationId": "retry_generated_plan_run_api_v1_generated_plan_runs__run_id__retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 16,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retry Generated Plan Run"
+      }
+    },
     "/api/v1/github/connection": {
       "get": {
         "operationId": "github_connection_status_api_v1_github_connection_get",
@@ -3693,148 +5673,6 @@
         "summary": "Create Project"
       }
     },
-    "/api/v1/projects/{project_id}/desired-state-publications/{plan_id}": {
-      "post": {
-        "operationId": "create_desired_state_publication_api_v1_projects__project_id__desired_state_publications__plan_id__post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "project_id",
-            "required": true,
-            "schema": {
-              "title": "Project Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "plan_id",
-            "required": true,
-            "schema": {
-              "title": "Plan Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": true,
-            "schema": {
-              "title": "Authorization",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Create Desired State Publication"
-      }
-    },
-    "/api/v1/projects/{project_id}/repository": {
-      "delete": {
-        "operationId": "disconnect_project_repository_api_v1_projects__project_id__repository_delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "project_id",
-            "required": true,
-            "schema": {
-              "title": "Project Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": true,
-            "schema": {
-              "title": "Authorization",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Disconnect Project Repository"
-      }
-    },
-    "/api/v1/projects/{project_id}/repository-discovery": {
-      "get": {
-        "operationId": "get_repository_discovery_api_v1_projects__project_id__repository_discovery_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "project_id",
-            "required": true,
-            "schema": {
-              "title": "Project Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "authorization",
-            "required": true,
-            "schema": {
-              "title": "Authorization",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Get Repository Discovery"
-      }
-    },
     "/api/v1/projects/{project_id}/customer-plan-revisions": {
       "get": {
         "description": "List safe customer plan revision summaries for one authorized project.",
@@ -3910,6 +5748,61 @@
           }
         },
         "summary": "List Customer Plan Revisions"
+      }
+    },
+    "/api/v1/projects/{project_id}/desired-state-publications/{plan_id}": {
+      "post": {
+        "operationId": "create_desired_state_publication_api_v1_projects__project_id__desired_state_publications__plan_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "title": "Plan Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Desired State Publication"
       }
     },
     "/api/v1/projects/{project_id}/generated-plan-apply-runs": {
@@ -4102,7 +5995,129 @@
         "summary": "List Generated Plan Runs"
       }
     },
+    "/api/v1/projects/{project_id}/repository": {
+      "delete": {
+        "operationId": "disconnect_project_repository_api_v1_projects__project_id__repository_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Disconnect Project Repository"
+      }
+    },
+    "/api/v1/projects/{project_id}/repository-discovery": {
+      "get": {
+        "operationId": "get_repository_discovery_api_v1_projects__project_id__repository_discovery_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Repository Discovery"
+      }
+    },
     "/api/v1/support/tickets": {
+      "get": {
+        "operationId": "list_support_tickets_api_v1_support_tickets_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Support Tickets"
+      },
       "post": {
         "operationId": "create_support_ticket_api_v1_support_tickets_post",
         "parameters": [
@@ -4149,6 +6164,62 @@
         "summary": "Create Support Ticket"
       }
     },
+    "/api/v1/support/tickets/{ticket_id}": {
+      "patch": {
+        "operationId": "update_support_ticket_api_v1_support_tickets__ticket_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ticket_id",
+            "required": true,
+            "schema": {
+              "title": "Ticket Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupportTicketStateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Support Ticket"
+      }
+    },
     "/api/v1/usage": {
       "get": {
         "operationId": "usage_summary_api_v1_usage_get",
@@ -4184,6 +6255,44 @@
           }
         },
         "summary": "Usage Summary"
+      }
+    },
+    "/api/v1/usage/model-generations": {
+      "get": {
+        "description": "Nova Terraform generation runs, success rate and cost per prompt version.\n\nCost includes failed attempts and failed runs. It is an estimate from\nconfigured per-token prices, not an AWS bill.",
+        "operationId": "model_generation_report_api_v1_usage_model_generations_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Model Generation Report"
       }
     },
     "/api/v1/workspace/invitations": {
@@ -4263,6 +6372,9 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "description": "Invitation email delivery is unavailable"
           }
         },
         "summary": "Invite Workspace Member"

@@ -246,3 +246,32 @@ test:browser` passed 11 desktop/mobile tests; one desktop-only case was
 - This is a presentation change only. No claims, Team page/assets/sitemap,
   API operations, customer data, or AWS resources were removed or changed.
   PR #102 remains a draft and is not deployed.
+
+## Current backend lifecycle states — 2026-12-25
+
+- The backend now runs the full hosted lifecycle for the certified DynamoDB
+  HTTP API workload: plan, permission preflight, exact-plan approval, apply
+  with health checks, and verified teardown (backend PRs #769–#780). The
+  states this draft mapped (`APPLY_SUCCEEDED`, `APPLY_FAILED`, `SUCCEEDED`)
+  are not emitted, so a healthy deployment or verified teardown would have
+  shown as "status unclear".
+- `src/pages/novaLifecycle.ts` now holds the customer wording for every
+  backend plan-run state (`QUEUED`, `PREPARING`, `BUILD_STARTED`,
+  `BUILD_SUCCEEDED_UNVERIFIED`, `PLAN_READY_REVIEW_ONLY`, `FAILED`,
+  `RECONCILIATION_REQUIRED`) and apply-run state (`QUEUED`, `DISPATCHING`,
+  `BUILD_STARTED`, `APPLIED_HEALTHY`, `APPLIED_UNHEALTHY`,
+  `DESTROYED_VERIFIED`, `TEARDOWN_INCOMPLETE`, `RECONCILIATION_REQUIRED`,
+  `FAILED`, `CANCELLED`). The plan page and plan history share it.
+- Backend PR #780 (deployed) adds `plan_mode` to run views. The approved-plan
+  tracker reads the latest deploy and the latest teardown separately, shows
+  the health result (`Healthy`/`Unhealthy`) and verified deletion, and says
+  what the current operation is.
+- `contracts/openapi-v1.json` is refreshed from backend `main`, and the
+  contract check now also requires the lifecycle write operations the next
+  frontend PR uses.
+- Validation: `npm run verify` passed (22 files, 110 tests; formatting, lint,
+  typecheck, contract with 47 operations, build, static/SPA checks, 0
+  production vulnerabilities). `npm run test:browser` passed 13 cases with one
+  project-guarded skip.
+- Follow-up: actions (create plan, permission preflight, approve, deploy,
+  tear down, retry) and deploy-role setup come in the next PR.

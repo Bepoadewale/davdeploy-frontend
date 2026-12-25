@@ -116,6 +116,8 @@ export interface CloudConnection {
   plan_role_setup_state?: string;
   plan_role_policy_status?: string;
   plan_role_setup_available?: boolean;
+  /** Display hint only: the guarded deploy-role setup link can be offered. */
+  apply_role_setup_available?: boolean;
   authorized_regions?: string[];
   capabilities?: string[];
   verified_at?: string | null;
@@ -183,7 +185,11 @@ export interface GeneratedPlanRunSummary {
   revision_id: string;
   revision_sha256: string;
   proposal_sha256: string;
+  /** Older records omit it; they are deploys. */
+  plan_mode?: 'apply' | 'destroy';
+  destroys_apply_run_id?: string | null;
   state: string;
+  artifact_id?: string | null;
   plan_title: string;
   revision_number: number;
   created_at?: string | null;
@@ -208,6 +214,7 @@ export interface GeneratedPlanApplyRunSummary {
   revision_number: number;
   source_plan_run_id: string;
   artifact_id: string;
+  plan_mode?: 'apply' | 'destroy';
   state: string;
   created_at?: string | null;
   started_at?: string | null;
@@ -215,6 +222,62 @@ export interface GeneratedPlanApplyRunSummary {
   error_code?: string | null;
   error_summary?: string | null;
   execution_boundary?: string;
+}
+
+export interface PlanChangeSummary {
+  create_count?: number;
+  update_count?: number;
+  replacement_count?: number;
+  delete_count?: number;
+  read_count?: number;
+  no_op_count?: number;
+  drift_count?: number;
+  contains_sensitive_changes?: boolean;
+}
+
+export interface GeneratedPlanPricing {
+  status: string;
+  currency?: string | null;
+  monthly_low_minor?: number | null;
+  monthly_high_minor?: number | null;
+  monthly_budget_minor?: number | null;
+  estimate_disclaimer?: string | null;
+  findings?: { code?: string; message?: string }[];
+  evidence_complete?: boolean;
+}
+
+export interface PermissionPreflight {
+  status: 'PASSED' | 'REQUIRED' | 'ROLE_UPDATE_REQUIRED' | 'UNVERIFIABLE' | string;
+  blocker: string | null;
+  role_profile_version?: string;
+  access_policy_version?: string;
+  checked_at?: string | null;
+  missing_permissions: string[];
+  missing_role_actions: string[];
+  role_update: { template_url: string; stack_name: string } | null;
+}
+
+export interface GeneratedPlanArtifact {
+  id: string;
+  revision_id: string;
+  plan_mode?: 'apply' | 'destroy';
+  manifest_sha256: string;
+  target: { account_id: string; region: string };
+  policy: {
+    version?: string;
+    verdict?: string;
+    human_approval_required?: boolean;
+    findings?: { code?: string; message?: string; severity?: string }[];
+  };
+  summary: PlanChangeSummary;
+  pricing: GeneratedPlanPricing;
+  approval_allowed: boolean;
+  approval_blockers: string[];
+  permission_preflight: PermissionPreflight | null;
+  state: string;
+  approval: { is_self_approval?: boolean; decided_at?: string | null } | null;
+  created_at?: string | null;
+  expires_at?: string | null;
 }
 
 export interface PlanGenerationResult {

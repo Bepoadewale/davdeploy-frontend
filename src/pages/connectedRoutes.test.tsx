@@ -317,7 +317,8 @@ describe('authenticated connected-route acceptance', () => {
               revision_number: 2,
               source_plan_run_id: 'run-2',
               artifact_id: 'artifact-2',
-              state: 'APPLY_SUCCEEDED',
+              plan_mode: 'apply',
+              state: 'APPLIED_HEALTHY',
               error_summary: null,
             },
             {
@@ -328,7 +329,8 @@ describe('authenticated connected-route acceptance', () => {
               revision_number: 1,
               source_plan_run_id: 'run-1',
               artifact_id: 'artifact-1',
-              state: 'APPLY_RUNNING',
+              plan_mode: 'destroy',
+              state: 'BUILD_STARTED',
               error_summary: null,
             },
           ],
@@ -343,12 +345,10 @@ describe('authenticated connected-route acceptance', () => {
     );
 
     expect(await screen.findByText('2 shown · 2 loaded')).toBeInTheDocument();
-    expect(await screen.findByText('Terraform plan ready · not applied')).toBeInTheDocument();
-    expect(screen.getByText('Terraform planning is in progress')).toBeInTheDocument();
-    expect(
-      await screen.findByText('Terraform apply completed · health not verified'),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Terraform apply in progress')).toBeInTheDocument();
+    expect(await screen.findByText('Plan ready · not applied')).toBeInTheDocument();
+    expect(screen.getByText('Deployment plan in progress')).toBeInTheDocument();
+    expect(await screen.findByText('Deployed · healthy')).toBeInTheDocument();
+    expect(screen.getByText('Teardown in progress')).toBeInTheDocument();
     await user.type(screen.getByRole('textbox', { name: 'Search' }), 'admin-1');
     expect(screen.queryByText(/Revision 1/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Revision 2/)).not.toBeInTheDocument();

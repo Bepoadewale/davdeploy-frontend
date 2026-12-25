@@ -467,7 +467,7 @@ describe('customer workflows', () => {
       screen.queryByRole('button', { name: 'Create reviewed destroy plan' }),
     ).not.toBeInTheDocument();
     const runHistoryPath =
-      '/api/v1/projects/project-1/generated-plan-runs?revision_id=revision-1&limit=1';
+      '/api/v1/projects/project-1/generated-plan-runs?revision_id=revision-1&limit=10';
     await waitFor(() =>
       expect(
         auth.api.request.mock.calls.filter(([path]) => path === runHistoryPath).length,
@@ -488,7 +488,7 @@ describe('customer workflows', () => {
     auth.api.request.mockImplementation((path: string) => {
       if (path === '/api/v1/customer-plan-revisions/revision-1')
         return Promise.resolve({ ...review, state: 'APPROVED' });
-      if (path === '/api/v1/projects/project-1/generated-plan-runs?revision_id=revision-1&limit=1')
+      if (path === '/api/v1/projects/project-1/generated-plan-runs?revision_id=revision-1&limit=10')
         return Promise.resolve({
           project_id: 'project-1',
           items: [
@@ -507,7 +507,7 @@ describe('customer workflows', () => {
         });
       if (
         path ===
-        '/api/v1/projects/project-1/generated-plan-apply-runs?revision_id=revision-1&limit=1'
+        '/api/v1/projects/project-1/generated-plan-apply-runs?revision_id=revision-1&limit=10'
       )
         return Promise.resolve({ project_id: 'project-1', items: [], next_cursor: null });
       return Promise.reject(new Error(`Unexpected ${path}`));
@@ -549,14 +549,14 @@ describe('customer workflows', () => {
       screen.getByText(/not started.*informational.*action is available/i),
     ).toBeInTheDocument();
     expect(auth.api.request).toHaveBeenCalledWith(
-      '/api/v1/projects/project-1/generated-plan-runs?revision_id=revision-1&limit=1',
+      '/api/v1/projects/project-1/generated-plan-runs?revision_id=revision-1&limit=10',
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
   });
 
-  it('shows exact-plan apply status and keeps application health unverified', async () => {
+  it('shows a healthy exact-plan deployment with its health result', async () => {
     const applyHistoryPath =
-      '/api/v1/projects/project-1/generated-plan-apply-runs?revision_id=revision-1&limit=1';
+      '/api/v1/projects/project-1/generated-plan-apply-runs?revision_id=revision-1&limit=10';
     auth.api.request.mockImplementation((path: string) => {
       if (path === '/api/v1/customer-plan-revisions/revision-1')
         return Promise.resolve({ ...review, state: 'APPROVED' });
@@ -572,12 +572,13 @@ describe('customer workflows', () => {
               source_plan_run_id: 'plan-run-1',
               artifact_id: 'artifact-1',
               plan_title: 'Support API',
-              state: 'APPLY_SUCCEEDED',
+              plan_mode: 'apply',
+              state: 'APPLIED_HEALTHY',
             },
           ],
           next_cursor: null,
         });
-      if (path === '/api/v1/projects/project-1/generated-plan-runs?revision_id=revision-1&limit=1')
+      if (path === '/api/v1/projects/project-1/generated-plan-runs?revision_id=revision-1&limit=10')
         return Promise.resolve({
           project_id: 'project-1',
           items: [
@@ -588,6 +589,7 @@ describe('customer workflows', () => {
               revision_sha256: 'a'.repeat(64),
               proposal_sha256: 'b'.repeat(64),
               state: 'PLAN_READY_REVIEW_ONLY',
+              artifact_id: 'artifact-1',
               plan_title: 'Support API',
               revision_number: 1,
             },
@@ -605,18 +607,18 @@ describe('customer workflows', () => {
       </MemoryRouter>,
     );
 
-    expect(
-      await screen.findByText('Terraform apply completed. Application health is not verified.'),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Apply finished; health is not confirmed')).toBeInTheDocument();
+    expect(await screen.findByText('Deployed. Health checks passed.')).toBeInTheDocument();
+    expect(screen.getByText('Deployed and healthy')).toBeInTheDocument();
     await user.click(screen.getByText('View all deployment stages'));
     const progress = screen.getByRole('list', { name: 'Deployment progress' });
     const steps = within(progress).getAllByRole('listitem');
     expect(steps[2]).toHaveTextContent('Deployment');
     expect(steps[2]).toHaveTextContent('Complete');
     expect(steps[3]).toHaveTextContent('Application health');
-    expect(steps[3]).toHaveTextContent('Not verified');
-    expect(steps[3]).toHaveTextContent('No independent health result');
+    expect(steps[3]).toHaveTextContent('Healthy');
+    expect(steps[3]).toHaveTextContent('every health check passed');
+    expect(steps[4]).toHaveTextContent('Teardown');
+    expect(steps[4]).toHaveTextContent('Not started');
     expect(auth.api.request).toHaveBeenCalledWith(
       applyHistoryPath,
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
@@ -627,7 +629,7 @@ describe('customer workflows', () => {
     auth.api.request.mockImplementation((path: string) => {
       if (path === '/api/v1/customer-plan-revisions/revision-1')
         return Promise.resolve({ ...review, state: 'APPROVED' });
-      if (path === '/api/v1/projects/project-1/generated-plan-runs?revision_id=revision-1&limit=1')
+      if (path === '/api/v1/projects/project-1/generated-plan-runs?revision_id=revision-1&limit=10')
         return Promise.resolve({
           project_id: 'project-1',
           items: [
@@ -646,7 +648,7 @@ describe('customer workflows', () => {
         });
       if (
         path ===
-        '/api/v1/projects/project-1/generated-plan-apply-runs?revision_id=revision-1&limit=1'
+        '/api/v1/projects/project-1/generated-plan-apply-runs?revision_id=revision-1&limit=10'
       )
         return Promise.reject(new Error('status unavailable'));
       return Promise.reject(new Error(`Unexpected ${path}`));

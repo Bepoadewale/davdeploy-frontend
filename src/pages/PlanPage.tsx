@@ -4,7 +4,9 @@ import { useAuth } from '../auth/AuthContext';
 import type {
   CustomerPlanRevision,
   GeneratedPlanApplyRunHistory,
+  GeneratedPlanApplyRunSummary,
   GeneratedPlanRunHistory,
+  GeneratedPlanRunSummary,
 } from '../api/contracts';
 import { AsyncRegion } from '../components/AsyncRegion';
 import { ReadableData } from '../components/ReadableData';
@@ -12,6 +14,14 @@ import { StatusBadge } from '../components/StatusBadge';
 import { ProductVisual } from '../components/ProductVisual';
 import { useAsync } from '../hooks/useAsync';
 import { downloadJson } from '../utils/downloadJson';
+import {
+  applyRunTone,
+  describeApplyRun,
+  describePlanRun,
+  healthStep as novaHealthStep,
+  latestByMode,
+  planRunTone,
+} from './novaLifecycle';
 
 type MutationBody = Record<string, unknown> | undefined;
 
@@ -379,7 +389,7 @@ function ApprovedProgress({
       if (!review.project_id) {
         return Promise.resolve({ project_id: '', items: [], next_cursor: null });
       }
-      const query = new URLSearchParams({ revision_id: review.id, limit: '1' });
+      const query = new URLSearchParams({ revision_id: review.id, limit: '10' });
       return api.request<GeneratedPlanRunHistory>(
         `/api/v1/projects/${encodeURIComponent(review.project_id)}/generated-plan-runs?${query}`,
         { signal },
@@ -392,7 +402,7 @@ function ApprovedProgress({
       if (!review.project_id) {
         return Promise.resolve({ project_id: '', items: [], next_cursor: null });
       }
-      const query = new URLSearchParams({ revision_id: review.id, limit: '1' });
+      const query = new URLSearchParams({ revision_id: review.id, limit: '10' });
       return api.request<GeneratedPlanApplyRunHistory>(
         `/api/v1/projects/${encodeURIComponent(review.project_id)}/generated-plan-apply-runs?${query}`,
         { signal },
@@ -401,7 +411,9 @@ function ApprovedProgress({
     [api, review.id, review.project_id],
   );
   const generatedRun = generatedRunHistory.data?.items?.[0];
-  const generatedApplyRun = generatedApplyHistory.data?.items?.[0];
+  const novaApplies = latestByMode(generatedApplyHistory.data?.items);
+  const generatedApplyRun = novaApplies.apply;
+  const generatedTeardownRun = novaApplies.destroy;
   const latestPlanRecord = review.terraform_plan_reviews?.[0];
   const applyRecord = review.cloud_execution_runs?.find(
     (item) => item.mode === 'AUTHENTICATED_APP_RUNNER_APPLY',
@@ -410,16 +422,18 @@ function ApprovedProgress({
     (item) => item.mode === 'AUTHENTICATED_APP_RUNNER_DESTROY',
   );
   const planStatus = generatedRun
-    ? describeGeneratedPlanRun(generatedRun.state)
+    ? describePlanRun(generatedRun)
     : describePlanReview(latestPlanRecord);
-  const planStepTone = getPlanStepTone(generatedRun?.state, latestPlanRecord);
-  const currentApplyRecord = generatedApplyRun
-    ? { ...generatedApplyRun, state: normalizeGeneratedApplyState(generatedApplyRun.state) }
-    : applyRecord;
+  const planStepTone = generatedRun
+    ? planRunTone(generatedRun.state)
+    : getPlanStepTone(undefined, latestPlanRecord);
+  const currentApplyRecord = applyRecord;
   const applyStatusUnavailable = generatedApplyHistory.error && !generatedApplyRun;
   const applyStepTone = applyStatusUnavailable
     ? 'needs-attention'
-    : getOperationStepTone(currentApplyRecord, 'deployment');
+    : generatedApplyRun
+      ? applyRunTone(generatedApplyRun.state)
+      : getOperationStepTone(currentApplyRecord, 'deployment');
   const healthStep = applyStatusUnavailable
     ? {
         tone: 'needs-attention' as const,
@@ -427,19 +441,23 @@ function ApprovedProgress({
         description: 'Apply status must be confirmed before application health can be checked.',
       }
     : generatedApplyRun
-      ? getGeneratedApplyHealthStep(generatedApplyRun.state)
+      ? novaHealthStep(generatedApplyRun)
       : getHealthStep(applyRecord);
-  const teardownStepTone = getOperationStepTone(teardownRecord, 'teardown');
+  const teardownStepTone = generatedTeardownRun
+    ? applyRunTone(generatedTeardownRun.state)
+    : getOperationStepTone(teardownRecord, 'teardown');
   const applyStatus = generatedApplyRun
-    ? describeGeneratedApplyRun(generatedApplyRun.state)
+    ? describeApplyRun(generatedApplyRun)
     : applyStatusUnavailable
       ? 'Apply status could not be loaded. Refresh this page to check again.'
       : applyRecord
         ? describeOperationState(applyRecord.state, 'deployment')
         : 'Not started. Approval alone does not create resources.';
-  const teardownStatus = teardownRecord
-    ? describeOperationState(teardownRecord.state, 'teardown')
-    : 'Not started. No resources are being deleted; teardown is not available here yet.';
+  const teardownStatus = generatedTeardownRun
+    ? describeApplyRun(generatedTeardownRun)
+    : teardownRecord
+      ? describeOperationState(teardownRecord.state, 'teardown')
+      : 'Not started. No resources are being deleted; teardown is not available here yet.';
   const nextStep = applyStatusUnavailable
     ? {
         title: 'Apply status could not be confirmed',
@@ -451,9 +469,16 @@ function ApprovedProgress({
           </>
         ),
       }
-    : describeNextStep(currentApplyRecord, teardownRecord, generatedRun?.state);
+    : generatedRun || generatedApplyRun || generatedTeardownRun
+      ? describeNovaNextStep(generatedRun, generatedApplyRun, generatedTeardownRun)
+      : describeNextStep(currentApplyRecord, teardownRecord);
   const hasRecordedOperation = Boolean(
-    generatedRun || latestPlanRecord || generatedApplyRun || applyRecord || teardownRecord,
+    generatedRun ||
+    latestPlanRecord ||
+    generatedApplyRun ||
+    generatedTeardownRun ||
+    applyRecord ||
+    teardownRecord,
   );
   return (
     <section className="approved-progress" aria-labelledby="deployment-progress-title">
@@ -595,49 +620,6 @@ function ApprovedProgress({
   );
 }
 
-function normalizeGeneratedApplyState(state: string): string {
-  if (state === 'QUEUED') return 'QUEUED';
-  if (state === 'BUILD_STARTED' || state === 'APPLY_RUNNING') return 'RUNNING';
-  if (state === 'APPLY_SUCCEEDED' || state === 'SUCCEEDED') return 'SUCCEEDED_AWAITING_OBSERVATION';
-  if (state === 'APPLY_FAILED' || state === 'FAILED') return 'FAILED';
-  if (state === 'OUTCOME_UNCERTAIN' || state === 'RECONCILIATION_REQUIRED')
-    return 'RECONCILIATION_REQUIRED';
-  return state;
-}
-
-function describeGeneratedApplyRun(state: string): string {
-  if (state === 'QUEUED') return 'Terraform apply is queued.';
-  if (state === 'BUILD_STARTED' || state === 'APPLY_RUNNING')
-    return 'Terraform apply is running. Application health is not confirmed.';
-  if (state === 'APPLY_SUCCEEDED' || state === 'SUCCEEDED')
-    return 'Terraform apply completed. Application health is not verified.';
-  if (state === 'APPLY_FAILED' || state === 'FAILED')
-    return 'Terraform apply failed. Contact workspace support for help investigating it.';
-  if (state === 'OUTCOME_UNCERTAIN' || state === 'RECONCILIATION_REQUIRED')
-    return 'Apply outcome needs confirmation. Do not start another apply until it is reconciled.';
-  if (state === 'CANCELLED') return 'Terraform apply was cancelled. Check with workspace support.';
-  return 'An exact-plan apply request exists, but its status is unclear.';
-}
-
-function getGeneratedApplyHealthStep(state: string): {
-  tone: ProgressTone;
-  label: string;
-  description: string;
-} {
-  return getHealthStep({ state: normalizeGeneratedApplyState(state) });
-}
-
-function describeGeneratedPlanRun(state: string): string {
-  if (state === 'PREPARING') return 'Nova is preparing the Terraform plan.';
-  if (state === 'BUILD_STARTED') return 'Terraform is creating the plan.';
-  if (state === 'PLAN_READY_REVIEW_ONLY')
-    return 'Terraform plan is ready for review. It has not been applied.';
-  if (state === 'RECONCILIATION_REQUIRED')
-    return 'Plan status needs confirmation. Contact workspace support for help.';
-  if (state === 'FAILED') return 'Plan generation failed. Contact workspace support for help.';
-  return 'A Nova plan request exists, but its status is unclear. Contact workspace support for help.';
-}
-
 function describeOperationState(state: unknown, phase: 'deployment' | 'teardown'): string {
   if (typeof state !== 'string') return 'An operation record exists; its status is unavailable.';
   if (state === 'SUCCEEDED_AWAITING_OBSERVATION')
@@ -745,7 +727,6 @@ function describePlanReview(record: Record<string, unknown> | undefined): string
 function describeNextStep(
   apply: Record<string, unknown> | undefined,
   teardown: Record<string, unknown> | undefined,
-  generatedPlanState?: string,
 ): { title: string; description: string; followUp: ReactNode } {
   const applyState = typeof apply?.state === 'string' ? apply.state : '';
   const teardownState = typeof teardown?.state === 'string' ? teardown.state : '';
@@ -839,58 +820,6 @@ function describeNextStep(
       ),
     };
   }
-  if (generatedPlanState === 'PLAN_READY_REVIEW_ONLY') {
-    return {
-      title: 'Plan created; costed review is still needed',
-      description:
-        'The Terraform plan is ready and has not been applied. Cost review and final approval are separate steps.',
-      followUp: (
-        <>
-          This page shows planning status. Costed approval and deployment are not available here
-          yet. Return to <Link to="/history">Plan history</Link> to reopen this revision later.
-        </>
-      ),
-    };
-  }
-  if (generatedPlanState === 'PREPARING' || generatedPlanState === 'BUILD_STARTED') {
-    return {
-      title: 'Terraform planning is in progress',
-      description:
-        'Nova and Terraform are preparing a review-only plan. Plan creation does not apply changes or create AWS resources.',
-      followUp: (
-        <>
-          Refresh this page to check again, or return to <Link to="/history">Plan history</Link> and
-          reopen this revision later.
-        </>
-      ),
-    };
-  }
-  if (generatedPlanState === 'FAILED') {
-    return {
-      title: 'Plan generation failed',
-      description:
-        'No deployment is reported. Contact workspace support for help investigating the plan failure.',
-      followUp: (
-        <>
-          <Link to="/settings">Contact workspace support</Link>, or return to{' '}
-          <Link to="/history">Plan history</Link> to reopen this revision.
-        </>
-      ),
-    };
-  }
-  if (generatedPlanState === 'RECONCILIATION_REQUIRED') {
-    return {
-      title: 'Plan status needs confirmation',
-      description:
-        'DavDeploy cannot yet confirm the outcome of this planning request. Do not start another request until its status is resolved.',
-      followUp: (
-        <>
-          <Link to="/settings">Contact workspace support</Link>, or return to{' '}
-          <Link to="/history">Plan history</Link> to check again later.
-        </>
-      ),
-    };
-  }
   return {
     title: 'What happens next',
     description:
@@ -901,5 +830,127 @@ function describeNextStep(
         Plan, apply, health, and deletion updates appear here only when the backend records them.
       </>
     ),
+  };
+}
+
+type NextStep = { title: string; description: string; followUp: ReactNode };
+
+const historyLink = (
+  <>
+    Return to <Link to="/history">Plan history</Link> to reopen this revision later.
+  </>
+);
+const supportLink = (
+  <>
+    <Link to="/settings">Contact workspace support</Link>, or reopen this revision from{' '}
+    <Link to="/history">Plan history</Link>.
+  </>
+);
+
+/** The operation the latest plan request led to, if it has started. */
+function currentNovaOperation(
+  plan: GeneratedPlanRunSummary | undefined,
+  deployment: GeneratedPlanApplyRunSummary | undefined,
+  teardown: GeneratedPlanApplyRunSummary | undefined,
+): GeneratedPlanApplyRunSummary | undefined {
+  const operations = [deployment, teardown].filter((item): item is GeneratedPlanApplyRunSummary =>
+    Boolean(item),
+  );
+  if (plan) return operations.find((item) => item.artifact_id === plan.artifact_id);
+  return operations.sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''))[0];
+}
+
+function describeNovaNextStep(
+  plan: GeneratedPlanRunSummary | undefined,
+  deployment: GeneratedPlanApplyRunSummary | undefined,
+  teardown: GeneratedPlanApplyRunSummary | undefined,
+): NextStep {
+  const operation = currentNovaOperation(plan, deployment, teardown);
+  if (operation) {
+    const destroying = operation.plan_mode === 'destroy';
+    switch (operation.state) {
+      case 'QUEUED':
+      case 'DISPATCHING':
+      case 'BUILD_STARTED':
+        return {
+          title: destroying ? 'Teardown in progress' : 'Deployment in progress',
+          description: destroying
+            ? 'Resources may still exist while deletion runs. Do not assume teardown is complete yet.'
+            : 'Terraform is applying the approved plan. Application health has not been confirmed yet.',
+          followUp: <>Refresh this page for updates. {historyLink}</>,
+        };
+      case 'APPLIED_HEALTHY':
+        return {
+          title: 'Deployed and healthy',
+          description:
+            'The approved plan was applied and every health check passed against the running application.',
+          followUp: historyLink,
+        };
+      case 'APPLIED_UNHEALTHY':
+        return {
+          title: 'Deployed, but health checks failed',
+          description:
+            'The infrastructure was created, but the application did not pass its health checks.',
+          followUp: supportLink,
+        };
+      case 'DESTROYED_VERIFIED':
+        return {
+          title: 'Torn down and verified',
+          description:
+            'The teardown finished and DavDeploy checked in your AWS account that every resource is gone.',
+          followUp: historyLink,
+        };
+      case 'TEARDOWN_INCOMPLETE':
+        return {
+          title: 'Teardown is incomplete',
+          description:
+            'The teardown finished, but some resources are still present in your AWS account.',
+          followUp: supportLink,
+        };
+      default:
+        return {
+          title: destroying ? 'Teardown needs attention' : 'Deployment needs attention',
+          description: describeApplyRun(operation),
+          followUp: supportLink,
+        };
+    }
+  }
+  if (!plan) {
+    return {
+      title: 'What happens next',
+      description:
+        'Approval records permission to continue; it does not start a Terraform plan or create AWS resources.',
+      followUp: historyLink,
+    };
+  }
+  const destroying = plan.plan_mode === 'destroy';
+  if (plan.state === 'PLAN_READY_REVIEW_ONLY')
+    return {
+      title: destroying
+        ? 'Teardown plan ready for review'
+        : 'Plan created; costed review is still needed',
+      description: destroying
+        ? 'The teardown plan lists what will be deleted. Nothing has been deleted yet.'
+        : 'The Terraform plan is ready and has not been applied. Cost review and final approval are separate steps.',
+      followUp: historyLink,
+    };
+  if (plan.state === 'FAILED')
+    return {
+      title: destroying ? 'Teardown plan failed' : 'Plan generation failed',
+      description: 'No change was made to your AWS account.',
+      followUp: supportLink,
+    };
+  if (plan.state === 'RECONCILIATION_REQUIRED')
+    return {
+      title: 'Plan status needs confirmation',
+      description:
+        'DavDeploy cannot yet confirm the outcome of this planning request. Do not start another request until its status is resolved.',
+      followUp: supportLink,
+    };
+  return {
+    title: destroying ? 'Teardown planning is in progress' : 'Terraform planning is in progress',
+    description:
+      'Nova and Terraform are preparing a review-only plan. Planning does not change your AWS account.',
+    followUp: <>Refresh this page to check again. {historyLink}</>,
   };
 }
