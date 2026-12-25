@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import type {
+  ApiCredentialSummary,
   SupportTicket,
   UsageSummary,
   WorkspaceInvitation,
@@ -23,6 +24,12 @@ export default function SettingsPage() {
       invitations: admin
         ? await api.request<WorkspaceInvitation[]>('/api/v1/workspace/invitations', { signal })
         : [],
+      // A failed list must not hide the rest of the settings page.
+      credentials: admin
+        ? await api
+            .request<ApiCredentialSummary[]>('/api/v1/api-credentials', { signal })
+            .catch(() => null)
+        : [],
       usage: await api.request<UsageSummary>('/api/v1/usage', { signal }),
       supportTickets: await api.request<SupportTicket[]>('/api/v1/support/tickets', { signal }),
     }),
@@ -32,7 +39,6 @@ export default function SettingsPage() {
   const [supportSubject, setSupportSubject] = useState('');
   const [supportBody, setSupportBody] = useState('');
   const [credential, setCredential] = useState<string | null>(null);
-  const [createdCredentials, setCreatedCredentials] = useState<{ id: string; name: string }[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -117,11 +123,8 @@ export default function SettingsPage() {
           result.value ??
           'Credential created; secret format was not returned by this backend.',
       );
-      if (result.id) {
-        const created = { id: result.id, name: result.name ?? 'API credential' };
-        setCreatedCredentials((current) => [created, ...current]);
-      }
       setMessage('Credential created. Copy it now; this view will not persist it.');
+      state.reload();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Credential creation failed.');
     } finally {
@@ -138,9 +141,9 @@ export default function SettingsPage() {
         method: 'DELETE',
         retrySafe: false,
       });
-      setCreatedCredentials((current) => current.filter((item) => item.id !== id));
       setCredential(null);
       setMessage('Credential revoked. It can no longer call the API.');
+      state.reload();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Credential revocation failed.');
     } finally {
@@ -362,25 +365,44 @@ export default function SettingsPage() {
                   </button>
                 </div>
               ) : null}
-              {createdCredentials.length ? (
-                <ul
-                  className="created-credentials"
-                  aria-label="Credentials created in this session"
-                >
-                  {createdCredentials.map((item) => (
+              {state.data.credentials === null ? (
+                <p className="muted">
+                  Existing credentials could not be listed right now. Refresh to try again.
+                </p>
+              ) : state.data.credentials.length ? (
+                <ul className="created-credentials" aria-label="API credentials">
+                  {state.data.credentials.map((item) => (
                     <li key={item.id}>
-                      <span>{item.name}</span>
-                      <button
-                        className="button button-quiet"
-                        type="button"
-                        disabled={busy}
-                        onClick={() => void revokeCredential(item.id)}
-                      >
-                        Revoke
-                      </button>
+                      <span>
+                        {item.name}
+                        <span className="muted">
+                          {' '}
+                          · {item.scopes.join(', ') || 'no scopes'}
+                          {item.created_at
+                            ? ` · created ${new Date(item.created_at).toLocaleDateString()}`
+                            : ''}
+                        </span>
+                      </span>
+                      {item.revoked_at ? (
+                        <span className="muted">
+                          Revoked {new Date(item.revoked_at).toLocaleDateString()}
+                        </span>
+                      ) : (
+                        <button
+                          className="button button-quiet"
+                          type="button"
+                          disabled={busy}
+                          aria-label={`Revoke ${item.name}`}
+                          onClick={() => void revokeCredential(item.id)}
+                        >
+                          Revoke
+                        </button>
+                      )}
                     </li>
                   ))}
                 </ul>
+              ) : admin ? (
+                <p className="muted">No API credentials yet.</p>
               ) : null}
             </section>
             <section className="panel">

@@ -16,6 +16,8 @@ import {
   canRetryDispatch,
   modeOf,
   PLAN_RUN_ACTIVE_STATES,
+  SOURCE_PACKAGE_ACTIVE_STATES,
+  sourcePackageOf,
 } from './novaLifecycle';
 
 type Api = ReturnType<typeof useAuth>['api'];
@@ -45,17 +47,23 @@ export function DeploymentActions({
   api,
   isAdmin,
   latestPlan,
+  latestDeployPlan,
   deployment,
   teardown,
   onChanged,
+  onReviewChanged,
 }: {
   review: CustomerPlanRevision;
   api: Api;
   isAdmin: boolean;
   latestPlan: GeneratedPlanRunSummary | undefined;
+  /** The newest deploy-mode plan request, which can be planned again after a teardown. */
+  latestDeployPlan?: GeneratedPlanRunSummary | undefined;
   deployment: GeneratedPlanApplyRunSummary | undefined;
   teardown: GeneratedPlanApplyRunSummary | undefined;
   onChanged: () => void;
+  /** Reloads the revision, whose records include the source package build. */
+  onReviewChanged?: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,12 +75,21 @@ export function DeploymentActions({
   const active =
     (latestPlan !== undefined && PLAN_RUN_ACTIVE_STATES.has(latestPlan.state)) ||
     (operation !== undefined && APPLY_RUN_ACTIVE_STATES.has(operation.state));
+  const sourcePackage = sourcePackageOf(review.cloud_execution_runs);
+  const packaging =
+    sourcePackage !== undefined && SOURCE_PACKAGE_ACTIVE_STATES.has(sourcePackage.state);
 
   useEffect(() => {
     if (!active) return undefined;
     const timer = window.setInterval(onChanged, POLL_MS);
     return () => window.clearInterval(timer);
   }, [active, onChanged]);
+
+  useEffect(() => {
+    if (!packaging || !onReviewChanged) return undefined;
+    const timer = window.setInterval(onReviewChanged, POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [packaging, onReviewChanged]);
 
   async function act(run: () => Promise<unknown>, success: string, failure: string) {
     setBusy(true);
@@ -82,6 +99,7 @@ export function DeploymentActions({
       await run();
       setMessage(success);
       onChanged();
+      onReviewChanged?.();
     } catch (reason) {
       setError(errorText(reason, failure));
     } finally {
@@ -108,6 +126,55 @@ export function DeploymentActions({
     );
   }
 
+  function replan(run: GeneratedPlanRunSummary) {
+    return act(
+      () =>
+        api.request(`/api/v1/generated-plan-runs/${encodeURIComponent(run.id)}/replan`, {
+          method: 'POST',
+          idempotencyKey: newIdempotencyKey(),
+          retrySafe: false,
+        }),
+      'A fresh plan was requested. Review and approve it before anything changes in AWS.',
+      'The new plan could not be requested.',
+    );
+  }
+
+  function packageSource() {
+    const target = review.content.target ?? {};
+    return act(
+      async () => {
+        const created = await api.request<{ id: string }>(
+          `/api/v1/customer-plan-revisions/${encodeURIComponent(review.id)}/cloud-execution-runs`,
+          {
+            method: 'POST',
+            body: {
+              content_digest: review.content_digest,
+              expected_account_id: target.account_id,
+              expected_region: target.region,
+              mode: 'AUTHENTICATED_SERVERLESS_CERTIFICATION',
+              serverless_operation: 'build-artifact',
+            },
+            retrySafe: false,
+          },
+        );
+        await startPackage(created.id);
+      },
+      'Packaging started. This page refreshes while it runs.',
+      'Packaging could not start.',
+    );
+  }
+
+  function startPackage(runId: string) {
+    return api.request(`/api/v1/cloud-execution-runs/${encodeURIComponent(runId)}/execute`, {
+      method: 'POST',
+      body: {
+        content_digest: review.content_digest,
+        confirmation: 'RUN_SERVERLESS_CERTIFICATION_PHASE',
+      },
+      retrySafe: false,
+    });
+  }
+
   const feedback = (
     <>
       {message ? (
@@ -130,6 +197,13 @@ export function DeploymentActions({
         operation={operation}
         isAdmin={isAdmin}
         busy={busy}
+        onRedeploy={
+          modeOf(operation) === 'destroy' &&
+          latestDeployPlan &&
+          latestDeployPlan.state === 'PLAN_READY_REVIEW_ONLY'
+            ? () => void replan(latestDeployPlan)
+            : undefined
+        }
         onTearDown={() => void requestPlan('destroy')}
         onRetryDispatch={() =>
           void act(
@@ -151,12 +225,35 @@ export function DeploymentActions({
         {modeOf(operation) === 'destroy' ? 'teardown' : 'deployment'} runs.
       </p>
     );
+  } else if (!latestPlan && sourcePackage?.state !== 'ARTIFACT_READY') {
+    body = (
+      <SourcePackageStep
+        sourcePackage={sourcePackage}
+        isAdmin={isAdmin}
+        busy={busy}
+        onPackage={() => void packageSource()}
+        onStart={(id) =>
+          void act(
+            () => startPackage(id),
+            'Packaging started. This page refreshes while it runs.',
+            'Packaging could not start.',
+          )
+        }
+      />
+    );
   } else if (!latestPlan) {
     body = (
       <div className="action-stack">
         <p>
-          Create a Terraform plan for this approved revision. Planning reads your AWS account and
-          changes nothing.
+          Your code is packaged
+          {sourcePackage?.commit ? (
+            <>
+              {' '}
+              at commit <code>{sourcePackage.commit.slice(0, 12)}</code>
+            </>
+          ) : null}
+          . Create a Terraform plan for this approved revision. Planning reads your AWS account and
+          changes nothing; if an earlier revision is deployed, the plan shows the changes to it.
         </p>
         <button
           className="button button-primary"
@@ -207,6 +304,7 @@ export function DeploymentActions({
         isAdmin={isAdmin}
         busy={busy}
         act={act}
+        onReplan={() => void replan(latestPlan)}
       />
     );
   } else {
@@ -227,17 +325,73 @@ export function DeploymentActions({
   );
 }
 
+function SourcePackageStep({
+  sourcePackage,
+  isAdmin,
+  busy,
+  onPackage,
+  onStart,
+}: {
+  sourcePackage: ReturnType<typeof sourcePackageOf>;
+  isAdmin: boolean;
+  busy: boolean;
+  onPackage: () => void;
+  onStart: (id: string) => void;
+}) {
+  if (sourcePackage && SOURCE_PACKAGE_ACTIVE_STATES.has(sourcePackage.state)) {
+    return (
+      <p className="muted" role="status">
+        Packaging your code. This page refreshes every few seconds.
+      </p>
+    );
+  }
+  if (!isAdmin) {
+    return <p>A workspace administrator packages your code before the first plan.</p>;
+  }
+  if (sourcePackage?.state === 'READY_FOR_OPERATOR_SERVERLESS_CERTIFICATION') {
+    return (
+      <div className="action-stack">
+        <p>Packaging was requested but has not started.</p>
+        <button
+          className="button button-primary"
+          type="button"
+          disabled={busy}
+          onClick={() => onStart(sourcePackage.id)}
+        >
+          Start packaging
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="action-stack">
+      {sourcePackage ? (
+        <p>{sourcePackage.failure || 'The last packaging attempt did not finish.'}</p>
+      ) : null}
+      <p>
+        First, package your code: DavDeploy builds the head of the approved branch, pinned to one
+        commit, so the plan deploys exactly that code. Nothing changes in AWS.
+      </p>
+      <button className="button button-primary" type="button" disabled={busy} onClick={onPackage}>
+        {sourcePackage ? 'Package again' : 'Package source code'}
+      </button>
+    </div>
+  );
+}
+
 function FinishedOperation({
   operation,
   isAdmin,
   busy,
   onTearDown,
+  onRedeploy,
   onRetryDispatch,
 }: {
   operation: GeneratedPlanApplyRunSummary;
   isAdmin: boolean;
   busy: boolean;
   onTearDown: () => void;
+  onRedeploy?: () => void;
   onRetryDispatch: () => void;
 }) {
   if (canRetryDispatch(operation)) {
@@ -279,7 +433,22 @@ function FinishedOperation({
     );
   }
   if (operation.state === 'DESTROYED_VERIFIED') {
-    return (
+    return onRedeploy ? (
+      <div className="action-stack">
+        <p>
+          Nothing from this revision remains in your AWS account. To deploy it again, make a fresh
+          plan; it needs its own review and approval.
+        </p>
+        <button
+          className="button button-secondary"
+          type="button"
+          disabled={busy}
+          onClick={onRedeploy}
+        >
+          Plan a new deployment
+        </button>
+      </div>
+    ) : (
       <p>
         Nothing from this revision remains in your AWS account. To deploy again,{' '}
         <Link to="/plans/new">start a new plan</Link>.
@@ -301,6 +470,7 @@ function PlanReview({
   isAdmin,
   busy,
   act,
+  onReplan,
 }: {
   api: Api;
   artifactId: string;
@@ -308,6 +478,7 @@ function PlanReview({
   isAdmin: boolean;
   busy: boolean;
   act: (run: () => Promise<unknown>, success: string, failure: string) => Promise<void>;
+  onReplan: () => void;
 }) {
   const artifactState = useAsync(
     (signal) =>
@@ -334,6 +505,15 @@ function PlanReview({
   const changed = (count: number | undefined) => count ?? 0;
   const pricing = artifact.pricing;
   const blockers = (artifact.approval_blockers ?? []).filter((code) => code !== 'ALREADY_APPROVED');
+  const expired =
+    artifact.state === 'EXPIRED' ||
+    artifact.state === 'APPROVED_EXPIRED' ||
+    blockers.includes('PLAN_EXPIRED');
+  const planAgain = expired ? (
+    <button className="button button-secondary" type="button" disabled={busy} onClick={onReplan}>
+      Plan again
+    </button>
+  ) : null;
   const preflight = artifact.permission_preflight;
   const run = async (work: () => Promise<unknown>, success: string, failure: string) => {
     await act(work, success, failure);
@@ -424,20 +604,24 @@ function PlanReview({
             {artifact.state !== 'APPROVED' ? (
               <p className="muted">
                 {artifact.state === 'APPROVED_EXPIRED'
-                  ? 'This approval has expired. Start a new plan to deploy.'
+                  ? 'This approval has expired. Plan again to deploy.'
                   : 'The cost evidence for this approval is missing, so it cannot be applied.'}
               </p>
             ) : null}
+            {planAgain}
           </div>
         ) : (
           <p>Approved. Waiting for a workspace administrator to start it.</p>
         )
       ) : blockers.length ? (
-        <ul className="plan-blockers" aria-label="Why this plan cannot be approved yet">
-          {blockers.map((code) => (
-            <li key={code}>{blockerText(code)}</li>
-          ))}
-        </ul>
+        <div className="action-stack">
+          <ul className="plan-blockers" aria-label="Why this plan cannot be approved yet">
+            {blockers.map((code) => (
+              <li key={code}>{blockerText(code)}</li>
+            ))}
+          </ul>
+          {planAgain}
+        </div>
       ) : isAdmin ? (
         <div className="action-stack">
           <p>

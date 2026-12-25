@@ -29,8 +29,22 @@ const review = {
     cost_estimate: {},
     observability: {},
     risks_and_limitations: [],
+    target: { account_id: '123456789012', region: 'us-east-1' },
   },
+  cloud_execution_runs: [sourcePackage()],
 };
+
+function sourcePackage(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 'package-1',
+    mode: 'AUTHENTICATED_SERVERLESS_CERTIFICATION',
+    state: 'ARTIFACT_READY',
+    command: { operation: 'build-artifact' },
+    evidence: { execution_environment: { DAVDEPLOY_CUSTOMER_SOURCE_COMMIT: 'f'.repeat(40) } },
+    outputs: {},
+    ...overrides,
+  };
+}
 const plansPath = '/api/v1/projects/project-1/generated-plan-runs?revision_id=revision-1&limit=10';
 const appliesPath =
   '/api/v1/projects/project-1/generated-plan-apply-runs?revision_id=revision-1&limit=10';
@@ -106,10 +120,12 @@ function mockApi({
   plans = [] as unknown[],
   applies = [] as unknown[],
   artifactDetail = undefined as unknown,
+  revision = {} as Record<string, unknown>,
 } = {}) {
   auth.api.request.mockImplementation((path: string, options?: { method?: string }) => {
     if (options?.method === 'POST') return Promise.resolve({ id: 'created' });
-    if (path === '/api/v1/customer-plan-revisions/revision-1') return Promise.resolve(review);
+    if (path === '/api/v1/customer-plan-revisions/revision-1')
+      return Promise.resolve({ ...review, ...revision });
     if (path === plansPath)
       return Promise.resolve({ project_id: 'project-1', items: plans, next_cursor: null });
     if (path === appliesPath)
@@ -340,6 +356,178 @@ describe('deploy and teardown actions on an approved revision', () => {
         expect.objectContaining({ idempotencyKey: expect.any(String) }),
       ),
     );
+  });
+
+  it('packages the approved branch before the first plan', async () => {
+    mockApi({ revision: { cloud_execution_runs: [] } });
+    const user = userEvent.setup();
+    renderPlan();
+    expect(
+      screen.queryByRole('button', { name: 'Create deployment plan' }),
+    ).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Package source code' }));
+    await waitFor(() =>
+      expect(posted('/api/v1/cloud-execution-runs/created/execute')).toEqual(
+        expect.objectContaining({
+          body: {
+            content_digest: 'a'.repeat(64),
+            confirmation: 'RUN_SERVERLESS_CERTIFICATION_PHASE',
+          },
+        }),
+      ),
+    );
+    expect(posted('/api/v1/customer-plan-revisions/revision-1/cloud-execution-runs')).toEqual(
+      expect.objectContaining({
+        body: {
+          content_digest: 'a'.repeat(64),
+          expected_account_id: '123456789012',
+          expected_region: 'us-east-1',
+          mode: 'AUTHENTICATED_SERVERLESS_CERTIFICATION',
+          serverless_operation: 'build-artifact',
+        },
+      }),
+    );
+  });
+
+  it('shows packaging progress and a failed packaging attempt', async () => {
+    mockApi({ revision: { cloud_execution_runs: [sourcePackage({ state: 'RUNNING' })] } });
+    const { unmount } = renderPlan();
+    expect(await screen.findByText(/packaging your code/i)).toBeVisible();
+    unmount();
+    mockApi({
+      revision: {
+        cloud_execution_runs: [
+          sourcePackage({ state: 'FAILED', outputs: { failure_reason: 'The build failed.' } }),
+        ],
+      },
+    });
+    renderPlan();
+    expect(await screen.findByText('The build failed.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Package again' })).toBeVisible();
+  });
+
+  it('shows the packaged commit before creating the plan', async () => {
+    mockApi();
+    renderPlan();
+    expect(await screen.findByText('ffffffffffff')).toBeVisible();
+  });
+
+  it('plans a new deployment after a verified teardown', async () => {
+    mockApi({
+      plans: [
+        planRun({
+          id: 'run-2',
+          plan_mode: 'destroy',
+          artifact_id: 'artifact-2',
+          created_at: '2026-12-25T03:00:00',
+        }),
+        planRun(),
+      ],
+      applies: [
+        applyRun({
+          id: 'apply-2',
+          plan_mode: 'destroy',
+          artifact_id: 'artifact-2',
+          state: 'DESTROYED_VERIFIED',
+        }),
+        applyRun(),
+      ],
+    });
+    const user = userEvent.setup();
+    renderPlan();
+    await user.click(await screen.findByRole('button', { name: 'Plan a new deployment' }));
+    await waitFor(() =>
+      expect(posted('/api/v1/generated-plan-runs/run-1/replan')).toEqual(
+        expect.objectContaining({ idempotencyKey: expect.any(String), retrySafe: false }),
+      ),
+    );
+  });
+
+  it('follows a re-planned deploy request even though it was created first', async () => {
+    mockApi({
+      plans: [
+        planRun({
+          id: 'run-2',
+          plan_mode: 'destroy',
+          artifact_id: 'artifact-2',
+          created_at: '2026-12-25T03:00:00',
+        }),
+        planRun({ state: 'BUILD_STARTED', artifact_id: null, updated_at: '2026-12-25T04:00:00' }),
+      ],
+      applies: [
+        applyRun({
+          id: 'apply-2',
+          plan_mode: 'destroy',
+          artifact_id: 'artifact-2',
+          state: 'DESTROYED_VERIFIED',
+        }),
+      ],
+    });
+    renderPlan();
+    expect(
+      await screen.findByText(/refreshes every few seconds while the plan is created/i),
+    ).toBeVisible();
+  });
+
+  it('plans an expired plan again', async () => {
+    mockApi({
+      plans: [planRun()],
+      artifactDetail: artifact({
+        state: 'EXPIRED',
+        approval_allowed: false,
+        approval_blockers: ['PLAN_EXPIRED'],
+      }),
+    });
+    const user = userEvent.setup();
+    renderPlan();
+    expect(await screen.findByText(/plans expire 30 days after they are created/i)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Plan again' }));
+    await waitFor(() => expect(posted('/api/v1/generated-plan-runs/run-1/replan')).toBeTruthy());
+  });
+
+  it('hands a replaced revision over to the revision that governs', async () => {
+    mockApi({
+      revision: {
+        governs_deployment: false,
+        plan_revisions: [
+          { id: 'revision-2', revision: 3, state: 'APPROVED' },
+          { id: 'revision-1', revision: 2, state: 'APPROVED' },
+        ],
+      },
+    });
+    renderPlan();
+    expect(await screen.findByText(/a newer approved revision replaced this one/i)).toBeVisible();
+    expect(screen.getByRole('link', { name: 'revision 3' })).toHaveAttribute(
+      'href',
+      '/plans/revision-2',
+    );
+    expect(screen.queryByRole('heading', { name: 'Next action' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the deployment manageable while a change waits, and offers changes to the newest approved revision', async () => {
+    mockApi({
+      revision: {
+        governs_deployment: true,
+        plan_revisions: [
+          { id: 'revision-2', revision: 3, state: 'DRAFT' },
+          { id: 'revision-1', revision: 2, state: 'APPROVED' },
+        ],
+      },
+    });
+    const { unmount } = renderPlan();
+    expect(await screen.findByText(/a change to this plan is in progress/i)).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Create deployment plan' })).toBeVisible();
+    expect(screen.queryByText('Change requirements')).not.toBeInTheDocument();
+    unmount();
+    mockApi({
+      revision: {
+        governs_deployment: true,
+        plan_revisions: [{ id: 'revision-1', revision: 2, state: 'APPROVED' }],
+      },
+    });
+    renderPlan();
+    expect(await screen.findByText('Change requirements')).toBeVisible();
+    expect(screen.getByText(/your current deployment stays as it is/i)).toBeInTheDocument();
   });
 
   it('refreshes on its own while a deployment runs', async () => {
