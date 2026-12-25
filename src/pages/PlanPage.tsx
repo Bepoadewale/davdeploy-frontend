@@ -521,7 +521,7 @@ function ApprovedProgress({
         description: 'Apply status must be confirmed before application health can be checked.',
       }
     : generatedApplyRun
-      ? novaHealthStep(generatedApplyRun)
+      ? novaHealthStep(generatedApplyRun, generatedTeardownRun)
       : getHealthStep(applyRecord);
   const teardownStepTone = generatedTeardownRun
     ? applyRunTone(generatedTeardownRun.state)

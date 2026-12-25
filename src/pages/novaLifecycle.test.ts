@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GeneratedPlanApplyRunSummary, GeneratedPlanRunSummary } from '../api/contracts';
-import { revisionStatusLabels } from './novaLifecycle';
+import { healthStep, revisionStatusLabels } from './novaLifecycle';
 
 const planRun = (
   id: string,
@@ -102,5 +102,19 @@ describe('revisionStatusLabels without times', () => {
     );
     expect(labels.r2).toEqual({ plan: 'Plan ready · not applied', apply: 'Deployed · healthy' });
     expect(labels.r1).toEqual({ apply: 'Deployed · healthy' });
+  });
+});
+
+describe('healthStep after a teardown', () => {
+  it('does not report a torn-down deployment as healthy', () => {
+    const deployed = applyRun('a', 'r', 'APPLIED_HEALTHY', '2026-12-25T09:28:00Z');
+    const tornDown = applyRun('t', 'r', 'DESTROYED_VERIFIED', '2026-12-25T09:30:00Z', 'destroy');
+    expect(healthStep(deployed, tornDown).label).toBe('No longer running');
+    expect(healthStep(deployed).label).toBe('Healthy');
+  });
+  it('reports a redeployment after an older teardown', () => {
+    const tornDown = applyRun('t', 'r', 'DESTROYED_VERIFIED', '2026-12-25T02:13:00Z', 'destroy');
+    const redeployed = applyRun('a', 'r', 'APPLIED_HEALTHY', '2026-12-25T09:22:00Z');
+    expect(healthStep(redeployed, tornDown).label).toBe('Healthy');
   });
 });
