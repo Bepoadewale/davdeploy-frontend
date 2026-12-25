@@ -2,16 +2,15 @@
 
 ## Commands executed
 
-- `npm run verify` in required PR CI run [51774463778](https://github.com/Bepoadewale/davdeploy-frontend/actions/runs/51774463778) — passed. This includes formatting, lint, type checking, unit tests, build, and the repository's static checks.
-- `npm run test:browser` in the same CI run — passed.
-- `npm run check:pr-evidence` in the same CI run — passed.
-- The `secrets` check in the same CI run — passed.
-- Cloudflare Pages preview deployment for the PR — passed.
+- Before rebasing onto PR #112, `npm run verify` in CI run [51775095325](https://github.com/Bepoadewale/davdeploy-frontend/actions/runs/51775095325) passed. It includes formatting, lint, type checking, unit tests, build, and the repository's static checks.
+- `npm run test:browser`, `npm run check:pr-evidence`, and the `secrets` check also passed in that run.
+- Cloudflare Pages preview deployment for that earlier commit passed.
+- The branch now includes PR #112's idle-gap renewal change; a fresh CI run for the combined code is pending.
 - `git diff --check` — passed for the implementation commits.
 
 ## Result
 
-Required CI and the PR preview deployment passed. The production deployment and authenticated production browser refresh are pending merge and release.
+The pre-rebase CI and PR preview passed. Combined-code CI, the production deployment, and authenticated production browser refresh are still pending.
 
 ## Execution boundary
 

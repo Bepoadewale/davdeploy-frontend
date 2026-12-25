@@ -8,10 +8,10 @@ Keep browser sign-in active for the configured 30-day Cognito refresh-token peri
 
 ## Current repo state
 
-- Frontend `main` is `f645d64` before this PR.
+- Frontend `main` now includes `37e6874` / PR #112, which renews the browser session when the ID-token cookie has expired during an idle gap.
 - The live Cognito app client is configured for a 30-day refresh token and 15-minute access and ID tokens.
-- The existing Pages Function sets a 900-second ID cookie and a one-day refresh cookie. It URL-encodes cookie values when setting them but did not decode them before sending the refresh token to Cognito. Reserved characters in the opaque token can therefore cause a failed refresh.
-- The function's existing test used a plain refresh-token value, so it did not cover the encoding round-trip or the 30-day browser lifetime.
+- The Pages Function still needs a 30-day refresh-cookie lifetime to match Cognito. It URL-encodes cookie values when setting them but did not decode them before sending the refresh token to Cognito. Reserved characters in the opaque token can therefore cause a failed refresh.
+- Existing tests did not cover the encoding round-trip or 30-day browser-cookie lifetime.
 
 ## Research / references used
 
@@ -29,21 +29,21 @@ Keep browser sign-in active for the configured 30-day Cognito refresh-token peri
 
 ## Acceptance criteria
 
-- [x] An expired 15-minute ID token is refreshed silently through the same-origin Pages Function.
-- [x] Reserved characters in the Cognito refresh token survive the cookie round-trip unchanged; malformed encoding fails closed.
-- [x] The refresh cookie is Secure, HttpOnly, host-only, SameSite=Lax, and lasts 30 days; the ID cookie remains 15 minutes.
+- [ ] An expired 15-minute ID token is refreshed silently through the same-origin Pages Function, including after the ID cookie expires during an idle gap.
+- [ ] Reserved characters in the Cognito refresh token survive the cookie round-trip unchanged; malformed encoding fails closed.
+- [ ] The refresh cookie is Secure, HttpOnly, host-only, SameSite=Lax, and lasts 30 days; the ID cookie remains 15 minutes.
 - [x] Cognito remains configured for a 30-day refresh token and 15-minute access/ID tokens.
 - [ ] Required CI passes, production Pages deployment succeeds, and an authenticated browser session survives an ID-token refresh without a new TOTP challenge.
 
 ## Acceptance status
 
-The implementation is on the PR. Required CI and the PR preview passed in run [51774463778](https://github.com/Bepoadewale/davdeploy-frontend/actions/runs/51774463778). Production deployment and authenticated production browser verification remain pending.
+The branch now includes main's idle-gap renewal change from PR #112. CI must rerun against the combined implementation. Production deployment and authenticated production browser verification remain pending.
 
 ## Tests / validation performed
 
 - Read-only AWS check confirmed the live app-client token lifetimes: 30-day refresh token, 15-minute access and ID tokens.
-- Required PR CI passed: `npm run verify`, `npm run test:browser`, and `npm run check:pr-evidence` in run [51774463778](https://github.com/Bepoadewale/davdeploy-frontend/actions/runs/51774463778).
-- Cloudflare Pages preview deployment passed. Production deployment and a real authenticated session refresh still need verification after merge.
+- Before rebasing onto PR #112, required PR CI passed: `npm run verify`, `npm run test:browser`, and `npm run check:pr-evidence` in run [51775095325](https://github.com/Bepoadewale/davdeploy-frontend/actions/runs/51775095325). The combined branch needs a fresh CI run.
+- Cloudflare Pages preview deployment passed for that earlier commit. Production deployment and a real authenticated session refresh still need verification after merge.
 
 ## Evidence files produced
 
