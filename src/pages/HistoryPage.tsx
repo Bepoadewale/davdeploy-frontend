@@ -17,7 +17,8 @@ import { EmptyState } from '../components/EmptyState';
 import { StatusBadge } from '../components/StatusBadge';
 import { ProductVisual } from '../components/ProductVisual';
 import { useAsync } from '../hooks/useAsync';
-import { applyRunLabel, planRunLabel } from './novaLifecycle';
+import { revisionStatusLabels } from './novaLifecycle';
+import { serverDate } from '../utils/serverTime';
 
 interface ProjectHistory {
   project: ProjectSummary;
@@ -109,17 +110,24 @@ export default function HistoryPage() {
     () =>
       (state.data ?? [])
         .map((initial) => projectPages[initial.project.id] ?? initial)
-        .map((history) => ({
-          ...history,
-          filteredItems: history.items.filter((plan) => {
-            const matchesState = filter === 'ALL' || plan.state === filter;
-            const run = history.latestRunsByRevision[plan.id];
-            const applyRun = history.latestAppliesByRevision[plan.id];
-            const value =
-              `${plan.title} ${plan.state} ${run ? planRunLabel(run) : ''} ${applyRun ? applyRunLabel(applyRun) : ''}`.toLowerCase();
-            return matchesState && value.includes(query.trim().toLowerCase());
-          }),
-        }))
+        .map((history) => {
+          const statusLabels = revisionStatusLabels(
+            history.items,
+            history.latestRunsByRevision,
+            history.latestAppliesByRevision,
+          );
+          return {
+            ...history,
+            statusLabels,
+            filteredItems: history.items.filter((plan) => {
+              const matchesState = filter === 'ALL' || plan.state === filter;
+              const labels = statusLabels[plan.id] ?? {};
+              const value =
+                `${plan.title} ${plan.state} ${labels.plan ?? ''} ${labels.apply ?? ''}`.toLowerCase();
+              return matchesState && value.includes(query.trim().toLowerCase());
+            }),
+          };
+        })
         .filter((history) => history.filteredItems.length > 0 || history.nextCursor),
     [filter, projectPages, query, state.data],
   );
@@ -232,17 +240,17 @@ export default function HistoryPage() {
                           <small>
                             Revision {plan.revision} ·{' '}
                             {plan.created_at
-                              ? new Date(plan.created_at).toLocaleString()
+                              ? serverDate(plan.created_at).toLocaleString()
                               : 'Date unavailable'}
                           </small>
-                          {history.latestRunsByRevision[plan.id] ? (
+                          {history.statusLabels[plan.id]?.plan ? (
                             <small className="plan-run-status">
-                              {planRunLabel(history.latestRunsByRevision[plan.id])}
+                              {history.statusLabels[plan.id].plan}
                             </small>
                           ) : null}
-                          {history.latestAppliesByRevision[plan.id] ? (
+                          {history.statusLabels[plan.id]?.apply ? (
                             <small className="plan-run-status">
-                              {applyRunLabel(history.latestAppliesByRevision[plan.id])}
+                              {history.statusLabels[plan.id].apply}
                               {history.latestAppliesByRevision[plan.id].error_summary
                                 ? ` · ${history.latestAppliesByRevision[plan.id].error_summary}`
                                 : ''}

@@ -7,10 +7,11 @@ import PublicFooter from '../components/PublicFooter';
 import { useAuth } from '../auth/AuthContext';
 import { useAsync } from '../hooks/useAsync';
 import { usePublicMetadata } from '../hooks/usePublicMetadata';
+import { serverDate } from '../utils/serverTime';
 
 function formatDate(value?: string | null) {
   return value
-    ? new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(new Date(value))
+    ? new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(serverDate(value))
     : '';
 }
 

@@ -1,4 +1,5 @@
 import type { GeneratedPlanApplyRunSummary, GeneratedPlanRunSummary } from '../api/contracts';
+import { serverTime } from '../utils/serverTime';
 
 /**
  * Customer wording for the hosted plan → approve → apply → teardown lifecycle.
@@ -232,7 +233,7 @@ export function latestByChange<
   let latest: T | undefined;
   let latestAt = -Infinity;
   for (const item of items ?? []) {
-    const at = Date.parse(item.updated_at ?? item.created_at ?? '');
+    const at = serverTime(item.updated_at ?? item.created_at);
     const value = Number.isNaN(at) ? -Infinity : at;
     if (latest === undefined || value > latestAt) {
       latest = item;
@@ -295,4 +296,57 @@ const PLAN_RECOVERY_BY_ERROR: Record<string, PlanRecovery> = {
 export function planRecoveryOf(run: GeneratedPlanRunSummary): PlanRecovery | undefined {
   if (run.state !== 'RECONCILIATION_REQUIRED' || !run.error_code) return undefined;
   return PLAN_RECOVERY_BY_ERROR[run.error_code];
+}
+
+export interface RevisionStatusLabels {
+  plan?: string;
+  apply?: string;
+}
+
+const timeOf = serverTime;
+
+/**
+ * The status lines Plan history shows for each revision, without stale claims:
+ * a plan run is not shown once a later deployment used or replaced it, and a
+ * deployment is marked as superseded when a newer one for the same plan exists.
+ */
+export function revisionStatusLabels(
+  revisions: { id: string; plan_id: string; revision: number }[],
+  latestRunsByRevision: Record<string, GeneratedPlanRunSummary>,
+  latestAppliesByRevision: Record<string, GeneratedPlanApplyRunSummary>,
+): Record<string, RevisionStatusLabels> {
+  const newestApplyByPlan: Record<string, { run: GeneratedPlanApplyRunSummary; revision: number }> =
+    {};
+  for (const revision of revisions) {
+    const run = latestAppliesByRevision[revision.id];
+    if (!run) continue;
+    const current = newestApplyByPlan[revision.plan_id];
+    if (!current || timeOf(run.created_at) > timeOf(current.run.created_at)) {
+      newestApplyByPlan[revision.plan_id] = { run, revision: revision.revision };
+    }
+  }
+  const labels: Record<string, RevisionStatusLabels> = {};
+  for (const revision of revisions) {
+    const planRun = latestRunsByRevision[revision.id];
+    const applyRun = latestAppliesByRevision[revision.id];
+    const newest = newestApplyByPlan[revision.plan_id];
+    const label: RevisionStatusLabels = {};
+    const planAt = timeOf(planRun?.updated_at ?? planRun?.created_at);
+    const applyAt = timeOf(applyRun?.created_at);
+    // Times the API did not send prove nothing, so only a known later deployment hides a plan.
+    if (planRun && !(applyRun && planAt && applyAt && applyAt >= planAt)) {
+      label.plan = planRunLabel(planRun);
+    }
+    if (applyRun) {
+      label.apply =
+        newest &&
+        newest.run.id !== applyRun.id &&
+        applyAt &&
+        timeOf(newest.run.created_at) > applyAt
+          ? `${applyRunLabel(applyRun)} · superseded by revision ${newest.revision}`
+          : applyRunLabel(applyRun);
+    }
+    labels[revision.id] = label;
+  }
+  return labels;
 }
