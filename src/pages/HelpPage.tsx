@@ -27,10 +27,12 @@ export default function HelpPage() {
         </article>
         <article className="panel">
           <span className="feature-icon">03</span>
-          <h2>Execution pilot</h2>
+          <h2>Deploy and tear down</h2>
           <p>
-            Approved plans can prepare a bounded next action. Deployment needs a separately
-            authorised customer pilot and independently observed results.
+            For supported workloads, an approved revision becomes a Terraform plan you review,
+            permission-check and approve before DavDeploy applies exactly that plan in your AWS
+            account. Teardown follows the same steps and ends with a check that every resource is
+            gone.
           </p>
           <Link to="/activity">Inspect activity</Link>
         </article>
@@ -46,7 +48,13 @@ export default function HelpPage() {
             AWS is available today. Azure, Google Cloud, and other providers are planned, not
             active.
           </li>
-          <li>Approval, a plan, and pilot access are not a deployment.</li>
+          <li>
+            Deploy and tear down a serverless HTTP API with a queue worker and a DynamoDB table,
+            through a deploy role you install. Other workload types are planned.
+          </li>
+          <li>
+            A revision approval or a plan is not a deployment: each plan is approved on its own.
+          </li>
           <li>Contact support if a workspace invitation, connection, or plan needs help.</li>
         </ul>
         <a className="button button-secondary" href="mailto:support@davdeploy.tech">

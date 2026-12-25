@@ -241,6 +241,64 @@ describe('authenticated connected-route acceptance', () => {
     ).toBeInTheDocument();
   });
 
+  it('sets up the deploy role only after the administrator acknowledges its review', async () => {
+    state.profile.user.role = 'administrator';
+    state.api.request.mockImplementation((path: string, options?: { method?: string }) => {
+      if (path === '/api/v1/github/connection')
+        return Promise.resolve({ execution: 'LIVE_READ_ONLY', installations: [] });
+      if (path === '/api/v1/cloud-connections' && !options?.method)
+        return Promise.resolve([
+          {
+            id: 'connection-1',
+            display_name: 'AWS account 123456789012',
+            provider: 'aws',
+            account_id: '123456789012',
+            setup_state: 'VERIFIED',
+            plan_role_arn: 'arn:aws:iam::123456789012:role/davdeployPlan-connection-1',
+            plan_role_setup_state: 'PROFILE_VERIFIED',
+            plan_role_policy_status: 'PROFILE_VERIFIED',
+            plan_role_setup_available: false,
+            apply_role_setup_available: true,
+          },
+        ]);
+      if (path === '/api/v1/cloud-connections/connection-1/aws-quick-create')
+        return Promise.resolve({
+          quick_create_url: 'https://console.aws.amazon.com/cloudformation/deploy-role',
+        });
+      throw new Error(`Unexpected ${path}`);
+    });
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <ConnectionsPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText(/verified for planning/)).toBeInTheDocument();
+    const setup = screen.getByRole('button', { name: 'Set up or update deploy role' });
+    expect(setup).toBeDisabled();
+    await user.click(screen.getByRole('checkbox', { name: /review the deploy role/i }));
+    await user.click(setup);
+    await waitFor(() =>
+      expect(openWindow).toHaveBeenCalledWith(
+        'https://console.aws.amazon.com/cloudformation/deploy-role',
+        '_blank',
+        'noopener,noreferrer',
+      ),
+    );
+    expect(state.api.request).toHaveBeenCalledWith(
+      '/api/v1/cloud-connections/connection-1/aws-quick-create',
+      expect.objectContaining({
+        method: 'POST',
+        body: {
+          account_id: '123456789012',
+          access_mode: 'nova-apply',
+          acknowledge_nova_apply_role_setup: true,
+        },
+      }),
+    );
+  });
+
   it('shows plan history without exposing opaque member IDs', async () => {
     state.api.request.mockImplementation((path: string) => {
       if (path === '/api/v1/dashboard')

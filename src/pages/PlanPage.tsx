@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import type {
@@ -14,6 +14,7 @@ import { StatusBadge } from '../components/StatusBadge';
 import { ProductVisual } from '../components/ProductVisual';
 import { useAsync } from '../hooks/useAsync';
 import { downloadJson } from '../utils/downloadJson';
+import { DeploymentActions } from './DeploymentActions';
 import {
   applyRunTone,
   describeApplyRun,
@@ -341,7 +342,12 @@ export default function PlanPage() {
                   </button>
                 ) : null}
                 {review.state === 'APPROVED' || review.state === 'SELF_APPROVED' ? (
-                  <ApprovedProgress review={review} api={api} onRefresh={state.reload} />
+                  <ApprovedProgress
+                    review={review}
+                    api={api}
+                    isAdmin={admin}
+                    onRefresh={state.reload}
+                  />
                 ) : null}
               </div>
             </section>
@@ -378,10 +384,12 @@ export default function PlanPage() {
 function ApprovedProgress({
   review,
   api,
+  isAdmin,
   onRefresh,
 }: {
   review: CustomerPlanRevision;
   api: ReturnType<typeof useAuth>['api'];
+  isAdmin: boolean;
   onRefresh: () => void;
 }) {
   const generatedRunHistory = useAsync(
@@ -410,6 +418,12 @@ function ApprovedProgress({
     },
     [api, review.id, review.project_id],
   );
+  const reloadPlanRuns = generatedRunHistory.reload;
+  const reloadApplyRuns = generatedApplyHistory.reload;
+  const refreshNova = useCallback(() => {
+    reloadPlanRuns();
+    reloadApplyRuns();
+  }, [reloadPlanRuns, reloadApplyRuns]);
   const generatedRun = generatedRunHistory.data?.items?.[0];
   const novaApplies = latestByMode(generatedApplyHistory.data?.items);
   const generatedApplyRun = novaApplies.apply;
@@ -457,7 +471,7 @@ function ApprovedProgress({
     ? describeApplyRun(generatedTeardownRun)
     : teardownRecord
       ? describeOperationState(teardownRecord.state, 'teardown')
-      : 'Not started. No resources are being deleted; teardown is not available here yet.';
+      : 'Not started. No resources are being deleted.';
   const nextStep = applyStatusUnavailable
     ? {
         title: 'Apply status could not be confirmed',
@@ -495,8 +509,7 @@ function ApprovedProgress({
             type="button"
             onClick={() => {
               onRefresh();
-              generatedRunHistory.reload();
-              generatedApplyHistory.reload();
+              refreshNova();
             }}
           >
             Refresh status
@@ -533,6 +546,22 @@ function ApprovedProgress({
           <p>{nextStep.description}</p>
           <p>{nextStep.followUp}</p>
         </div>
+      ) : null}
+      {!applyRecord &&
+      !teardownRecord &&
+      generatedRunHistory.data &&
+      generatedApplyHistory.data &&
+      !generatedRunHistory.error &&
+      !generatedApplyHistory.error ? (
+        <DeploymentActions
+          review={review}
+          api={api}
+          isAdmin={isAdmin}
+          latestPlan={generatedRun}
+          deployment={generatedApplyRun}
+          teardown={generatedTeardownRun}
+          onChanged={refreshNova}
+        />
       ) : null}
       {hasRecordedOperation ? (
         <details className="deployment-details">

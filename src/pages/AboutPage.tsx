@@ -93,8 +93,10 @@ export default function AboutPage() {
               action.
             </li>
             <li>
-              <strong>Deploy.</strong> Authorized execution workflows are being developed for
-              supported resources when implementation and validation requirements are satisfied.
+              <strong>Deploy.</strong> DavDeploy applies only the exact plan you approved, through a
+              role in your account, then checks the application&apos;s health. It supports a
+              serverless API with a DynamoDB table today; more workload types follow as each is
+              validated.
             </li>
             <li>
               <strong>Operate.</strong> Monitoring, maintenance, and bounded remediation are part of
