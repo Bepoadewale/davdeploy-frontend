@@ -1,6 +1,6 @@
-# ticket111 — the browser session renews after an idle gap instead of signing the user out
+# ticket112 — the browser session renews after an idle gap instead of signing the user out
 
-PR: [#111](https://github.com/Bepoadewale/davdeploy-frontend/pull/111)
+PR: [#112](https://github.com/Bepoadewale/davdeploy-frontend/pull/112)
 
 ## Problem / goal
 
@@ -43,7 +43,7 @@ Local criteria met. The live idle check needs a fresh sign-in after merge.
 
 ## Tests / validation performed
 
-See `docs/test/test111.md`.
+See `docs/test/test112.md`.
 
 ## Evidence files produced
 
