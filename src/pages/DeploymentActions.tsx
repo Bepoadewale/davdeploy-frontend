@@ -281,8 +281,8 @@ function FinishedOperation({
   if (operation.state === 'DESTROYED_VERIFIED') {
     return (
       <p>
-        Nothing from this revision remains in your AWS account. To deploy again, create a new plan
-        revision.
+        Nothing from this revision remains in your AWS account. To deploy again,{' '}
+        <Link to="/plans/new">start a new plan</Link>.
       </p>
     );
   }
@@ -424,7 +424,7 @@ function PlanReview({
             {artifact.state !== 'APPROVED' ? (
               <p className="muted">
                 {artifact.state === 'APPROVED_EXPIRED'
-                  ? 'This approval has expired. Create a new plan revision.'
+                  ? 'This approval has expired. Start a new plan to deploy.'
                   : 'The cost evidence for this approval is missing, so it cannot be applied.'}
               </p>
             ) : null}
