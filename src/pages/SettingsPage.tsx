@@ -32,6 +32,7 @@ export default function SettingsPage() {
   const [supportSubject, setSupportSubject] = useState('');
   const [supportBody, setSupportBody] = useState('');
   const [credential, setCredential] = useState<string | null>(null);
+  const [createdCredentials, setCreatedCredentials] = useState<{ id: string; name: string }[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -99,23 +100,68 @@ export default function SettingsPage() {
     setBusy(true);
     setError(null);
     try {
-      const result = await api.request<{ secret?: string; token?: string; value?: string }>(
-        '/api/v1/api-credentials',
-        {
-          method: 'POST',
-          retrySafe: false,
-          body: { name: `browser-${new Date().toISOString().slice(0, 10)}`, scopes: ['read'] },
-        },
-      );
+      const result = await api.request<{
+        id?: string;
+        name?: string;
+        secret?: string;
+        token?: string;
+        value?: string;
+      }>('/api/v1/api-credentials', {
+        method: 'POST',
+        retrySafe: false,
+        body: { name: `browser-${new Date().toISOString().slice(0, 10)}`, scopes: ['read'] },
+      });
       setCredential(
         result.secret ??
           result.token ??
           result.value ??
           'Credential created; secret format was not returned by this backend.',
       );
+      if (result.id) {
+        const created = { id: result.id, name: result.name ?? 'API credential' };
+        setCreatedCredentials((current) => [created, ...current]);
+      }
       setMessage('Credential created. Copy it now; this view will not persist it.');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Credential creation failed.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function revokeCredential(id: string) {
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      await api.request(`/api/v1/api-credentials/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        retrySafe: false,
+      });
+      setCreatedCredentials((current) => current.filter((item) => item.id !== id));
+      setCredential(null);
+      setMessage('Credential revoked. It can no longer call the API.');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Credential revocation failed.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function changeRole(subject: string, role: string) {
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      await api.request(`/api/v1/workspace/members/${encodeURIComponent(subject)}`, {
+        method: 'PATCH',
+        body: { role },
+        retrySafe: false,
+      });
+      setMessage('Role updated.');
+      state.reload();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Role change failed.');
     } finally {
       setBusy(false);
     }
@@ -198,7 +244,24 @@ export default function SettingsPage() {
                     <span>
                       <b>{member.email ?? 'Workspace member'}</b>
                     </span>
-                    <StatusBadge state={member.role} />
+                    {admin && member.subject !== profile?.user.subject ? (
+                      <label className="member-role">
+                        <span className="sr-only">
+                          Role for {member.email ?? 'workspace member'}
+                        </span>
+                        <select
+                          value={member.role}
+                          disabled={busy}
+                          onChange={(event) => void changeRole(member.subject, event.target.value)}
+                        >
+                          <option value="developer">Developer</option>
+                          <option value="operator">Operator</option>
+                          <option value="administrator">Administrator</option>
+                        </select>
+                      </label>
+                    ) : (
+                      <StatusBadge state={member.role} />
+                    )}
                   </div>
                 ))}
               </div>
@@ -298,6 +361,26 @@ export default function SettingsPage() {
                     Copy and dismiss
                   </button>
                 </div>
+              ) : null}
+              {createdCredentials.length ? (
+                <ul
+                  className="created-credentials"
+                  aria-label="Credentials created in this session"
+                >
+                  {createdCredentials.map((item) => (
+                    <li key={item.id}>
+                      <span>{item.name}</span>
+                      <button
+                        className="button button-quiet"
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void revokeCredential(item.id)}
+                      >
+                        Revoke
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               ) : null}
             </section>
             <section className="panel">

@@ -8,6 +8,13 @@ import { StatusBadge } from '../components/StatusBadge';
 import { ProductVisual } from '../components/ProductVisual';
 import { useAsync } from '../hooks/useAsync';
 
+const VERIFY_POLLS = 12;
+const VERIFY_POLL_MS = 2_500;
+
+function isFinishedJob(state: string): boolean {
+  return state === 'SUCCEEDED' || state === 'FAILED';
+}
+
 export default function ConnectionsPage() {
   const { api, profile } = useAuth();
   const [searchParams] = useSearchParams();
@@ -102,10 +109,25 @@ export default function ConnectionsPage() {
     setMessage(null);
     setError(null);
     try {
-      const job = await api.request<{ id: string; state: string }>(
+      let job = await api.request<{ id: string; state: string; error?: string | null }>(
         `/api/v1/cloud-connections/${id}/aws-verify`,
         { method: 'POST', body: { region: 'us-east-1' }, retrySafe: false },
       );
+      for (let attempt = 0; attempt < VERIFY_POLLS && !isFinishedJob(job.state); attempt += 1) {
+        await new Promise((resolve) => window.setTimeout(resolve, VERIFY_POLL_MS));
+        job = await api.request<{ id: string; state: string; error?: string | null }>(
+          `/api/v1/cloud-connections/${id}/aws-verification-jobs/${encodeURIComponent(job.id)}`,
+        );
+      }
+      if (job.state === 'FAILED') {
+        setError(
+          job.error
+            ? `Verification failed: ${job.error}`
+            : 'Verification failed. Check the role in AWS, then verify again.',
+        );
+        state.reload();
+        return;
+      }
       setMessage(
         job.state === 'SUCCEEDED'
           ? planRoleSetup
