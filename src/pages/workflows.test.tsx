@@ -1011,9 +1011,11 @@ describe('customer workflows', () => {
     expect(screen.getByRole('button', { name: /request deletion/i })).toBeDisabled();
   });
 
-  it('lets an administrator change another member role and revoke a new credential', async () => {
+  it('lets an administrator change another member role and revoke a credential', async () => {
     auth.profile.user.role = 'administrator';
     const requests: Array<{ path: string; method?: string; body?: unknown }> = [];
+    let created = false;
+    let revoked = false;
     auth.api.request.mockImplementation(
       (path: string, options?: { method?: string; body?: unknown }) => {
         requests.push({ path, method: options?.method, body: options?.body });
@@ -1027,9 +1029,35 @@ describe('customer workflows', () => {
         if (path === '/api/v1/support/tickets') return Promise.resolve([]);
         if (path === '/api/v1/workspace/members/teammate')
           return Promise.resolve({ subject: 'teammate', role: 'operator' });
-        if (path === '/api/v1/api-credentials' && options?.method === 'POST')
+        if (path === '/api/v1/api-credentials' && options?.method === 'POST') {
+          created = true;
           return Promise.resolve({ id: 'credential-1', name: 'browser-key', token: 'dd_secret' });
-        if (path === '/api/v1/api-credentials/credential-1') return Promise.resolve(undefined);
+        }
+        if (path === '/api/v1/api-credentials')
+          return Promise.resolve([
+            ...(created
+              ? [
+                  {
+                    id: 'credential-1',
+                    name: 'browser-key',
+                    scopes: ['read'],
+                    created_at: '2026-12-25T08:00:00Z',
+                    revoked_at: revoked ? '2026-12-25T09:00:00Z' : null,
+                  },
+                ]
+              : []),
+            {
+              id: 'credential-0',
+              name: 'old-ci',
+              scopes: ['read'],
+              created_at: '2026-11-01T08:00:00Z',
+              revoked_at: '2026-11-02T08:00:00Z',
+            },
+          ]);
+        if (path === '/api/v1/api-credentials/credential-1') {
+          revoked = true;
+          return Promise.resolve(undefined);
+        }
         return Promise.reject(new Error(`Unexpected ${path}`));
       },
     );
@@ -1053,11 +1081,11 @@ describe('customer workflows', () => {
       }),
     );
 
+    const listed = await screen.findByRole('list', { name: 'API credentials' });
+    expect(within(listed).getByText(/old-ci/)).toBeInTheDocument();
+    expect(within(listed).queryByRole('button', { name: 'Revoke old-ci' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Create read-only credential' }));
-    const created = await screen.findByRole('list', {
-      name: 'Credentials created in this session',
-    });
-    await user.click(within(created).getByRole('button', { name: 'Revoke' }));
+    await user.click(await screen.findByRole('button', { name: 'Revoke browser-key' }));
     await waitFor(() =>
       expect(requests).toContainEqual({
         path: '/api/v1/api-credentials/credential-1',
@@ -1067,6 +1095,9 @@ describe('customer workflows', () => {
     );
     expect(await screen.findByText(/credential revoked/i)).toBeInTheDocument();
     expect(screen.queryByText('dd_secret')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Revoke browser-key' })).not.toBeInTheDocument(),
+    );
   });
 
   it('lets administrators inspect, resend, and cancel email invitations', async () => {

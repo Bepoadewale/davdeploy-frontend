@@ -23,6 +23,8 @@ import {
   healthStep as novaHealthStep,
   latestByMode,
   planRunTone,
+  latestByChange,
+  modeOf,
 } from './novaLifecycle';
 
 type MutationBody = Record<string, unknown> | undefined;
@@ -342,11 +344,16 @@ export default function PlanPage() {
                     Create revised draft
                   </button>
                 ) : null}
-                {(review.state === 'DRAFT' || review.state === 'REJECTED') &&
+                <RevisionGovernance review={review} />
+                {(review.state === 'DRAFT' ||
+                  review.state === 'REJECTED' ||
+                  ((review.state === 'APPROVED' || review.state === 'SELF_APPROVED') &&
+                    isNewestRevision(review))) &&
                 profile?.user.subject === review.creator_subject ? (
                   <ConstraintRevision review={review} api={api} />
                 ) : null}
-                {review.state === 'APPROVED' || review.state === 'SELF_APPROVED' ? (
+                {(review.state === 'APPROVED' || review.state === 'SELF_APPROVED') &&
+                review.governs_deployment !== false ? (
                   <ApprovedProgress
                     review={review}
                     api={api}
@@ -384,6 +391,56 @@ export default function PlanPage() {
       </AsyncRegion>
     </div>
   );
+}
+
+function isNewestRevision(review: CustomerPlanRevision): boolean {
+  const newest = review.plan_revisions?.[0];
+  return newest === undefined || newest.id === review.id;
+}
+
+/** Which revision governs the plan's deployment, when more than one exists. */
+function RevisionGovernance({ review }: { review: CustomerPlanRevision }) {
+  const revisions = review.plan_revisions ?? [];
+  const approved = (state: string) => state === 'APPROVED' || state === 'SELF_APPROVED';
+  if (approved(review.state) && review.governs_deployment === false) {
+    const replacement = revisions.find((item) => approved(item.state));
+    return (
+      <div className="notice" role="status">
+        A newer approved revision replaced this one, so it can no longer be planned or deployed.
+        {replacement ? (
+          <>
+            {' '}
+            Manage the deployment from{' '}
+            <Link to={`/plans/${encodeURIComponent(replacement.id)}`}>
+              revision {replacement.revision}
+            </Link>
+            .
+          </>
+        ) : null}
+      </div>
+    );
+  }
+  if (approved(review.state)) {
+    const pending = revisions.find(
+      (item) => item.revision > review.revision && !approved(item.state),
+    );
+    return pending ? (
+      <div className="notice" role="status">
+        A change to this plan is in progress as{' '}
+        <Link to={`/plans/${encodeURIComponent(pending.id)}`}>revision {pending.revision}</Link>.
+        This revision governs the deployment until that change is approved.
+      </div>
+    ) : null;
+  }
+  const governing = revisions.find(
+    (item) => item.revision < review.revision && approved(item.state),
+  );
+  return governing ? (
+    <div className="notice" role="status">
+      <Link to={`/plans/${encodeURIComponent(governing.id)}`}>Revision {governing.revision}</Link>{' '}
+      is approved and governs any deployment of this plan until this change is approved.
+    </div>
+  ) : null;
 }
 
 function ApprovedProgress({
@@ -429,7 +486,10 @@ function ApprovedProgress({
     reloadPlanRuns();
     reloadApplyRuns();
   }, [reloadPlanRuns, reloadApplyRuns]);
-  const generatedRun = generatedRunHistory.data?.items?.[0];
+  const generatedRun = latestByChange(generatedRunHistory.data?.items);
+  const latestDeployPlan = latestByChange(
+    generatedRunHistory.data?.items?.filter((item) => modeOf(item) === 'apply'),
+  );
   const novaApplies = latestByMode(generatedApplyHistory.data?.items);
   const generatedApplyRun = novaApplies.apply;
   const generatedTeardownRun = novaApplies.destroy;
@@ -563,9 +623,11 @@ function ApprovedProgress({
           api={api}
           isAdmin={isAdmin}
           latestPlan={generatedRun}
+          latestDeployPlan={latestDeployPlan}
           deployment={generatedApplyRun}
           teardown={generatedTeardownRun}
           onChanged={refreshNova}
+          onReviewChanged={onRefresh}
         />
       ) : null}
       {hasRecordedOperation ? (

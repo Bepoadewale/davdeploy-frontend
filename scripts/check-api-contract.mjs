@@ -56,6 +56,10 @@ const required = [
   ['post', '/api/v1/customer-plans/{plan_id}/revisions'],
   ['post', '/api/v1/customer-plans/revisions/{revision_id}/comments'],
   ['get', '/api/v1/audit-evidence'],
+  ['get', '/api/v1/api-credentials'],
+  ['post', '/api/v1/generated-plan-runs/{run_id}/replan'],
+  ['post', '/api/v1/customer-plan-revisions/{revision_id}/cloud-execution-runs'],
+  ['post', '/api/v1/cloud-execution-runs/{run_id}/execute'],
 ];
 
 const missing = required.filter(([method, path]) => !document.paths?.[path]?.[method]);

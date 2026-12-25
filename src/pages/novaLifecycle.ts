@@ -211,8 +211,7 @@ const BLOCKER_TEXT: Record<string, string> = {
   COST_EVIDENCE_INCOMPLETE: 'The cost estimate is incomplete, so this plan cannot be approved yet.',
   EXECUTION_WORKSPACE_UNAVAILABLE:
     'The saved Terraform workspace for this plan is unavailable. Start a new plan.',
-  PLAN_EXPIRED:
-    'This plan has expired. Plans expire 30 days after they are created. Start a new plan.',
+  PLAN_EXPIRED: 'This plan has expired. Plans expire 30 days after they are created. Plan again.',
   PERMISSION_PREFLIGHT_REQUIRED:
     'Check that your deploy role has every permission this plan needs before approving it.',
   ROLE_UPDATE_REQUIRED: 'Your deploy role needs one update before this plan can be approved.',
@@ -222,4 +221,57 @@ const BLOCKER_TEXT: Record<string, string> = {
 
 export function blockerText(code: string): string {
   return BLOCKER_TEXT[code] ?? 'This plan cannot be approved yet.';
+}
+
+/** The newest record of a list by when it last changed (a re-plan keeps its creation time). */
+export function latestByChange<
+  T extends { created_at?: string | null; updated_at?: string | null },
+>(items: T[] | undefined): T | undefined {
+  let latest: T | undefined;
+  let latestAt = -Infinity;
+  for (const item of items ?? []) {
+    const at = Date.parse(item.updated_at ?? item.created_at ?? '');
+    const value = Number.isNaN(at) ? -Infinity : at;
+    if (latest === undefined || value > latestAt) {
+      latest = item;
+      latestAt = value;
+    }
+  }
+  return latest;
+}
+
+export interface SourcePackage {
+  id: string;
+  state: string;
+  commit: string | null;
+  failure: string | null;
+}
+
+export const SOURCE_PACKAGE_ACTIVE_STATES = new Set(['QUEUED', 'SUBMITTED', 'RUNNING']);
+
+function record(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+/** The newest source package build for one revision, from its cloud execution records. */
+export function sourcePackageOf(
+  runs: Array<Record<string, unknown>> | undefined,
+): SourcePackage | undefined {
+  const run = (runs ?? []).find(
+    (item) =>
+      item.mode === 'AUTHENTICATED_SERVERLESS_CERTIFICATION' &&
+      record(item.command).operation === 'build-artifact',
+  );
+  if (!run || typeof run.id !== 'string') return undefined;
+  const environment = record(record(run.evidence).execution_environment);
+  const commit = environment.DAVDEPLOY_CUSTOMER_SOURCE_COMMIT;
+  const failure = record(run.outputs).failure_reason;
+  return {
+    id: run.id,
+    state: typeof run.state === 'string' ? run.state : '',
+    commit: typeof commit === 'string' && commit ? commit : null,
+    failure: typeof failure === 'string' && failure ? failure : null,
+  };
 }

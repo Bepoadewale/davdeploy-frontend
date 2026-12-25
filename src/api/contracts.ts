@@ -170,7 +170,19 @@ export interface CustomerPlanRevision {
   cloud_readiness_preflights?: Array<Record<string, unknown>>;
   terraform_plan_reviews?: Array<Record<string, unknown>>;
   cloud_execution_runs?: Array<Record<string, unknown>>;
+  /** Whether this revision still governs the plan's deployment (newest, or newest approved). */
+  governs_deployment?: boolean;
+  /** The plan's revisions, newest first. */
+  plan_revisions?: Array<{ id: string; revision: number; state: PlanState | string }>;
   created_at?: string;
+}
+
+export interface ApiCredentialSummary {
+  id: string;
+  name: string;
+  scopes: string[];
+  created_at: string | null;
+  revoked_at: string | null;
 }
 
 export interface GeneratedPlanRunHistory {
@@ -193,6 +205,8 @@ export interface GeneratedPlanRunSummary {
   plan_title: string;
   revision_number: number;
   created_at?: string | null;
+  /** When the request last changed; a re-plan keeps its creation time. */
+  updated_at?: string | null;
   started_at?: string | null;
   finished_at?: string | null;
   error_code?: string | null;

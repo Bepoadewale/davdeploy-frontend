@@ -70,7 +70,9 @@ export function ConstraintRevision({ review, api }: { review: CustomerPlanRevisi
       <summary>Change requirements</summary>
       <form className="constraint-revision-form" onSubmit={(event) => void submit(event)}>
         <p className="muted">
-          Saving creates a new draft revision of this plan for review. It does not deploy anything.
+          {review.state === 'APPROVED' || review.state === 'SELF_APPROVED'
+            ? 'Saving creates a new draft revision of this approved plan. Your current deployment stays as it is until the new revision is approved, planned and deployed, which updates it in place.'
+            : 'Saving creates a new draft revision of this plan for review. It does not deploy anything.'}
         </p>
         <label>
           Monthly budget (USD)

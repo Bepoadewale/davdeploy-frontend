@@ -97,8 +97,8 @@ describe('revising plan requirements', () => {
     );
   });
 
-  it('is offered only to the plan creator on a draft or rejected revision', async () => {
-    auth.api.request.mockResolvedValue(review('APPROVED'));
+  it('is offered only to the plan creator, and not while a revision awaits a decision', async () => {
+    auth.api.request.mockResolvedValue(review('SUBMITTED'));
     const { unmount } = render(
       <MemoryRouter initialEntries={['/plans/revision-1']}>
         <Routes>
