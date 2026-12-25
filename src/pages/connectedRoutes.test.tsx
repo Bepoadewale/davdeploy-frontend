@@ -206,6 +206,8 @@ describe('authenticated connected-route acceptance', () => {
         });
       if (path === '/api/v1/cloud-connections/connection-1/aws-verify')
         return Promise.resolve({ id: 'job-1', state: 'QUEUED' });
+      if (path === '/api/v1/cloud-connections/connection-1/aws-verification-jobs/job-1')
+        return Promise.resolve({ id: 'job-1', state: 'SUCCEEDED' });
       throw new Error(`Unexpected ${path}`);
     });
     const user = userEvent.setup();
@@ -232,13 +234,55 @@ describe('authenticated connected-route acceptance', () => {
     );
 
     await user.click(await screen.findByRole('button', { name: 'Verify plan-only role' }));
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'Plan-only role verification queued.',
+    expect(await screen.findByRole('status', {}, { timeout: 5_000 })).toHaveTextContent(
+      'Plan-only role identity verified.',
+    );
+    expect(state.api.request).toHaveBeenCalledWith(
+      '/api/v1/cloud-connections/connection-1/aws-verification-jobs/job-1',
     );
     expect(await screen.findByText(/account identity verified/)).toBeInTheDocument();
     expect(
       screen.getByText(/effective AWS permissions have not been verified/),
     ).toBeInTheDocument();
+  });
+
+  it('reports a failed AWS verification instead of saying it is queued', async () => {
+    state.profile.user.role = 'administrator';
+    state.api.request.mockImplementation((path: string, options?: { method?: string }) => {
+      if (path === '/api/v1/github/connection')
+        return Promise.resolve({ execution: 'LIVE_READ_ONLY', installations: [] });
+      if (path === '/api/v1/cloud-connections' && !options?.method)
+        return Promise.resolve([
+          {
+            id: 'connection-1',
+            display_name: 'AWS account 123456789012',
+            provider: 'aws',
+            account_id: '123456789012',
+            setup_state: 'SETUP_LINK_GENERATED',
+          },
+        ]);
+      if (path === '/api/v1/cloud-connections/connection-1/aws-verify')
+        return Promise.resolve({ id: 'job-1', state: 'QUEUED' });
+      if (path === '/api/v1/cloud-connections/connection-1/aws-verification-jobs/job-1')
+        return Promise.resolve({
+          id: 'job-1',
+          state: 'FAILED',
+          error: 'AccessDenied on AssumeRole',
+        });
+      throw new Error(`Unexpected ${path}`);
+    });
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <ConnectionsPage />
+      </MemoryRouter>,
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Verify setup' }));
+    expect(await screen.findByRole('alert', {}, { timeout: 5_000 })).toHaveTextContent(
+      'Verification failed: AccessDenied on AssumeRole',
+    );
+    expect(screen.queryByText(/verification queued/i)).not.toBeInTheDocument();
   });
 
   it('sets up the deploy role only after the administrator acknowledges its review', async () => {

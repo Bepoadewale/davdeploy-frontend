@@ -1011,6 +1011,64 @@ describe('customer workflows', () => {
     expect(screen.getByRole('button', { name: /request deletion/i })).toBeDisabled();
   });
 
+  it('lets an administrator change another member role and revoke a new credential', async () => {
+    auth.profile.user.role = 'administrator';
+    const requests: Array<{ path: string; method?: string; body?: unknown }> = [];
+    auth.api.request.mockImplementation(
+      (path: string, options?: { method?: string; body?: unknown }) => {
+        requests.push({ path, method: options?.method, body: options?.body });
+        if (path.endsWith('/members') && !options?.method)
+          return Promise.resolve([
+            { subject: 'developer', role: 'administrator', email: 'me@example.com' },
+            { subject: 'teammate', role: 'developer', email: 'teammate@example.com' },
+          ]);
+        if (path === '/api/v1/workspace/invitations') return Promise.resolve([]);
+        if (path.endsWith('/usage')) return Promise.resolve({});
+        if (path === '/api/v1/support/tickets') return Promise.resolve([]);
+        if (path === '/api/v1/workspace/members/teammate')
+          return Promise.resolve({ subject: 'teammate', role: 'operator' });
+        if (path === '/api/v1/api-credentials' && options?.method === 'POST')
+          return Promise.resolve({ id: 'credential-1', name: 'browser-key', token: 'dd_secret' });
+        if (path === '/api/v1/api-credentials/credential-1') return Promise.resolve(undefined);
+        return Promise.reject(new Error(`Unexpected ${path}`));
+      },
+    );
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <SettingsPage />
+      </MemoryRouter>,
+    );
+
+    const role = await screen.findByRole('combobox', { name: 'Role for teammate@example.com' });
+    expect(
+      screen.queryByRole('combobox', { name: 'Role for me@example.com' }),
+    ).not.toBeInTheDocument();
+    await user.selectOptions(role, 'operator');
+    await waitFor(() =>
+      expect(requests).toContainEqual({
+        path: '/api/v1/workspace/members/teammate',
+        method: 'PATCH',
+        body: { role: 'operator' },
+      }),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Create read-only credential' }));
+    const created = await screen.findByRole('list', {
+      name: 'Credentials created in this session',
+    });
+    await user.click(within(created).getByRole('button', { name: 'Revoke' }));
+    await waitFor(() =>
+      expect(requests).toContainEqual({
+        path: '/api/v1/api-credentials/credential-1',
+        method: 'DELETE',
+        body: undefined,
+      }),
+    );
+    expect(await screen.findByText(/credential revoked/i)).toBeInTheDocument();
+    expect(screen.queryByText('dd_secret')).not.toBeInTheDocument();
+  });
+
   it('lets administrators inspect, resend, and cancel email invitations', async () => {
     auth.profile.user.role = 'administrator';
     const requests: Array<{ path: string; method?: string }> = [];
