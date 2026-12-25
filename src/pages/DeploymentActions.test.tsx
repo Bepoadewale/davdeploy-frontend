@@ -527,7 +527,9 @@ describe('deploy and teardown actions on an approved revision', () => {
     });
     renderPlan();
     expect(await screen.findByText('Change requirements')).toBeVisible();
-    expect(screen.getByText(/your current deployment stays as it is/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/anything deployed from this plan stays as it is/i),
+    ).toBeInTheDocument();
   });
 
   it('lets an administrator confirm a plan whose build was lost, without a second build', async () => {

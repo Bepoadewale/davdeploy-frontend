@@ -23,12 +23,18 @@ export default function OverviewPage() {
     async (signal) => {
       const [dashboard, queue] = await Promise.all([
         api.request<DashboardResponse>('/api/v1/dashboard', { signal }),
+        // A failed review queue must not hide the rest of the workspace.
         administrator
-          ? api.request<CustomerPlanRevision[]>(
-              '/api/v1/admin/customer-plan-revisions?state=SUBMITTED',
-              { signal },
-            )
-          : Promise.resolve([]),
+          ? api
+              .request<CustomerPlanRevision[]>(
+                '/api/v1/admin/customer-plan-revisions?state=SUBMITTED',
+                { signal },
+              )
+              .catch((error: unknown) => {
+                if (signal.aborted) throw error;
+                return null;
+              })
+          : Promise.resolve([] as CustomerPlanRevision[]),
       ]);
       return { dashboard, queue };
     },
@@ -49,6 +55,7 @@ export default function OverviewPage() {
     !state.data.dashboard.projects.length &&
     !state.data.dashboard.plans.length &&
     !state.data.dashboard.cloud_connections.length &&
+    state.data.queue !== null &&
     !state.data.queue.length;
 
   return (
@@ -125,7 +132,7 @@ export default function OverviewPage() {
                 <article>
                   <span>{administrator ? 'Awaiting decision' : 'Latest plan state'}</span>
                   {administrator ? (
-                    <strong>{state.data.queue.length}</strong>
+                    <strong>{state.data.queue ? state.data.queue.length : 'Unavailable'}</strong>
                   ) : state.data.dashboard.plans[0] ? (
                     <StatusBadge state={state.data.dashboard.plans[0].state} />
                   ) : (
@@ -149,9 +156,18 @@ export default function OverviewPage() {
                     </div>
                     <Link to="/history">View history</Link>
                   </div>
-                  {(administrator ? state.data.queue : state.data.dashboard.plans).length ? (
+                  {administrator && !state.data.queue ? (
+                    <div className="notice notice-error" role="alert">
+                      The review queue could not be loaded, so plans awaiting a decision are not
+                      shown.{' '}
+                      <button type="button" className="button button-quiet" onClick={state.reload}>
+                        Try again
+                      </button>
+                    </div>
+                  ) : (administrator ? (state.data.queue ?? []) : state.data.dashboard.plans)
+                      .length ? (
                     <div className="workspace-plan-list">
-                      {(administrator ? state.data.queue : state.data.dashboard.plans)
+                      {(administrator ? (state.data.queue ?? []) : state.data.dashboard.plans)
                         .slice(0, 5)
                         .map((plan) => (
                           <Link

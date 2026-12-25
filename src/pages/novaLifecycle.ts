@@ -128,7 +128,20 @@ export interface HealthStep {
   description: string;
 }
 
-export function healthStep(deployment: GeneratedPlanApplyRunSummary | undefined): HealthStep {
+export function healthStep(
+  deployment: GeneratedPlanApplyRunSummary | undefined,
+  teardown?: GeneratedPlanApplyRunSummary,
+): HealthStep {
+  if (
+    deployment &&
+    teardown?.state === 'DESTROYED_VERIFIED' &&
+    serverTime(teardown.created_at) >= serverTime(deployment.created_at)
+  )
+    return {
+      tone: 'not-started',
+      label: 'No longer running',
+      description: 'The deployment was torn down, so there is no application to check.',
+    };
   if (!deployment)
     return {
       tone: 'not-started',

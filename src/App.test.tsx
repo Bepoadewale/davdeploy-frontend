@@ -114,6 +114,37 @@ describe('application routes', () => {
     expect(result.violations).toEqual([]);
   });
 
+  it('keeps the administrator overview when the review queue cannot load', async () => {
+    auth.profile = {
+      user: { subject: 'admin', role: 'administrator' },
+      workspace: { id: 'workspace-1', name: 'Founder workspace' },
+    };
+    auth.api.request.mockImplementation((path: string) => {
+      if (path === '/api/v1/dashboard')
+        return Promise.resolve({
+          workspace: { id: 'workspace-1', name: 'Founder workspace' },
+          projects: [{ id: 'project-1', name: 'Support API' }],
+          cloud_connections: [],
+          plans: [],
+          recent_activity: [],
+        });
+      if (path.includes('/admin/customer-plan-revisions'))
+        return Promise.reject(new Error('Request failed with status 500.'));
+      return Promise.reject(new Error(`Unexpected ${path}`));
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/overview']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText(/review queue could not be loaded/i)).toBeInTheDocument();
+    expect(screen.queryByText(/could not load workspace overview/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/review queue is clear/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
   it('starts independent administrator overview requests together', async () => {
     auth.profile = {
       user: { subject: 'admin', role: 'administrator' },
