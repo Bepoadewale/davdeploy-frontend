@@ -206,12 +206,13 @@ export function planRunLabel(run: GeneratedPlanRunSummary): string {
 
 const BLOCKER_TEXT: Record<string, string> = {
   DURABLE_REMOTE_STATE_UNAVAILABLE:
-    'This plan was made without the tenant-isolated Terraform state it needs. Create a new plan.',
+    'This plan was made without the tenant-isolated Terraform state it needs. Start a new plan.',
   PLANNING_BOUNDARY_BLOCKED: 'This plan was made outside the supported planning boundary.',
   COST_EVIDENCE_INCOMPLETE: 'The cost estimate is incomplete, so this plan cannot be approved yet.',
   EXECUTION_WORKSPACE_UNAVAILABLE:
-    'The saved Terraform workspace for this plan is unavailable. Create a new plan.',
-  PLAN_EXPIRED: 'This plan has expired. Plans must be applied within 30 days.',
+    'The saved Terraform workspace for this plan is unavailable. Start a new plan.',
+  PLAN_EXPIRED:
+    'This plan has expired. Plans expire 30 days after they are created. Start a new plan.',
   PERMISSION_PREFLIGHT_REQUIRED:
     'Check that your deploy role has every permission this plan needs before approving it.',
   ROLE_UPDATE_REQUIRED: 'Your deploy role needs one update before this plan can be approved.',

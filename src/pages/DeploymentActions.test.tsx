@@ -298,6 +298,10 @@ describe('deploy and teardown actions on an approved revision', () => {
     renderPlan();
     expect(await screen.findByText('Torn down and verified')).toBeVisible();
     expect(screen.getByText(/nothing from this revision remains/i)).toBeVisible();
+    expect(screen.getByRole('link', { name: 'start a new plan' })).toHaveAttribute(
+      'href',
+      '/plans/new',
+    );
     expect(screen.queryByRole('button', { name: 'Plan teardown' })).not.toBeInTheDocument();
   });
 
