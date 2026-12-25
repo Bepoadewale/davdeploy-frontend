@@ -6,6 +6,7 @@ import { EmptyState } from '../components/EmptyState';
 import { ProductVisual } from '../components/ProductVisual';
 import { useAsync } from '../hooks/useAsync';
 import { downloadJson } from '../utils/downloadJson';
+import { serverDate } from '../utils/serverTime';
 
 function metadataValue(event: AuditEvent, names: string[]) {
   const metadata = event.metadata ?? {};
@@ -60,7 +61,7 @@ export default function ActivityPage() {
     const projectName = activityProject(event);
     const environmentName = activityEnvironment(event);
     const day = event.at
-      ? new Date(event.at).toLocaleDateString(undefined, { dateStyle: 'long' })
+      ? serverDate(event.at).toLocaleDateString(undefined, { dateStyle: 'long' })
       : 'Date unavailable';
     const environmentGroups = (result[projectName] ??= {});
     const dayGroups = (environmentGroups[environmentName] ??= {});
@@ -164,7 +165,7 @@ export default function ActivityPage() {
                                 <small>
                                   {event.entity_type ?? 'Workspace event'} ·{' '}
                                   {event.at
-                                    ? new Date(event.at).toLocaleTimeString()
+                                    ? serverDate(event.at).toLocaleTimeString()
                                     : 'time unavailable'}
                                 </small>
                               </span>
@@ -223,7 +224,7 @@ export default function ActivityPage() {
               </div>
               <div>
                 <dt>Time</dt>
-                <dd>{selected.at ? new Date(selected.at).toLocaleString() : 'Unavailable'}</dd>
+                <dd>{selected.at ? serverDate(selected.at).toLocaleString() : 'Unavailable'}</dd>
               </div>
             </dl>
           </aside>

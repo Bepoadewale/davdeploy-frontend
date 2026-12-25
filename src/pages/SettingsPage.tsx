@@ -12,6 +12,7 @@ import { ReadableData } from '../components/ReadableData';
 import { StatusBadge } from '../components/StatusBadge';
 import { ProductVisual } from '../components/ProductVisual';
 import { useAsync } from '../hooks/useAsync';
+import { serverDate } from '../utils/serverTime';
 
 export default function SettingsPage() {
   const { api, profile } = useAuth();
@@ -379,13 +380,13 @@ export default function SettingsPage() {
                           {' '}
                           · {item.scopes.join(', ') || 'no scopes'}
                           {item.created_at
-                            ? ` · created ${new Date(item.created_at).toLocaleDateString()}`
+                            ? ` · created ${serverDate(item.created_at).toLocaleDateString()}`
                             : ''}
                         </span>
                       </span>
                       {item.revoked_at ? (
                         <span className="muted">
-                          Revoked {new Date(item.revoked_at).toLocaleDateString()}
+                          Revoked {serverDate(item.revoked_at).toLocaleDateString()}
                         </span>
                       ) : (
                         <button
@@ -519,7 +520,7 @@ export default function SettingsPage() {
                         <small>
                           {ticket.state.toLowerCase().replaceAll('_', ' ')} ·{' '}
                           {ticket.created_at
-                            ? ` · created ${new Date(ticket.created_at).toLocaleString()}`
+                            ? ` · created ${serverDate(ticket.created_at).toLocaleString()}`
                             : ''}
                         </small>
                       </span>

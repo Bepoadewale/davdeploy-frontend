@@ -6,11 +6,12 @@ import { EmptyState } from '../components/EmptyState';
 import { StatusBadge } from '../components/StatusBadge';
 import { ProductVisual } from '../components/ProductVisual';
 import { useAsync } from '../hooks/useAsync';
+import { serverDate } from '../utils/serverTime';
 
 function formatDate(value?: string) {
   return value
     ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(
-        new Date(value),
+        serverDate(value),
       )
     : 'Date unavailable';
 }
