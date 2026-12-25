@@ -24,6 +24,7 @@ export default function ConnectionsPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [deployRoleAcknowledged, setDeployRoleAcknowledged] = useState<Record<string, boolean>>({});
 
   async function beginCloudConnection() {
     setBusy(true);
@@ -117,6 +118,38 @@ export default function ConnectionsPage() {
       state.reload();
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Connection verification failed.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function beginDeployRoleSetup(connection: CloudConnection) {
+    if (!connection.account_id) {
+      setError('The verified AWS connection is missing its account ID.');
+      return;
+    }
+    setBusy(true);
+    setMessage(null);
+    setError(null);
+    try {
+      const setup = await api.request<{ quick_create_url: string }>(
+        `/api/v1/cloud-connections/${connection.id}/aws-quick-create`,
+        {
+          method: 'POST',
+          body: {
+            account_id: connection.account_id,
+            access_mode: 'nova-apply',
+            acknowledge_nova_apply_role_setup: true,
+          },
+          retrySafe: false,
+        },
+      );
+      window.open(setup.quick_create_url, '_blank', 'noopener,noreferrer');
+      setMessage(
+        'AWS opened the deploy role review page. Review and create the role there. DavDeploy checks it against each plan before you approve.',
+      );
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Deploy role setup failed.');
     } finally {
       setBusy(false);
     }
@@ -329,6 +362,36 @@ export default function ConnectionsPage() {
                           </small>
                         </div>
                       ) : null}
+                      {item.apply_role_setup_available && profile?.user.role === 'administrator' ? (
+                        <div className="deploy-role-setup">
+                          <small>
+                            Deploy role · lets DavDeploy apply only plans you approve, within a
+                            fixed permission limit. It is checked against each plan before approval.
+                          </small>
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={Boolean(deployRoleAcknowledged[item.id])}
+                              onChange={(event) =>
+                                setDeployRoleAcknowledged((current) => ({
+                                  ...current,
+                                  [item.id]: event.target.checked,
+                                }))
+                              }
+                            />{' '}
+                            I will review the deploy role and its permissions in AWS before creating
+                            it.
+                          </label>
+                          <button
+                            className="button button-secondary"
+                            disabled={busy || !deployRoleAcknowledged[item.id]}
+                            type="button"
+                            onClick={() => void beginDeployRoleSetup(item)}
+                          >
+                            Set up or update deploy role
+                          </button>
+                        </div>
+                      ) : null}
                       {item.plan_role_setup_available && profile?.user.role === 'administrator' ? (
                         <button
                           className="button button-secondary"
@@ -392,6 +455,7 @@ export default function ConnectionsPage() {
 
 function describePlanRoleState(state: string | undefined): string {
   if (state === 'SETUP_LINK_GENERATED') return 'setup waiting for verification';
+  if (state === 'PROFILE_VERIFIED') return 'verified for planning';
   if (state === 'VERIFIED') return 'account identity verified';
   if (state === 'VERIFICATION_FAILED') return 'verification failed';
   return 'status unavailable';

@@ -219,3 +219,156 @@ test('mobile navigation keeps support and product boundaries reachable', async (
     'mailto:support@davdeploy.tech',
   );
 });
+
+test('an administrator approves, deploys and then plans a teardown from the plan page', async ({
+  page,
+}) => {
+  const revision = {
+    ...approvedRevision,
+    content: { ...approvedRevision.content, summary: { selected_profile: 'Serverless API' } },
+  };
+  let approved = false;
+  let deployed = false;
+  let teardownRequested = false;
+  const planRun = {
+    id: 'run-1',
+    project_id: 'project-1',
+    revision_id: 'revision-1',
+    revision_sha256: 'a'.repeat(64),
+    proposal_sha256: 'b'.repeat(64),
+    plan_mode: 'apply',
+    state: 'PLAN_READY_REVIEW_ONLY',
+    artifact_id: 'artifact-1',
+    plan_title: 'Support API',
+    revision_number: 1,
+  };
+  const json = (body: unknown) => ({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify(body),
+  });
+  await page.route('http://api.fixture/api/v1/customer-plan-revisions/revision-1', (route) =>
+    route.fulfill(json(revision)),
+  );
+  await page.route(
+    'http://api.fixture/api/v1/customer-plan-revisions/revision-1/generated-plan-runs',
+    (route) => {
+      teardownRequested = true;
+      return route.fulfill(
+        json({ ...planRun, id: 'run-2', plan_mode: 'destroy', state: 'QUEUED' }),
+      );
+    },
+  );
+  await page.route('http://api.fixture/api/v1/projects/project-1/generated-plan-runs?*', (route) =>
+    route.fulfill(
+      json({
+        project_id: 'project-1',
+        items: teardownRequested
+          ? [
+              {
+                ...planRun,
+                id: 'run-2',
+                plan_mode: 'destroy',
+                state: 'PREPARING',
+                artifact_id: null,
+              },
+              planRun,
+            ]
+          : [planRun],
+        next_cursor: null,
+      }),
+    ),
+  );
+  await page.route(
+    'http://api.fixture/api/v1/projects/project-1/generated-plan-apply-runs?*',
+    (route) =>
+      route.fulfill(
+        json({
+          project_id: 'project-1',
+          items: deployed
+            ? [
+                {
+                  id: 'apply-1',
+                  project_id: 'project-1',
+                  plan_title: 'Support API',
+                  revision_id: 'revision-1',
+                  revision_number: 1,
+                  source_plan_run_id: 'run-1',
+                  artifact_id: 'artifact-1',
+                  plan_mode: 'apply',
+                  state: 'APPLIED_HEALTHY',
+                },
+              ]
+            : [],
+          next_cursor: null,
+        }),
+      ),
+  );
+  await page.route('http://api.fixture/api/v1/generated-plan-artifacts/artifact-1', (route) =>
+    route.fulfill(
+      json({
+        id: 'artifact-1',
+        revision_id: 'revision-1',
+        plan_mode: 'apply',
+        manifest_sha256: 'c'.repeat(64),
+        target: { account_id: '123456789012', region: 'us-east-1' },
+        policy: { verdict: 'REVIEW_REQUIRED', findings: [] },
+        summary: { create_count: 20, update_count: 0, replacement_count: 0, delete_count: 0 },
+        pricing: {
+          status: 'COMPLETE',
+          currency: 'USD',
+          monthly_low_minor: 120,
+          monthly_high_minor: 480,
+          monthly_budget_minor: 30000,
+        },
+        approval_allowed: !approved,
+        approval_blockers: approved ? ['ALREADY_APPROVED'] : [],
+        permission_preflight: {
+          status: 'PASSED',
+          blocker: null,
+          missing_permissions: [],
+          missing_role_actions: [],
+          role_update: null,
+        },
+        state: approved ? 'APPROVED' : 'AWAITING_HUMAN_APPROVAL',
+        approval: approved ? { is_self_approval: true } : null,
+      }),
+    ),
+  );
+  await page.route(
+    'http://api.fixture/api/v1/generated-plan-artifacts/artifact-1/approve',
+    (route) => {
+      approved = true;
+      return route.fulfill(json({ approval: {} }));
+    },
+  );
+  await page.route(
+    'http://api.fixture/api/v1/generated-plan-artifacts/artifact-1/apply',
+    (route) => {
+      deployed = true;
+      return route.fulfill(json({ id: 'apply-1', state: 'QUEUED' }));
+    },
+  );
+
+  await signInToFixtureWorkspace(page, 'Administrator');
+  await page.evaluate(() => {
+    window.history.pushState({}, '', '/plans/revision-1');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+
+  const actions = page.locator('.deployment-actions');
+  await expect(actions.getByText('20 to create')).toBeVisible();
+  if (process.env.SCREENSHOT_DIR)
+    await actions.screenshot({
+      path: `${process.env.SCREENSHOT_DIR}/review-${test.info().project.name}.png`,
+    });
+  await actions.getByRole('button', { name: 'Approve this plan' }).click();
+  await actions.getByRole('button', { name: 'Deploy now' }).click();
+  await expect(page.getByText('Deployed and healthy')).toBeVisible();
+  if (process.env.SCREENSHOT_DIR)
+    await page.locator('.approved-progress').screenshot({
+      path: `${process.env.SCREENSHOT_DIR}/deployed-${test.info().project.name}.png`,
+    });
+  await actions.getByRole('button', { name: 'Plan teardown' }).click();
+  await expect(page.getByText('Teardown planning is in progress')).toBeVisible();
+});
