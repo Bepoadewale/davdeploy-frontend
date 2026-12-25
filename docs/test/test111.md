@@ -2,14 +2,16 @@
 
 ## Commands executed
 
-- `npm run test:browser` in PR CI run [51774063031](https://github.com/Bepoadewale/davdeploy-frontend/actions/runs/51774063031) — passed.
-- `npm run verify` in that run stopped at the Prettier check for `functions/api/v1/[[path]].test.ts`; formatting was corrected, and the clean rerun is pending.
-- `npm run check:pr-evidence` in that run found ticket headings that did not match the repository contract; the ticket now uses the required headings, and the rerun is pending.
+- `npm run verify` in required PR CI run [51774463778](https://github.com/Bepoadewale/davdeploy-frontend/actions/runs/51774463778) — passed. This includes formatting, lint, type checking, unit tests, build, and the repository's static checks.
+- `npm run test:browser` in the same CI run — passed.
+- `npm run check:pr-evidence` in the same CI run — passed.
+- The `secrets` check in the same CI run — passed.
+- Cloudflare Pages preview deployment for the PR — passed.
 - `git diff --check` — passed for the implementation commits.
 
 ## Result
 
-Pending the new PR CI run. The first browser-acceptance job passed; the complete verification gate has not passed yet.
+Required CI and the PR preview deployment passed. The production deployment and authenticated production browser refresh are pending merge and release.
 
 ## Execution boundary
 

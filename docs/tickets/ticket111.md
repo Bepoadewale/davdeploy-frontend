@@ -29,20 +29,21 @@ Keep browser sign-in active for the configured 30-day Cognito refresh-token peri
 
 ## Acceptance criteria
 
-- [ ] An expired 15-minute ID token is refreshed silently through the same-origin Pages Function.
-- [ ] Reserved characters in the Cognito refresh token survive the cookie round-trip unchanged; malformed encoding fails closed.
-- [ ] The refresh cookie is Secure, HttpOnly, host-only, SameSite=Lax, and lasts 30 days; the ID cookie remains 15 minutes.
-- [ ] Cognito remains configured for a 30-day refresh token and 15-minute access/ID tokens.
+- [x] An expired 15-minute ID token is refreshed silently through the same-origin Pages Function.
+- [x] Reserved characters in the Cognito refresh token survive the cookie round-trip unchanged; malformed encoding fails closed.
+- [x] The refresh cookie is Secure, HttpOnly, host-only, SameSite=Lax, and lasts 30 days; the ID cookie remains 15 minutes.
+- [x] Cognito remains configured for a 30-day refresh token and 15-minute access/ID tokens.
 - [ ] Required CI passes, production Pages deployment succeeds, and an authenticated browser session survives an ID-token refresh without a new TOTP challenge.
 
 ## Acceptance status
 
-Implementation is on the draft PR. Required checks and production browser verification are pending.
+The implementation is on the PR. Required CI and the PR preview passed in run [51774463778](https://github.com/Bepoadewale/davdeploy-frontend/actions/runs/51774463778). Production deployment and authenticated production browser verification remain pending.
 
 ## Tests / validation performed
 
-- Read-only AWS check confirmed the live app-client token lifetimes.
-- The first PR CI run found ticket-heading and Prettier issues; those are being corrected. No claim of passing verification yet.
+- Read-only AWS check confirmed the live app-client token lifetimes: 30-day refresh token, 15-minute access and ID tokens.
+- Required PR CI passed: `npm run verify`, `npm run test:browser`, and `npm run check:pr-evidence` in run [51774463778](https://github.com/Bepoadewale/davdeploy-frontend/actions/runs/51774463778).
+- Cloudflare Pages preview deployment passed. Production deployment and a real authenticated session refresh still need verification after merge.
 
 ## Evidence files produced
 
