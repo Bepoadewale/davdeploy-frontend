@@ -23,6 +23,7 @@ import {
   healthStep as novaHealthStep,
   latestByMode,
   planRunTone,
+  planRecoveryOf,
   latestByChange,
   modeOf,
 } from './novaLifecycle';
@@ -1041,7 +1042,9 @@ function describeNovaNextStep(
       title: 'Plan status needs confirmation',
       description:
         'DavDeploy cannot yet confirm the outcome of this planning request. Do not start another request until its status is resolved.',
-      followUp: supportLink,
+      followUp: planRecoveryOf(plan)
+        ? 'A workspace administrator can resolve it under Next action.'
+        : supportLink,
     };
   return {
     title: destroying ? 'Teardown planning is in progress' : 'Terraform planning is in progress',

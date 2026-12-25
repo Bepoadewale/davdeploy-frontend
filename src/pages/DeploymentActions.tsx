@@ -16,6 +16,7 @@ import {
   canRetryDispatch,
   modeOf,
   PLAN_RUN_ACTIVE_STATES,
+  planRecoveryOf,
   SOURCE_PACKAGE_ACTIVE_STATES,
   sourcePackageOf,
 } from './novaLifecycle';
@@ -306,6 +307,86 @@ export function DeploymentActions({
         act={act}
         onReplan={() => void replan(latestPlan)}
       />
+    );
+  } else if (planRecoveryOf(latestPlan)) {
+    const recovery = planRecoveryOf(latestPlan);
+    const path = (route: string) =>
+      `/api/v1/generated-plan-runs/${encodeURIComponent(latestPlan.id)}/${route}`;
+    const recover = (route: string, body: unknown, success: string) =>
+      void act(
+        () => api.request(path(route), { method: 'POST', body, retrySafe: false }),
+        success,
+        'The plan’s status could not be confirmed.',
+      );
+    body = !isAdmin ? (
+      <p>
+        This plan needs its status confirmed. A workspace administrator can check it from this page.
+      </p>
+    ) : recovery === 'build' ? (
+      <div className="action-stack">
+        <p>
+          DavDeploy lost track of the plan’s build. Checking finds that exact build in your account
+          and continues it; it never starts a second one.
+        </p>
+        <button
+          className="button button-secondary"
+          type="button"
+          disabled={busy}
+          onClick={() => recover('reconcile-build', undefined, 'Status checked.')}
+        >
+          Check the plan’s status
+        </button>
+      </div>
+    ) : recovery === 'input' ? (
+      <div className="action-stack">
+        <p>
+          It is unclear whether the plan’s input was saved. The plan had not started, so checking or
+          discarding this attempt cannot change anything in AWS.
+        </p>
+        <button
+          className="button button-secondary"
+          type="button"
+          disabled={busy}
+          onClick={() => recover('reconcile-input', { abandon_attempt: false }, 'Status checked.')}
+        >
+          Check again
+        </button>
+        <button
+          className="button button-quiet"
+          type="button"
+          disabled={busy}
+          onClick={() =>
+            recover(
+              'reconcile-input',
+              { abandon_attempt: true },
+              'Attempt discarded. You can retry the plan.',
+            )
+          }
+        >
+          Discard this attempt
+        </button>
+      </div>
+    ) : (
+      <div className="action-stack">
+        <p>
+          The plan was interrupted while it was being written. Discard this attempt, then retry the
+          plan; nothing reached AWS.
+        </p>
+        <button
+          className="button button-secondary"
+          type="button"
+          disabled={busy}
+          onClick={() =>
+            recover(
+              'reconcile-generation',
+              { abandon_attempt: true },
+              'Attempt discarded. You can retry the plan.',
+            )
+          }
+        >
+          Discard this attempt
+        </button>
+      </div>
     );
   } else {
     body = (

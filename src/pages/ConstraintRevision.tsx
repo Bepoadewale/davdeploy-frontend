@@ -15,8 +15,8 @@ function workloadSpec(review: CustomerPlanRevision): Record<string, unknown> {
 }
 
 /**
- * Change the requirements of a draft or rejected plan. The backend re-derives
- * the plan content into a new draft revision; nothing is deployed.
+ * Change the requirements of a draft, rejected or approved plan. The backend
+ * re-derives the plan content into a new draft revision; nothing is deployed.
  */
 export function ConstraintRevision({ review, api }: { review: CustomerPlanRevision; api: Api }) {
   const navigate = useNavigate();

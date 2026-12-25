@@ -53,7 +53,9 @@ export function describePlanRun(run: GeneratedPlanRunSummary): string {
     case 'FAILED':
       return `The ${subject} could not be created.`;
     case 'RECONCILIATION_REQUIRED':
-      return `The ${subject} status needs confirmation. Contact workspace support for help.`;
+      return planRecoveryOf(run)
+        ? `The ${subject} status needs confirmation. A workspace administrator can check it from the plan page.`
+        : `The ${subject} status needs confirmation. Contact workspace support for help.`;
     default:
       return `A ${subject} request exists, but its status is unclear. Contact workspace support for help.`;
   }
@@ -274,4 +276,23 @@ export function sourcePackageOf(
     commit: typeof commit === 'string' && commit ? commit : null,
     failure: typeof failure === 'string' && failure ? failure : null,
   };
+}
+
+/** Which recovery route resolves a plan request that needs its outcome confirmed. */
+export type PlanRecovery = 'build' | 'input' | 'generation';
+
+const PLAN_RECOVERY_BY_ERROR: Record<string, PlanRecovery> = {
+  BUILD_START_RECONCILIATION_REQUIRED: 'build',
+  BUILD_INPUT_STAGE_RECONCILIATION_REQUIRED: 'build',
+  PLAN_RESULT_RECONCILIATION_REQUIRED: 'build',
+  BUILD_STATUS_UNCONFIRMED: 'build',
+  RUNNER_CONFIGURATION_UNAVAILABLE: 'build',
+  INPUT_STAGE_RECONCILIATION_REQUIRED: 'input',
+  PROPOSAL_GENERATION_RECONCILIATION_REQUIRED: 'generation',
+  PREPARATION_LEASE_EXPIRED: 'generation',
+};
+
+export function planRecoveryOf(run: GeneratedPlanRunSummary): PlanRecovery | undefined {
+  if (run.state !== 'RECONCILIATION_REQUIRED' || !run.error_code) return undefined;
+  return PLAN_RECOVERY_BY_ERROR[run.error_code];
 }
