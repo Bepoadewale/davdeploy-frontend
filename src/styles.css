@@ -4115,3 +4115,22 @@ label > small {
   justify-content: space-between;
   gap: 10px;
 }
+
+/* Plan requirement revisions */
+.constraint-revision summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.constraint-revision-form {
+  display: grid;
+  gap: 10px;
+  max-width: 420px;
+  margin-top: 10px;
+}
+.constraint-revision-form label {
+  display: grid;
+  gap: 4px;
+}
+.constraint-revision-form .checkbox-label {
+  display: block;
+}
