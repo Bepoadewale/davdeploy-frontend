@@ -116,3 +116,100 @@ describe('revising plan requirements', () => {
     await waitFor(() => expect(screen.queryByText('Change requirements')).not.toBeInTheDocument());
   });
 });
+
+describe('a static website custom domain', () => {
+  afterEach(() => auth.api.request.mockReset());
+
+  function staticReview(state: string, target: Record<string, unknown> = {}) {
+    const base = review(state);
+    return {
+      ...base,
+      content: {
+        ...base.content,
+        summary: { selected_profile: 'aws-s3-cloudfront-static' },
+        target: { region: 'us-east-1', ...target },
+      },
+    };
+  }
+
+  it('sends the hostname only for a static website, and refuses a URL', async () => {
+    auth.api.request.mockImplementation((path: string, options?: { method?: string }) => {
+      if (path === '/api/v1/customer-plan-revisions/revision-1')
+        return Promise.resolve(staticReview('DRAFT'));
+      if (path === '/api/v1/customer-plans/plan-1/constraint-revisions' && options?.method)
+        return Promise.resolve({ ...staticReview('DRAFT'), id: 'revision-2', revision: 2 });
+      return Promise.reject(new Error(`Unexpected ${path}`));
+    });
+    const user = userEvent.setup();
+    renderPlan();
+
+    await user.click(await screen.findByText('Change requirements'));
+    const field = screen.getByRole('textbox', { name: /Custom domain/ });
+    await user.type(field, 'https://shop.example.com/');
+    await user.click(
+      screen.getByRole('button', { name: 'Create revised draft with these requirements' }),
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Enter a hostname such as www.example.com',
+    );
+
+    await user.clear(field);
+    await user.type(field, 'Shop.Example.com');
+    await user.click(
+      screen.getByRole('button', { name: 'Create revised draft with these requirements' }),
+    );
+    expect(await screen.findByText('Revision 2 opened')).toBeInTheDocument();
+    expect(auth.api.request).toHaveBeenCalledWith(
+      '/api/v1/customer-plans/plan-1/constraint-revisions',
+      expect.objectContaining({
+        body: expect.objectContaining({ custom_domain: 'shop.example.com' }),
+      }),
+    );
+  });
+
+  it('offers no domain field for other workloads', async () => {
+    auth.api.request.mockResolvedValue(review('DRAFT'));
+    const user = userEvent.setup();
+    renderPlan();
+    await user.click(await screen.findByText('Change requirements'));
+    expect(screen.queryByRole('textbox', { name: /Custom domain/ })).not.toBeInTheDocument();
+  });
+
+  it('shows the records to add and which ones public DNS already answers', async () => {
+    auth.api.request.mockImplementation((path: string) => {
+      if (path === '/api/v1/customer-plan-revisions/revision-1')
+        return Promise.resolve({
+          ...staticReview('APPROVED', { custom_domain: 'calc.example.com' }),
+          governs_deployment: false,
+        });
+      if (path === '/api/v1/customer-plan-revisions/revision-1/custom-domain')
+        return Promise.resolve({
+          hostname: 'calc.example.com',
+          stage: 'AWAITING_DNS',
+          records: [
+            {
+              name: '_abc.calc.example.com',
+              type: 'CNAME',
+              value: '_xyz.acm-validations.aws',
+              purpose: 'Lets AWS Certificate Manager issue the certificate.',
+              published: true,
+            },
+            {
+              name: 'calc.example.com',
+              type: 'CNAME',
+              value: 'd1abc.cloudfront.net',
+              purpose: 'Points the hostname at the site.',
+              published: false,
+            },
+          ],
+        });
+      return Promise.resolve([]);
+    });
+    renderPlan();
+
+    expect(await screen.findByText(/Add these records at your DNS provider/)).toBeInTheDocument();
+    expect(screen.getByText('_xyz.acm-validations.aws')).toBeInTheDocument();
+    expect(screen.getByText('Found in public DNS')).toBeInTheDocument();
+    expect(screen.getByText('Not found in public DNS yet')).toBeInTheDocument();
+  });
+});

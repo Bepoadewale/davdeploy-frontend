@@ -5,6 +5,10 @@ import type { useAuth } from '../auth/AuthContext';
 
 type Api = ReturnType<typeof useAuth>['api'];
 
+export const STATIC_SITE_PROFILE = 'aws-s3-cloudfront-static';
+// Lower-case labels of letters, digits and inner hyphens, with at least one dot.
+const HOSTNAME = /^(?=.{4,253}$)(?:(?!-)[a-z0-9-]{1,63}(?<!-)\.)+[a-z]{2,63}$/;
+
 function workloadSpec(review: CustomerPlanRevision): Record<string, unknown> {
   const analysis = review.content.application_analysis;
   const spec =
@@ -31,6 +35,12 @@ export function ConstraintRevision({ review, api }: { review: CustomerPlanRevisi
     typeof spec.data_classification === 'string' ? spec.data_classification : 'restricted',
   );
   const [publicAccess, setPublicAccess] = useState(spec.requires_private_connectivity === false);
+  const staticSite = review.content.summary.selected_profile === STATIC_SITE_PROFILE;
+  const currentDomain =
+    typeof review.content.target?.custom_domain === 'string'
+      ? review.content.target.custom_domain
+      : '';
+  const [customDomain, setCustomDomain] = useState(currentDomain);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,6 +49,11 @@ export function ConstraintRevision({ review, api }: { review: CustomerPlanRevisi
     const monthly = Number(budget);
     if (!Number.isInteger(monthly) || monthly < 1) {
       setError('Enter a whole-dollar monthly budget of at least $1.');
+      return;
+    }
+    const hostname = customDomain.trim().toLowerCase();
+    if (staticSite && hostname && !HOSTNAME.test(hostname)) {
+      setError('Enter a hostname such as www.example.com, without https:// or a path.');
       return;
     }
     setBusy(true);
@@ -53,6 +68,8 @@ export function ConstraintRevision({ review, api }: { review: CustomerPlanRevisi
             availability_target: availability,
             data_classification: classification,
             public_access: publicAccess,
+            // Sent only when it changes; an empty value removes the domain.
+            ...(staticSite && hostname !== currentDomain ? { custom_domain: hostname } : {}),
           },
           retrySafe: false,
         },
@@ -112,6 +129,24 @@ export function ConstraintRevision({ review, api }: { review: CustomerPlanRevisi
           />{' '}
           The application must be reachable from the internet
         </label>
+        {staticSite ? (
+          <label>
+            Custom domain (optional)
+            <input
+              type="text"
+              inputMode="url"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="www.example.com"
+              value={customDomain}
+              onChange={(event) => setCustomDomain(event.target.value)}
+            />
+            <span className="muted">
+              After the next deploy, DavDeploy shows two DNS records to add at your DNS provider.
+              The site is served at this hostname once they resolve and you deploy again.
+            </span>
+          </label>
+        ) : null}
         {error ? (
           <div className="notice notice-error" role="alert">
             {error}
