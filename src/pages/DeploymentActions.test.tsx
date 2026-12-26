@@ -517,6 +517,21 @@ describe('deploy and teardown actions on an approved revision', () => {
     await waitFor(() => expect(posted('/api/v1/generated-plan-runs/run-1/replan')).toBeTruthy());
   });
 
+  it('plans again when the plan was granted no apply scope', async () => {
+    mockApi({
+      plans: [planRun()],
+      artifactDetail: artifact({
+        approval_allowed: false,
+        approval_blockers: ['PLANNING_BOUNDARY_BLOCKED'],
+      }),
+    });
+    const user = userEvent.setup();
+    renderPlan();
+    expect(await screen.findByText(/could not limit its AWS access to this plan/i)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Plan again' }));
+    await waitFor(() => expect(posted('/api/v1/generated-plan-runs/run-1/replan')).toBeTruthy());
+  });
+
   it('hands a replaced revision over to the revision that governs', async () => {
     mockApi({
       revision: {

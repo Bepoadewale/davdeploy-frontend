@@ -622,11 +622,13 @@ function PlanReview({
     artifact.state === 'EXPIRED' ||
     artifact.state === 'APPROVED_EXPIRED' ||
     blockers.includes('PLAN_EXPIRED');
-  const planAgain = expired ? (
-    <button className="button button-secondary" type="button" disabled={busy} onClick={onReplan}>
-      Plan again
-    </button>
-  ) : null;
+  // A plan granted no apply scope is never approvable; the API plans it again.
+  const planAgain =
+    expired || blockers.includes('PLANNING_BOUNDARY_BLOCKED') ? (
+      <button className="button button-secondary" type="button" disabled={busy} onClick={onReplan}>
+        Plan again
+      </button>
+    ) : null;
   const preflight = artifact.permission_preflight;
   const run = async (work: () => Promise<unknown>, success: string, failure: string) => {
     await act(work, success, failure);
