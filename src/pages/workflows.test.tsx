@@ -574,6 +574,7 @@ describe('customer workflows', () => {
               plan_title: 'Support API',
               plan_mode: 'apply',
               state: 'APPLIED_HEALTHY',
+              endpoint: 'https://d1abcdef234567.cloudfront.net',
             },
           ],
           next_cursor: null,
@@ -609,6 +610,9 @@ describe('customer workflows', () => {
 
     expect(await screen.findByText('Deployed. Health checks passed.')).toBeInTheDocument();
     expect(screen.getByText('Deployed and healthy')).toBeInTheDocument();
+    const live = screen.getByRole('link', { name: 'https://d1abcdef234567.cloudfront.net' });
+    expect(live).toHaveAttribute('href', 'https://d1abcdef234567.cloudfront.net');
+    expect(live).toHaveAttribute('rel', 'noopener noreferrer');
     await user.click(screen.getByText('View all deployment stages'));
     const progress = screen.getByRole('list', { name: 'Deployment progress' });
     const steps = within(progress).getAllByRole('listitem');

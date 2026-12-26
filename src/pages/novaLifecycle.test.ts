@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GeneratedPlanApplyRunSummary, GeneratedPlanRunSummary } from '../api/contracts';
-import { healthStep, revisionStatusLabels } from './novaLifecycle';
+import { healthStep, liveEndpoint, revisionStatusLabels } from './novaLifecycle';
 
 const planRun = (
   id: string,
@@ -116,5 +116,41 @@ describe('healthStep after a teardown', () => {
     const tornDown = applyRun('t', 'r', 'DESTROYED_VERIFIED', '2026-12-25T02:13:00Z', 'destroy');
     const redeployed = applyRun('a', 'r', 'APPLIED_HEALTHY', '2026-12-25T09:22:00Z');
     expect(healthStep(redeployed, tornDown).label).toBe('Healthy');
+  });
+});
+
+describe('liveEndpoint', () => {
+  const site = 'https://d1abcdef234567.cloudfront.net';
+  const deployed = (state: string, endpoint: unknown = site) =>
+    ({
+      ...applyRun('a1', 'rev', state, '2026-12-26T03:00:00'),
+      endpoint,
+    }) as GeneratedPlanApplyRunSummary;
+
+  it('shows where a finished deploy answers', () => {
+    expect(liveEndpoint(deployed('APPLIED_HEALTHY'))).toBe(site);
+    expect(liveEndpoint(deployed('APPLIED_UNHEALTHY'))).toBe(site);
+  });
+
+  it('shows nothing while deploying, after a failure, or once a teardown started', () => {
+    expect(liveEndpoint(undefined)).toBeUndefined();
+    expect(liveEndpoint(deployed('BUILD_STARTED'))).toBeUndefined();
+    expect(liveEndpoint(deployed('RECONCILIATION_REQUIRED'))).toBeUndefined();
+    const teardown = applyRun('t1', 'rev', 'BUILD_STARTED', '2026-12-26T04:00:00', 'destroy');
+    expect(liveEndpoint(deployed('APPLIED_HEALTHY'), teardown)).toBeUndefined();
+    const earlier = applyRun('t0', 'rev', 'DESTROYED_VERIFIED', '2026-12-26T02:00:00', 'destroy');
+    expect(liveEndpoint(deployed('APPLIED_HEALTHY'), earlier)).toBe(site);
+  });
+
+  it('never links anything but a plain https address', () => {
+    expect(
+      liveEndpoint(deployed('APPLIED_HEALTHY', 'http://d1abcdef234567.cloudfront.net')),
+    ).toBeUndefined();
+    expect(liveEndpoint(deployed('APPLIED_HEALTHY', 'javascript:alert(1)'))).toBeUndefined();
+    expect(
+      liveEndpoint(deployed('APPLIED_HEALTHY', 'https://user:pw@example.com')),
+    ).toBeUndefined();
+    expect(liveEndpoint(deployed('APPLIED_HEALTHY', 'not a url'))).toBeUndefined();
+    expect(liveEndpoint(deployed('APPLIED_HEALTHY', null))).toBeUndefined();
   });
 });
