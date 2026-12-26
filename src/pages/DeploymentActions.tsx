@@ -205,6 +205,13 @@ export function DeploymentActions({
             ? () => void replan(latestDeployPlan)
             : undefined
         }
+        onPlanAgain={
+          latestPlan &&
+          latestPlan.state === 'PLAN_READY_REVIEW_ONLY' &&
+          latestPlan.artifact_id === operation.artifact_id
+            ? () => void replan(latestPlan)
+            : undefined
+        }
         onTearDown={() => void requestPlan('destroy')}
         onRetryDispatch={() =>
           void act(
@@ -466,6 +473,7 @@ function FinishedOperation({
   busy,
   onTearDown,
   onRedeploy,
+  onPlanAgain,
   onRetryDispatch,
 }: {
   operation: GeneratedPlanApplyRunSummary;
@@ -473,6 +481,7 @@ function FinishedOperation({
   busy: boolean;
   onTearDown: () => void;
   onRedeploy?: () => void;
+  onPlanAgain?: () => void;
   onRetryDispatch: () => void;
 }) {
   if (canRetryDispatch(operation)) {
@@ -509,6 +518,29 @@ function FinishedOperation({
           onClick={onTearDown}
         >
           Plan teardown
+        </button>
+      </div>
+    );
+  }
+  if (
+    onPlanAgain &&
+    (operation.state === 'RECONCILIATION_REQUIRED' || operation.state === 'FAILED') &&
+    operation.error_code === 'APPLY_BUILD_FAILED'
+  ) {
+    return (
+      <div className="action-stack">
+        <p>
+          {modeOf(operation) === 'destroy' ? 'The teardown' : 'The deployment'} stopped before it
+          finished, so some resources may already exist in your AWS account. A saved plan runs only
+          once: make a fresh plan from what is there now. It needs its own review and approval.
+        </p>
+        <button
+          className="button button-secondary"
+          type="button"
+          disabled={busy}
+          onClick={onPlanAgain}
+        >
+          Plan again
         </button>
       </div>
     );
