@@ -14,7 +14,13 @@ export interface CustomDomainRecord {
 
 export interface CustomDomainStatus {
   hostname: string | null;
-  stage: 'NONE' | 'DEPLOY_TO_REQUEST_CERTIFICATE' | 'AWAITING_DNS' | 'READY_TO_ATTACH' | 'ATTACHED';
+  stage:
+    | 'NONE'
+    | 'DEPLOY_TO_REQUEST_CERTIFICATE'
+    | 'AWAITING_DNS'
+    | 'READY_TO_ATTACH'
+    | 'ATTACHING'
+    | 'ATTACHED';
   certificate_status?: string | null;
   records: CustomDomainRecord[];
 }
@@ -28,6 +34,8 @@ const STAGE_TEXT: Record<CustomDomainStatus['stage'], string> = {
     'Add these records at your DNS provider. DavDeploy checks public DNS each time you open or refresh this panel.',
   READY_TO_ATTACH:
     'The validation record resolves. Deploy again: the next plan waits for AWS to issue the certificate and serves the site at your hostname.',
+  ATTACHING:
+    'The deployment names your hostname, but it does not serve HTTPS with its certificate yet. If the last deploy failed, plan and deploy again; otherwise check again in a few minutes.',
   ATTACHED: 'The site is served at your hostname.',
 };
 

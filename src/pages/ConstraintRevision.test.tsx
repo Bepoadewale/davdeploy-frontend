@@ -257,4 +257,23 @@ describe('a static website custom domain', () => {
     expect(screen.getByText('Found in public DNS')).toBeInTheDocument();
     expect(screen.getByText('Not found in public DNS yet')).toBeInTheDocument();
   });
+
+  it('does not claim the site is served while the hostname is still attaching', async () => {
+    auth.api.request.mockImplementation((path: string) => {
+      if (path === '/api/v1/customer-plan-revisions/revision-1')
+        return Promise.resolve({
+          ...staticReview('APPROVED', { custom_domain: 'calc.example.com' }),
+          governs_deployment: false,
+        });
+      if (path === '/api/v1/customer-plan-revisions/revision-1/custom-domain')
+        return Promise.resolve({ hostname: 'calc.example.com', stage: 'ATTACHING', records: [] });
+      return Promise.resolve([]);
+    });
+    renderPlan();
+
+    expect(
+      await screen.findByText(/does not serve HTTPS with its certificate yet/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('The site is served at your hostname.')).not.toBeInTheDocument();
+  });
 });
