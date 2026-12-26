@@ -14,7 +14,8 @@ import { StatusBadge } from '../components/StatusBadge';
 import { ProductVisual } from '../components/ProductVisual';
 import { useAsync } from '../hooks/useAsync';
 import { downloadJson } from '../utils/downloadJson';
-import { ConstraintRevision } from './ConstraintRevision';
+import { ConstraintRevision, STATIC_SITE_PROFILE } from './ConstraintRevision';
+import { CustomDomainPanel } from './CustomDomainPanel';
 import { DeploymentActions } from './DeploymentActions';
 import {
   applyRunTone,
@@ -362,6 +363,11 @@ export default function PlanPage() {
                     isAdmin={admin}
                     onRefresh={state.reload}
                   />
+                ) : null}
+                {(review.state === 'APPROVED' || review.state === 'SELF_APPROVED') &&
+                review.content.summary.selected_profile === STATIC_SITE_PROFILE &&
+                typeof review.content.target?.custom_domain === 'string' ? (
+                  <CustomDomainPanel revisionId={review.id} api={api} />
                 ) : null}
               </div>
             </section>

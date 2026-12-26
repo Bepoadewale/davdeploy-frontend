@@ -4134,3 +4134,14 @@ label > small {
 .constraint-revision-form .checkbox-label {
   display: block;
 }
+
+.custom-domain-records {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.custom-domain-records code {
+  overflow-wrap: anywhere;
+}
