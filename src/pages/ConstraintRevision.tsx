@@ -6,6 +6,14 @@ import type { useAuth } from '../auth/AuthContext';
 type Api = ReturnType<typeof useAuth>['api'];
 
 export const STATIC_SITE_PROFILE = 'aws-s3-cloudfront-static';
+export const SERVERLESS_API_PROFILE = 'aws-lambda-api';
+// The Amazon Bedrock models DavDeploy grants without an access request (US inference profiles).
+const MODEL_CHOICES: { id: string; label: string }[] = [
+  { id: 'us.amazon.nova-micro-v1:0', label: 'Amazon Nova Micro (text, lowest cost)' },
+  { id: 'us.amazon.nova-lite-v1:0', label: 'Amazon Nova Lite' },
+  { id: 'us.amazon.nova-2-lite-v1:0', label: 'Amazon Nova 2 Lite' },
+  { id: 'us.amazon.nova-pro-v1:0', label: 'Amazon Nova Pro' },
+];
 // Lower-case labels of letters, digits and inner hyphens, with at least one dot.
 const HOSTNAME = /^(?=.{4,253}$)(?:(?!-)[a-z0-9-]{1,63}(?<!-)\.)+[a-z]{2,63}$/;
 
@@ -41,6 +49,12 @@ export function ConstraintRevision({ review, api }: { review: CustomerPlanRevisi
       ? review.content.target.custom_domain
       : '';
   const [customDomain, setCustomDomain] = useState(currentDomain);
+  const serverlessApi = review.content.summary.selected_profile === SERVERLESS_API_PROFILE;
+  const currentModel =
+    typeof review.content.target?.model_access === 'string'
+      ? review.content.target.model_access
+      : '';
+  const [model, setModel] = useState(currentModel);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -70,6 +84,8 @@ export function ConstraintRevision({ review, api }: { review: CustomerPlanRevisi
             public_access: publicAccess,
             // Sent only when it changes; an empty value removes the domain.
             ...(staticSite && hostname !== currentDomain ? { custom_domain: hostname } : {}),
+            // Likewise; "" removes model access.
+            ...(serverlessApi && model !== currentModel ? { model_access: model } : {}),
           },
           retrySafe: false,
         },
@@ -144,6 +160,24 @@ export function ConstraintRevision({ review, api }: { review: CustomerPlanRevisi
             <span className="muted">
               After the next deploy, DavDeploy shows two DNS records to add at your DNS provider.
               The site is served at this hostname once they resolve and you deploy again.
+            </span>
+          </label>
+        ) : null}
+        {serverlessApi ? (
+          <label>
+            Amazon Bedrock model (optional)
+            <select value={model} onChange={(event) => setModel(event.target.value)}>
+              <option value="">No model access</option>
+              {MODEL_CHOICES.map((choice) => (
+                <option key={choice.id} value={choice.id}>
+                  {choice.label}
+                </option>
+              ))}
+            </select>
+            <span className="muted">
+              The API&apos;s function may invoke only this model, and its code reads the model id
+              from BEDROCK_MODEL_ID. Amazon Bedrock bills model use per token; it is not in the
+              monthly estimate.
             </span>
           </label>
         ) : null}

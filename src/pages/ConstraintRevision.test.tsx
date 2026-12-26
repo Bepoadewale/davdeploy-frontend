@@ -167,6 +167,51 @@ describe('a static website custom domain', () => {
     );
   });
 
+  it('lets a serverless API choose an Amazon Bedrock model, and remove it', async () => {
+    const serverless = (target: Record<string, unknown> = {}) => ({
+      ...review('APPROVED'),
+      content: {
+        ...review('APPROVED').content,
+        summary: { selected_profile: 'aws-lambda-api' },
+        target: { region: 'us-east-1', ...target },
+      },
+    });
+    const current = serverless();
+    auth.api.request.mockImplementation((path: string, options?: { method?: string }) => {
+      if (path === '/api/v1/customer-plan-revisions/revision-1') return Promise.resolve(current);
+      if (path === '/api/v1/customer-plans/plan-1/constraint-revisions' && options?.method)
+        return Promise.resolve({ ...current, id: 'revision-2', revision: 2 });
+      return Promise.reject(new Error(`Unexpected ${path}`));
+    });
+    const user = userEvent.setup();
+    renderPlan();
+    await user.click(await screen.findByText('Change requirements'));
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: /Amazon Bedrock model/ }),
+      'us.amazon.nova-2-lite-v1:0',
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Create revised draft with these requirements' }),
+    );
+    expect(await screen.findByText('Revision 2 opened')).toBeInTheDocument();
+    expect(auth.api.request).toHaveBeenCalledWith(
+      '/api/v1/customer-plans/plan-1/constraint-revisions',
+      expect.objectContaining({
+        body: expect.objectContaining({ model_access: 'us.amazon.nova-2-lite-v1:0' }),
+      }),
+    );
+  });
+
+  it('offers no model choice outside serverless APIs', async () => {
+    auth.api.request.mockResolvedValue(review('DRAFT'));
+    const user = userEvent.setup();
+    renderPlan();
+    await user.click(await screen.findByText('Change requirements'));
+    expect(
+      screen.queryByRole('combobox', { name: /Amazon Bedrock model/ }),
+    ).not.toBeInTheDocument();
+  });
+
   it('offers no domain field for other workloads', async () => {
     auth.api.request.mockResolvedValue(review('DRAFT'));
     const user = userEvent.setup();
