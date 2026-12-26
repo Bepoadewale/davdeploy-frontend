@@ -235,6 +235,8 @@ export interface GeneratedPlanApplyRunSummary {
   finished_at?: string | null;
   error_code?: string | null;
   error_summary?: string | null;
+  /** Where a finished deploy answers: the address its health checks called. */
+  endpoint?: string | null;
   execution_boundary?: string;
 }
 

@@ -21,6 +21,7 @@ import {
   describeApplyRun,
   describePlanRun,
   healthStep as novaHealthStep,
+  liveEndpoint,
   latestByMode,
   planRunTone,
   planRecoveryOf,
@@ -523,6 +524,9 @@ function ApprovedProgress({
     : generatedApplyRun
       ? novaHealthStep(generatedApplyRun, generatedTeardownRun)
       : getHealthStep(applyRecord);
+  const endpoint = applyStatusUnavailable
+    ? undefined
+    : liveEndpoint(generatedApplyRun, generatedTeardownRun);
   const teardownStepTone = generatedTeardownRun
     ? applyRunTone(generatedTeardownRun.state)
     : getOperationStepTone(teardownRecord, 'teardown');
@@ -610,6 +614,14 @@ function ApprovedProgress({
           <span className="eyebrow">Current status</span>
           <strong>{nextStep.title}</strong>
           <p>{nextStep.description}</p>
+          {endpoint ? (
+            <p>
+              Live at{' '}
+              <a href={endpoint} target="_blank" rel="noopener noreferrer">
+                {endpoint}
+              </a>
+            </p>
+          ) : null}
           <p>{nextStep.followUp}</p>
         </div>
       ) : null}

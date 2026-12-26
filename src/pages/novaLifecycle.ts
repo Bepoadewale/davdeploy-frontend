@@ -173,6 +173,25 @@ export function healthStep(
   };
 }
 
+/** The https address a finished deploy answers on, while no later teardown has started. */
+export function liveEndpoint(
+  deployment: GeneratedPlanApplyRunSummary | undefined,
+  teardown?: GeneratedPlanApplyRunSummary,
+): string | undefined {
+  if (!deployment || !['APPLIED_HEALTHY', 'APPLIED_UNHEALTHY'].includes(deployment.state))
+    return undefined;
+  if (teardown && serverTime(teardown.created_at) >= serverTime(deployment.created_at))
+    return undefined;
+  const endpoint = deployment.endpoint;
+  if (typeof endpoint !== 'string') return undefined;
+  try {
+    const url = new URL(endpoint);
+    return url.protocol === 'https:' && !url.username && !url.password ? endpoint : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Short history label for the latest apply run of a revision. */
 export function applyRunLabel(run: GeneratedPlanApplyRunSummary): string {
   const destroying = modeOf(run) === 'destroy';
