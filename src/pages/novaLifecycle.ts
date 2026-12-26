@@ -242,7 +242,8 @@ export function planRunLabel(run: GeneratedPlanRunSummary): string {
 const BLOCKER_TEXT: Record<string, string> = {
   DURABLE_REMOTE_STATE_UNAVAILABLE:
     'This plan was made without the tenant-isolated Terraform state it needs. Start a new plan.',
-  PLANNING_BOUNDARY_BLOCKED: 'This plan was made outside the supported planning boundary.',
+  PLANNING_BOUNDARY_BLOCKED:
+    'DavDeploy could not limit its AWS access to this plan, so it cannot be approved. Something in your AWS account may have been changed outside DavDeploy. Undo that change, then plan again.',
   COST_EVIDENCE_INCOMPLETE: 'The cost estimate is incomplete, so this plan cannot be approved yet.',
   EXECUTION_WORKSPACE_UNAVAILABLE:
     'The saved Terraform workspace for this plan is unavailable. Start a new plan.',
