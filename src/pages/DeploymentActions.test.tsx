@@ -339,7 +339,12 @@ describe('deploy and teardown actions on an approved revision', () => {
   it('sends an uncertain build outcome to support instead of offering a retry', async () => {
     mockApi({
       plans: [planRun()],
-      applies: [applyRun({ state: 'RECONCILIATION_REQUIRED', error_code: 'APPLY_BUILD_FAILED' })],
+      applies: [
+        applyRun({
+          state: 'RECONCILIATION_REQUIRED',
+          error_code: 'APPLY_BUILD_IDENTITY_UNCONFIRMED',
+        }),
+      ],
     });
     renderPlan();
     expect(await screen.findByText(/cannot safely take another step/i)).toBeVisible();
@@ -467,6 +472,33 @@ describe('deploy and teardown actions on an approved revision', () => {
     expect(
       await screen.findByText(/refreshes every few seconds while the plan is created/i),
     ).toBeVisible();
+  });
+
+  it("plans again after the plan's own apply failed", async () => {
+    mockApi({
+      plans: [planRun()],
+      applies: [applyRun({ state: 'RECONCILIATION_REQUIRED', error_code: 'APPLY_BUILD_FAILED' })],
+    });
+    const user = userEvent.setup();
+    renderPlan();
+    expect(await screen.findByText(/a saved plan runs only once/i)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Plan again' }));
+    await waitFor(() => expect(posted('/api/v1/generated-plan-runs/run-1/replan')).toBeTruthy());
+  });
+
+  it('does not offer to plan again when the apply result is unverified', async () => {
+    mockApi({
+      plans: [planRun()],
+      applies: [
+        applyRun({
+          state: 'RECONCILIATION_REQUIRED',
+          error_code: 'APPLY_BUILD_IDENTITY_UNCONFIRMED',
+        }),
+      ],
+    });
+    renderPlan();
+    expect(await screen.findByText(/cannot safely take another step/i)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Plan again' })).toBeNull();
   });
 
   it('plans an expired plan again', async () => {
