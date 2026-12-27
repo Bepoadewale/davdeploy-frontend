@@ -24,6 +24,16 @@ The client uses existing backend routes:
 - planning: projects, repository discovery, intents, deployment plans, and customer reviews;
 - governance: submit, exact-digest decisions, revisions, comments, desired-state publications,
   readiness preflights, Terraform plan-only evidence, guarded run requests, and local dry-runs;
+- deployment (the customer's own AWS account): `generated-plan-runs` (plan, replan),
+  `generated-plan-artifacts` (review, permission preflight, approval, and `apply`, which carries
+  `database_final_snapshot: RETAIN | DISCARD` for a teardown that removes a database), and
+  `generated-plan-apply-runs` (progress, health and the teardown result);
+- AWS connection: `aws-quick-create` (the one-stack setup link), `aws-verify` and its jobs, and
+  `aws-existing-role`. A permission preflight or spend limit may return `role_update`: the stack to
+  update, its template URL and any `parameters` to set. `RoleUpdateInstructions` renders it;
+- spend: `GET` and `PUT /api/v1/projects/{project_id}/spend-limit`. AWS Budgets in the customer's
+  account sends the alerts; the UI only sets and shows them;
+- blog: public posts and comments, plus author-only management;
 - observation: environments, audit evidence, and persisted plan execution records.
 
 The endpoint inventory is deliberately versioned. `contracts/openapi-v1.json` is the backend OpenAPI
