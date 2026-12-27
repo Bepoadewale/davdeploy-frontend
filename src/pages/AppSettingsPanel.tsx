@@ -8,6 +8,8 @@ import { NAME, parseVariables } from '../utils/appSettings';
 
 type Api = ReturnType<typeof useAuth>['api'];
 
+const HEALTH_PATH = /^\/[A-Za-z0-9._~/-]{0,127}$/;
+
 function roleUpdateNeeded(message: string): boolean {
   return message.startsWith('role_update_required');
 }
@@ -32,6 +34,7 @@ export function AppSettingsPanel({
   const [text, setText] = useState('');
   const [secretName, setSecretName] = useState('');
   const [secretValue, setSecretValue] = useState('');
+  const [healthPath, setHealthPath] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const detail = state.data && Array.isArray(state.data.secrets) ? state.data : null;
@@ -97,6 +100,24 @@ export function AppSettingsPanel({
     // The value is never kept in the page once it has been sent.
     setSecretValue('');
     if (saved) setSecretName('');
+  }
+
+  async function saveHealthPath(event: FormEvent) {
+    event.preventDefault();
+    const path = (healthPath ?? '').trim();
+    if (path && !HEALTH_PATH.test(path)) {
+      setError(
+        'A health check path starts with / and uses letters, digits and ._~-/ only, like /home.',
+      );
+      return;
+    }
+    if (
+      await run(() =>
+        api.request(`${base}/health-path`, { method: 'PUT', body: { health_path: path || null } }),
+      )
+    ) {
+      setHealthPath(null);
+    }
   }
 
   async function removeSecret(name: string) {
@@ -222,6 +243,32 @@ export function AppSettingsPanel({
                 <div className="spend-limit-actions">
                   <button className="button button-primary" type="submit" disabled={busy}>
                     Save secret
+                  </button>
+                </div>
+              </form>
+            ) : null}
+            <h3>Health check</h3>
+            <p>
+              DavDeploy checks your service at{' '}
+              <code>{detail.health_path ?? '/healthz (or your image’s label)'}</code>. Choose a path
+              your app answers with a success, like <code>/home</code>.
+            </p>
+            {isAdmin ? (
+              <form className="spend-limit-form" onSubmit={(event) => void saveHealthPath(event)}>
+                <label>
+                  Health check path
+                  <input
+                    type="text"
+                    value={healthPath ?? detail.health_path ?? ''}
+                    onChange={(event) => setHealthPath(event.target.value)}
+                    placeholder="/healthz"
+                    autoComplete="off"
+                    spellCheck={false}
+                  />
+                </label>
+                <div className="spend-limit-actions">
+                  <button className="button button-primary" type="submit" disabled={busy}>
+                    Save health check path
                   </button>
                 </div>
               </form>

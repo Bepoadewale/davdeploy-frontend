@@ -112,4 +112,25 @@ describe('application settings panel', () => {
     expect(parseVariables('lower=1').error).toMatch(/Line 1/);
     expect(parseVariables('=1').error).toMatch(/Line 1/);
   });
+
+  it('sets the health check path the service is probed at', async () => {
+    const api = apiWith((path, options) => {
+      if (options?.method === 'PUT') return settings({ health_path: '/home' });
+      return settings();
+    });
+    render(<AppSettingsPanel projectId="project-1" api={api} isAdmin />);
+    const field = await screen.findByLabelText('Health check path');
+    await userEvent.type(field, '/home');
+    await userEvent.click(screen.getByRole('button', { name: 'Save health check path' }));
+    await waitFor(() =>
+      expect(api.request).toHaveBeenCalledWith(`${base}/health-path`, {
+        method: 'PUT',
+        body: { health_path: '/home' },
+      }),
+    );
+    await userEvent.clear(field);
+    await userEvent.type(field, 'home');
+    await userEvent.click(screen.getByRole('button', { name: 'Save health check path' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('starts with /');
+  });
 });
