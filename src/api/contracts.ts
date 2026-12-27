@@ -395,3 +395,23 @@ export interface SpendLimit {
   spend?: { actual_usd: string | null; forecast_usd: string | null } | null;
   updated_at?: string | null;
 }
+
+/** One application secret: DavDeploy keeps its ARN; the value stays in the customer's Secrets Manager. */
+export interface AppSecretReference {
+  name: string;
+  secret_arn: string;
+  version_id?: string | null;
+  account_id?: string;
+  region?: string;
+  updated_at?: string;
+}
+
+/** A project's environment variables and secret references. Secret values are never returned. */
+export interface AppSettings {
+  project_id: string;
+  variables: Record<string, string>;
+  secrets: AppSecretReference[];
+  secret_values_stored_by_davdeploy: false;
+  how_workloads_read_secrets?: Record<string, string>;
+  role_update?: RoleUpdate | null;
+}

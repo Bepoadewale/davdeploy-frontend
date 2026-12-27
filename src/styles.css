@@ -4210,3 +4210,31 @@ label > small {
   font-size: 1.25rem;
   font-weight: 600;
 }
+
+/* Application settings: variables as name/value pairs, and secrets by name only. */
+.app-settings-list {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+}
+.app-settings-list div {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.app-settings-list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.app-settings-secrets {
+  display: grid;
+  gap: 6px;
+  padding-left: 0;
+  list-style: none;
+}
+.app-settings-secrets li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}

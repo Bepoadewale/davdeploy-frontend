@@ -15,6 +15,7 @@ import { ProductVisual } from '../components/ProductVisual';
 import { useAsync } from '../hooks/useAsync';
 import { downloadJson } from '../utils/downloadJson';
 import { ConstraintRevision, STATIC_SITE_PROFILE } from './ConstraintRevision';
+import { AppSettingsPanel } from './AppSettingsPanel';
 import { SpendLimitPanel } from './SpendLimitPanel';
 import { CustomDomainPanel } from './CustomDomainPanel';
 import { DeploymentActions } from './DeploymentActions';
@@ -372,6 +373,10 @@ export default function PlanPage() {
                 ) : null}
                 {review.project_id ? (
                   <SpendLimitPanel projectId={review.project_id} api={api} isAdmin={admin} />
+                ) : null}
+                {review.project_id &&
+                review.content.summary.selected_profile !== STATIC_SITE_PROFILE ? (
+                  <AppSettingsPanel projectId={review.project_id} api={api} isAdmin={admin} />
                 ) : null}
               </div>
             </section>
