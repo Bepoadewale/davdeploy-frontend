@@ -119,7 +119,6 @@ export function DeploymentActions({
             method: 'POST',
             body: { content_digest: review.content_digest, mode },
             idempotencyKey: newIdempotencyKey(),
-            retrySafe: false,
           },
         ),
       mode === 'destroy'
@@ -135,7 +134,6 @@ export function DeploymentActions({
         api.request(`/api/v1/generated-plan-runs/${encodeURIComponent(run.id)}/replan`, {
           method: 'POST',
           idempotencyKey: newIdempotencyKey(),
-          retrySafe: false,
         }),
       'A fresh plan was requested. Review and approve it before anything changes in AWS.',
       'The new plan could not be requested.',
@@ -717,7 +715,8 @@ function PlanReview({
               () =>
                 api.request(
                   `/api/v1/generated-plan-artifacts/${encodeURIComponent(artifact.id)}/permission-preflight`,
-                  { method: 'POST', retrySafe: false },
+                  // A read-only check of the role against the plan: safe to repeat, as in the CLI.
+                  { method: 'POST', retrySafe: true },
                 ),
               'Permission check finished.',
               'The permission check failed.',
@@ -773,8 +772,8 @@ function PlanReview({
                             ? { database_final_snapshot: discard ? 'DISCARD' : 'RETAIN' }
                             : {}),
                         },
+                        // One key per plan: a retried or repeated deploy or teardown is the same one.
                         idempotencyKey: `ui-apply-${artifact.id}${discard ? '-discard' : ''}`,
-                        retrySafe: false,
                       },
                     ),
                   destroying ? 'Teardown started.' : 'Deployment started.',

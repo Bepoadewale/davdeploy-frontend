@@ -82,7 +82,7 @@ export function OperationsPanel({ projectId, api }: { projectId: string; api: Ap
     try {
       const run = await api.request<{ id: string; revision_id: string }>(
         `/api/v1/projects/${encodeURIComponent(projectId)}/rollback`,
-        { method: 'POST', retrySafe: false, idempotencyKey: newIdempotencyKey() },
+        { method: 'POST', idempotencyKey: newIdempotencyKey() },
       );
       setRollback({ busy: false, error: '' });
       navigate(
