@@ -1,4 +1,6 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import type { ProjectOperations } from '../api/contracts';
 import { ensureRegionInventory } from '../utils/regionInventory';
@@ -67,10 +69,21 @@ function apiWith(
   };
 }
 
+function renderPanel(api: Parameters<typeof OperationsPanel>[0]['api']) {
+  return render(
+    <MemoryRouter initialEntries={['/plans/rev-1']}>
+      <Routes>
+        <Route path="/plans/rev-1" element={<OperationsPanel projectId="project-1" api={api} />} />
+        <Route path="/plans/:revision" element={<p>plan page for the rollback</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
 describe('live service panel', () => {
   it('shows health, endpoint, requests, errors, logs and deploy history', async () => {
     const api = apiWith(() => operations());
-    render(<OperationsPanel projectId="project-1" api={api} />);
+    renderPanel(api);
     expect(
       await screen.findByRole('heading', { name: 'Deployed and healthy' }),
     ).toBeInTheDocument();
@@ -101,7 +114,7 @@ describe('live service panel', () => {
         },
       }),
     );
-    render(<OperationsPanel projectId="project-1" api={api} />);
+    renderPanel(api);
     expect(await screen.findByText(/needs its latest update/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /davdeploy-connect/ })).toBeInTheDocument();
   });
@@ -116,7 +129,7 @@ describe('live service panel', () => {
         metrics: null,
       }),
     );
-    render(<OperationsPanel projectId="project-1" api={api} />);
+    renderPanel(api);
     expect(await screen.findByText('Not deployed yet')).toBeInTheDocument();
     expect(screen.getByText(/Deploy this plan to see its logs/)).toBeInTheDocument();
   });
@@ -175,7 +188,7 @@ describe('live service alarms', () => {
         alarm_recipients: ['team@example.com'],
       }),
     );
-    render(<OperationsPanel projectId="project-1" api={api} />);
+    renderPanel(api);
     expect(await screen.findByText('Firing')).toBeInTheDocument();
     expect(screen.getByText(/no healthy task for 10 minutes/)).toBeInTheDocument();
     expect(screen.getByText(/AWS emails team@example.com/)).toBeInTheDocument();
@@ -183,7 +196,71 @@ describe('live service alarms', () => {
 
   it('without recipients, says how to get alarms', async () => {
     const api = apiWith(() => operations({ alarms: [], alarm_recipients: [] }));
-    render(<OperationsPanel projectId="project-1" api={api} />);
+    renderPanel(api);
     expect(await screen.findByText(/Set a spend limit with alert emails/)).toBeInTheDocument();
+  });
+});
+
+describe('rollback', () => {
+  it('plans the previous healthy deploy and opens its plan for approval', async () => {
+    const api = apiWith((path, options) =>
+      path.endsWith('/rollback') && options?.method === 'POST'
+        ? { id: 'run-9', revision_id: 'rev-0' }
+        : operations({
+            health_history: [
+              {
+                apply_run_id: 'a-3',
+                revision_id: 'rev-1',
+                state: 'APPLIED_HEALTHY',
+                healthy: true,
+                error_code: null,
+                at: '2026-12-27T18:00:00Z',
+              },
+              {
+                apply_run_id: 'a-2',
+                revision_id: 'rev-0',
+                state: 'APPLIED_HEALTHY',
+                healthy: true,
+                error_code: null,
+                at: '2026-12-27T17:00:00Z',
+              },
+            ],
+          }),
+    );
+    renderPanel(api);
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Roll back to the previous healthy deploy' }),
+    );
+    expect(await screen.findByText('plan page for the rollback')).toBeInTheDocument();
+    expect(api.request).toHaveBeenCalledWith(
+      '/api/v1/projects/project-1/rollback',
+      expect.objectContaining({
+        method: 'POST',
+        retrySafe: false,
+        idempotencyKey: expect.any(String),
+      }),
+    );
+  });
+
+  it('is not offered without an earlier healthy deploy', async () => {
+    const api = apiWith(() =>
+      operations({
+        health_history: [
+          {
+            apply_run_id: 'a-1',
+            revision_id: 'rev-1',
+            state: 'APPLIED_HEALTHY',
+            healthy: true,
+            error_code: null,
+            at: '2026-12-27T18:00:00Z',
+          },
+        ],
+      }),
+    );
+    renderPanel(api);
+    expect(
+      await screen.findByRole('heading', { name: 'Deployed and healthy' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Roll back/ })).not.toBeInTheDocument();
   });
 });

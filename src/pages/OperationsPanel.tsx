@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { newIdempotencyKey } from '../api/client';
 import type { useAuth } from '../auth/AuthContext';
 import type { OperationsPoint, ProjectOperations } from '../api/contracts';
 import { AsyncRegion } from '../components/AsyncRegion';
@@ -61,10 +64,37 @@ export function OperationsPanel({ projectId, api }: { projectId: string; api: Ap
       ),
     [api, projectId],
   );
+  const navigate = useNavigate();
+  const [rollback, setRollback] = useState<{ busy: boolean; error: string }>({
+    busy: false,
+    error: '',
+  });
   const detail = state.data && Array.isArray(state.data.health_history) ? state.data : null;
   // Operations are optional: if they cannot be read, the plan page shows nothing in their place.
   if (state.error) return null;
   const latest = detail?.health_history[0];
+  // An earlier healthy deploy to return to: the API chooses which.
+  const canRollBack =
+    !!detail?.deployed && detail.health_history.slice(1).some((item) => item.healthy);
+
+  async function requestRollback() {
+    setRollback({ busy: true, error: '' });
+    try {
+      const run = await api.request<{ id: string; revision_id: string }>(
+        `/api/v1/projects/${encodeURIComponent(projectId)}/rollback`,
+        { method: 'POST', retrySafe: false, idempotencyKey: newIdempotencyKey() },
+      );
+      setRollback({ busy: false, error: '' });
+      navigate(
+        `/plans/${encodeURIComponent(run.revision_id)}?rollback=${encodeURIComponent(run.id)}`,
+      );
+    } catch (reason) {
+      setRollback({
+        busy: false,
+        error: reason instanceof Error ? reason.message : 'The rollback could not be planned.',
+      });
+    }
+  }
 
   return (
     <section className="panel operations-panel" aria-labelledby="operations-title">
@@ -168,6 +198,27 @@ export function OperationsPanel({ projectId, api }: { projectId: string; api: Ap
                   <p className="muted">No log lines in the last {detail.hours} hours.</p>
                 )}
               </details>
+            ) : null}
+            {canRollBack ? (
+              <div className="ops-rollback">
+                <button
+                  className="button button-secondary"
+                  type="button"
+                  disabled={rollback.busy}
+                  onClick={() => void requestRollback()}
+                >
+                  Roll back to the previous healthy deploy
+                </button>
+                <small className="muted">
+                  DavDeploy plans that deploy&rsquo;s build and settings again. You review and
+                  approve the plan before anything changes.
+                </small>
+                {rollback.error ? (
+                  <div className="notice notice-error" role="alert">
+                    {rollback.error}
+                  </div>
+                ) : null}
+              </div>
             ) : null}
             {detail.health_history.length ? (
               <>
