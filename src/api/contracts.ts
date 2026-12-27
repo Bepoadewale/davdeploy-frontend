@@ -456,6 +456,8 @@ export interface ProjectOperations {
     };
     totals: { requests: number; errors: number };
   } | null;
+  alarms?: { name: string; description: string | null; state: string; since: string }[] | null;
+  alarm_recipients?: string[];
   role_update: RoleUpdate | null;
   unavailable: string | null;
 }

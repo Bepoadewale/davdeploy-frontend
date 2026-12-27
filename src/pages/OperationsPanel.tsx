@@ -15,6 +15,12 @@ const STATE_TEXT: Record<string, string> = {
   FAILED: 'Failed',
 };
 
+const ALARM_TEXT: Record<string, string> = {
+  OK: 'OK',
+  ALARM: 'Firing',
+  INSUFFICIENT_DATA: 'Waiting for data',
+};
+
 function hourLabel(hour: number): string {
   return new Date(hour * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
@@ -114,6 +120,37 @@ export function OperationsPanel({ projectId, api }: { projectId: string; api: Ap
                     unit=" ms"
                   />
                 </div>
+              </>
+            ) : null}
+            {detail.alarms ? (
+              <>
+                <h3>Alarms</h3>
+                {detail.alarms.length ? (
+                  <>
+                    <ul className="ops-history">
+                      {detail.alarms.map((alarm) => (
+                        <li
+                          key={alarm.name}
+                          className={alarm.state === 'OK' ? 'healthy' : undefined}
+                        >
+                          <span>{ALARM_TEXT[alarm.state] ?? alarm.state}</span>{' '}
+                          {alarm.description ?? alarm.name}
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="muted">
+                      AWS emails {(detail.alarm_recipients ?? []).join(', ')} when an alarm fires
+                      and when it recovers. Each address confirms once, from AWS&rsquo;s first
+                      email.
+                    </p>
+                  </>
+                ) : (
+                  <p className="muted">
+                    {detail.alarm_recipients?.length
+                      ? 'Alarms are created after the next healthy deploy.'
+                      : 'Set a spend limit with alert emails, and AWS also emails them when this service fails.'}
+                  </p>
+                )}
               </>
             ) : null}
             {detail.logs ? (

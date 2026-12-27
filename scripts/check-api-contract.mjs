@@ -60,6 +60,8 @@ const required = [
   ['post', '/api/v1/customer-plans/{plan_id}/constraint-revisions'],
   ['patch', '/api/v1/workspace/members/{subject}'],
   ['post', '/api/v1/cloud-connections/{connection_id}/aws-verify'],
+  ['post', '/api/v1/cloud-connections/{connection_id}/one-stack-migration'],
+  ['post', '/api/v1/cloud-connections/{connection_id}/one-stack-migration/complete'],
   ['get', '/api/v1/cloud-connections/{connection_id}/inventory-snapshots'],
   ['delete', '/api/v1/api-credentials/{credential_id}'],
   ['get', '/api/v1/cloud-connections/{connection_id}/aws-verification-jobs/{job_id}'],

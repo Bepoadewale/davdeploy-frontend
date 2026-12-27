@@ -153,3 +153,37 @@ describe('region discovery before a plan', () => {
     );
   });
 });
+
+describe('live service alarms', () => {
+  it('lists each alarm, its state, and who AWS emails', async () => {
+    const api = apiWith(() =>
+      operations({
+        alarms: [
+          {
+            name: 'a-1',
+            description: 'app: no healthy task for 10 minutes',
+            state: 'ALARM',
+            since: '',
+          },
+          {
+            name: 'a-2',
+            description: 'app: 5 or more server errors in 5 minutes',
+            state: 'OK',
+            since: '',
+          },
+        ],
+        alarm_recipients: ['team@example.com'],
+      }),
+    );
+    render(<OperationsPanel projectId="project-1" api={api} />);
+    expect(await screen.findByText('Firing')).toBeInTheDocument();
+    expect(screen.getByText(/no healthy task for 10 minutes/)).toBeInTheDocument();
+    expect(screen.getByText(/AWS emails team@example.com/)).toBeInTheDocument();
+  });
+
+  it('without recipients, says how to get alarms', async () => {
+    const api = apiWith(() => operations({ alarms: [], alarm_recipients: [] }));
+    render(<OperationsPanel projectId="project-1" api={api} />);
+    expect(await screen.findByText(/Set a spend limit with alert emails/)).toBeInTheDocument();
+  });
+});
