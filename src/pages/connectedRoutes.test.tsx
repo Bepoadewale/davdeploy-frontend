@@ -65,6 +65,9 @@ describe('authenticated connected-route acceptance', () => {
     );
 
     await user.type(screen.getByRole('textbox', { name: 'AWS account ID' }), '123456789012');
+    // One stack for planning and deploys is the default, after the customer acknowledges the roles.
+    expect(screen.getByRole('button', { name: 'Connect account' })).toBeDisabled();
+    await user.click(screen.getByRole('checkbox', { name: /review the roles/i }));
     await user.click(screen.getByRole('button', { name: 'Connect account' }));
     await waitFor(() =>
       expect(openWindow).toHaveBeenCalledWith(
@@ -73,9 +76,16 @@ describe('authenticated connected-route acceptance', () => {
         'noopener,noreferrer',
       ),
     );
-    expect(
-      await screen.findByText(/aws opened a review page for a read-only discovery role/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/aws opened one stack to review/i)).toBeInTheDocument();
+    expect(state.api.request).toHaveBeenCalledWith(
+      expect.stringMatching(/\/aws-quick-create$/),
+      expect.objectContaining({
+        body: expect.objectContaining({
+          access_mode: 'connect',
+          acknowledge_nova_apply_role_setup: true,
+        }),
+      }),
+    );
     expect(state.api.request).toHaveBeenCalledWith(
       '/api/v1/cloud-connections',
       expect.objectContaining({
@@ -103,7 +113,8 @@ describe('authenticated connected-route acceptance', () => {
     await screen.findByText('Customer-owned environments');
     expect(screen.queryByText(/AdministratorAccess/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /deployment pilot/i })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Create read-only access/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Read-only access/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Plan and deploy/ })).toBeInTheDocument();
     expect(state.api.request).not.toHaveBeenCalledWith(
       '/api/v1/cloud-connections',
       expect.objectContaining({ method: 'POST' }),
