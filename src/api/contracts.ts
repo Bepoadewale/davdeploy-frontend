@@ -410,6 +410,7 @@ export interface AppSecretReference {
 export interface AppSettings {
   project_id: string;
   variables: Record<string, string>;
+  health_path?: string | null;
   secrets: AppSecretReference[];
   secret_values_stored_by_davdeploy: false;
   how_workloads_read_secrets?: Record<string, string>;

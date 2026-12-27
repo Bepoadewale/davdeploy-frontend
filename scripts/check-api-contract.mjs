@@ -27,6 +27,7 @@ const required = [
   ['put', '/api/v1/projects/{project_id}/spend-limit'],
   ['get', '/api/v1/projects/{project_id}/app-settings'],
   ['put', '/api/v1/projects/{project_id}/app-settings/variables'],
+  ['put', '/api/v1/projects/{project_id}/app-settings/health-path'],
   ['put', '/api/v1/projects/{project_id}/app-settings/secrets/{name}'],
   ['delete', '/api/v1/projects/{project_id}/app-settings/secrets/{name}'],
   ['post', '/api/v1/projects'],
