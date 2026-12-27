@@ -416,3 +416,46 @@ export interface AppSettings {
   how_workloads_read_secrets?: Record<string, string>;
   role_update?: RoleUpdate | null;
 }
+
+/** GET /api/v1/projects/{project_id}/operations: the live service, read from the customer's account. */
+export interface OperationsPoint {
+  hour: number;
+  value: number;
+}
+
+export interface ProjectOperations {
+  project_id: string;
+  hours: number;
+  deployed: boolean;
+  health_history: {
+    apply_run_id: string;
+    revision_id: string;
+    state: string;
+    healthy: boolean;
+    error_code: string | null;
+    at: string;
+  }[];
+  workload: {
+    kind: string;
+    name: string | null;
+    endpoint: string | null;
+    log_groups: string[];
+    functions: string[];
+  } | null;
+  logs: {
+    log_groups: string[];
+    events: { timestamp: number; log_group: string; message: string }[];
+  } | null;
+  metrics: {
+    period_seconds: number;
+    source: string | null;
+    series: {
+      requests: OperationsPoint[];
+      errors: OperationsPoint[];
+      latency_ms: OperationsPoint[];
+    };
+    totals: { requests: number; errors: number };
+  } | null;
+  role_update: RoleUpdate | null;
+  unavailable: string | null;
+}

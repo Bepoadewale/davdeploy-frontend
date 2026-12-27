@@ -68,6 +68,7 @@ describe('customer workflows', () => {
       if (path === '/api/v1/projects')
         return Promise.resolve({ id: 'project-1', name: 'project-1' });
       if (path.endsWith('/repository-discovery')) return Promise.resolve({ evidence: [] });
+      if (path.endsWith('/inventory-snapshots')) return Promise.resolve([{ region: 'us-east-1' }]);
       if (path === '/api/v1/intents') return Promise.resolve({ id: 'intent-1' });
       if (path === '/api/v1/intents/intent-1/plans')
         return Promise.resolve({
@@ -210,6 +211,7 @@ describe('customer workflows', () => {
         });
       if (path === '/api/v1/projects') return Promise.resolve({ id: 'project-1' });
       if (path.endsWith('/repository-discovery')) return Promise.resolve({ evidence: [] });
+      if (path.endsWith('/inventory-snapshots')) return Promise.resolve([{ region: 'us-east-1' }]);
       if (path === '/api/v1/intents') return Promise.resolve({ id: 'intent-1' });
       if (path.endsWith('/plans'))
         return Promise.reject(
@@ -254,6 +256,7 @@ describe('customer workflows', () => {
         });
       if (path === '/api/v1/projects') return Promise.resolve({ id: 'project-1' });
       if (path.endsWith('/repository-discovery')) return Promise.resolve({ evidence: [] });
+      if (path.endsWith('/inventory-snapshots')) return Promise.resolve([{ region: 'us-east-1' }]);
       if (path === '/api/v1/intents')
         return Promise.reject(
           new Error(
@@ -310,6 +313,7 @@ describe('customer workflows', () => {
       if (path === '/api/v1/projects')
         return Promise.resolve({ id: 'public-project', name: 'public-project' });
       if (path.endsWith('/repository-discovery')) return Promise.resolve({ evidence: [] });
+      if (path.endsWith('/inventory-snapshots')) return Promise.resolve([{ region: 'us-east-1' }]);
       if (path === '/api/v1/intents') return Promise.resolve({ id: 'public-intent' });
       if (path === '/api/v1/intents/public-intent/plans')
         return Promise.resolve({

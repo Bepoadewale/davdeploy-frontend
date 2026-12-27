@@ -16,6 +16,7 @@ import { useAsync } from '../hooks/useAsync';
 import { downloadJson } from '../utils/downloadJson';
 import { ConstraintRevision, STATIC_SITE_PROFILE } from './ConstraintRevision';
 import { AppSettingsPanel } from './AppSettingsPanel';
+import { OperationsPanel } from './OperationsPanel';
 import { SpendLimitPanel } from './SpendLimitPanel';
 import { CustomDomainPanel } from './CustomDomainPanel';
 import { DeploymentActions } from './DeploymentActions';
@@ -370,6 +371,9 @@ export default function PlanPage() {
                 review.content.summary.selected_profile === STATIC_SITE_PROFILE &&
                 typeof review.content.target?.custom_domain === 'string' ? (
                   <CustomDomainPanel revisionId={review.id} api={api} />
+                ) : null}
+                {review.project_id ? (
+                  <OperationsPanel projectId={review.project_id} api={api} />
                 ) : null}
                 {review.project_id ? (
                   <SpendLimitPanel projectId={review.project_id} api={api} isAdmin={admin} />

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { parseEmails, tokenEmail } from '../utils/tokenEmail';
 import { useAuth } from '../auth/AuthContext';
+import { ensureRegionInventory } from '../utils/regionInventory';
 import { newIdempotencyKey } from '../api/client';
 import type {
   CloudConnection,
@@ -269,6 +270,10 @@ export default function NewPlanPage() {
           })
           .catch(() => undefined);
       }
+      // Connecting discovers us-east-1. The first plan in another region discovers it,
+      // with the same read-only role, before planning reads its inventory.
+      setProgress(`Discovering ${form.region} in your AWS account…`);
+      await ensureRegionInventory(api, selectedCloudConnection.id, form.region);
       setProgress('Collecting repository evidence…');
       await api.request(`/api/v1/projects/${project.id}/repository-discovery`, {
         method: 'GET',
@@ -593,6 +598,7 @@ export default function NewPlanPage() {
                       <option value="AI API">AI or model-powered API</option>
                       <option value="Web API">Web or mobile API</option>
                       <option value="Web application">Customer-facing web application</option>
+                      <option value="Static website">Static website (HTML, no server)</option>
                       <option value="Background worker">Background jobs or automation</option>
                       <option value="Data pipeline">Data processing pipeline</option>
                     </select>
