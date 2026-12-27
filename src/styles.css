@@ -4238,3 +4238,50 @@ label > small {
   align-items: center;
   flex-wrap: wrap;
 }
+
+.ops-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.ops-bars figcaption {
+  font-size: 0.85rem;
+  color: var(--muted, #5b6472);
+  margin-bottom: 0.35rem;
+}
+
+.ops-bars ol {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ops-bars li {
+  flex: 1;
+  min-width: 3px;
+  background: var(--accent, #2f6fdf);
+  border-radius: 2px 2px 0 0;
+}
+
+.ops-logs pre {
+  max-height: 18rem;
+  overflow: auto;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ops-history {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.ops-history li.healthy span {
+  font-weight: 600;
+}
