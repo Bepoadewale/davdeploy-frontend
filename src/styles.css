@@ -1916,6 +1916,44 @@ label > small {
 .action-stack > label {
   width: min(520px, 100%);
 }
+/* A teardown's database backup choice, and what the teardown did with it. */
+.snapshot-choice {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+.snapshot-choice legend {
+  padding: 0 4px;
+  font-weight: 700;
+}
+.snapshot-choice label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.snapshot-choice input {
+  flex: none;
+  width: auto;
+  min-height: 0;
+  margin: 3px 0 0;
+  padding: 0;
+}
+.snapshot-note {
+  width: 100%;
+}
+.snapshot-note pre {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 @media (max-width: 540px) {
   .approved-progress-heading {
     align-items: flex-start;

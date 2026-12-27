@@ -101,7 +101,7 @@
         "properties": {
           "access_mode": {
             "default": "discovery",
-            "pattern": "^(discovery|plan-only|administrator-pilot|nova-apply)$",
+            "pattern": "^(connect|discovery|plan-only|administrator-pilot|nova-apply)$",
             "title": "Access Mode",
             "type": "string"
           },
@@ -654,7 +654,7 @@
             "$ref": "#/components/schemas/BatchCloudWatchLogPricingUsageAssumptions"
           },
           "log_group_address": {
-            "const": "aws_cloudwatch_log_group.workload",
+            "enum": ["aws_cloudwatch_log_group.workload", "aws_cloudwatch_log_group.service_logs"],
             "title": "Log Group Address",
             "type": "string"
           },
@@ -677,7 +677,10 @@
             "$ref": "#/components/schemas/MonthlyUsageRange"
           },
           "service_address": {
-            "const": "aws_ecs_express_gateway_service.workload[0]",
+            "enum": [
+              "aws_ecs_express_gateway_service.workload[0]",
+              "aws_ecs_express_gateway_service.service"
+            ],
             "title": "Service Address",
             "type": "string"
           }
@@ -702,6 +705,25 @@
         "enum": ["staging", "production"],
         "title": "EnvironmentName",
         "type": "string"
+      },
+      "GeneratedPlanApplyRequest": {
+        "description": "Start one approved exact plan; a teardown also says whether to keep the database's final snapshot.",
+        "properties": {
+          "database_final_snapshot": {
+            "default": "RETAIN",
+            "enum": ["RETAIN", "DISCARD"],
+            "title": "Database Final Snapshot",
+            "type": "string"
+          },
+          "manifest_sha256": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Manifest Sha256",
+            "type": "string"
+          }
+        },
+        "required": ["manifest_sha256"],
+        "title": "GeneratedPlanApplyRequest",
+        "type": "object"
       },
       "GeneratedPlanArtifactApprovalRequest": {
         "description": "Human approval binds one immutable generated-plan manifest digest.",
@@ -822,6 +844,18 @@
               }
             ]
           },
+          "custom_domain": {
+            "anyOf": [
+              {
+                "maxLength": 253,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Domain"
+          },
           "data_classification": {
             "anyOf": [
               {
@@ -877,6 +911,18 @@
               }
             ],
             "title": "Environment"
+          },
+          "model_access": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Access"
           },
           "monthly_budget_usd": {
             "anyOf": [
@@ -3390,6 +3436,53 @@
         "summary": "Create Customer Plan Cloud Preflight"
       }
     },
+    "/api/v1/customer-plan-revisions/{revision_id}/custom-domain": {
+      "get": {
+        "description": "The static website's own hostname: its stage and the DNS records the customer adds.",
+        "operationId": "get_customer_plan_revision_custom_domain_api_v1_customer_plan_revisions__revision_id__custom_domain_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "revision_id",
+            "required": true,
+            "schema": {
+              "title": "Revision Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Customer Plan Revision Custom Domain"
+      }
+    },
     "/api/v1/customer-plan-revisions/{revision_id}/customer-image-builds": {
       "post": {
         "operationId": "create_customer_image_build_api_v1_customer_plan_revisions__revision_id__customer_image_builds_post",
@@ -4885,7 +4978,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GeneratedPlanArtifactApprovalRequest"
+                "$ref": "#/components/schemas/GeneratedPlanApplyRequest"
               }
             }
           },
