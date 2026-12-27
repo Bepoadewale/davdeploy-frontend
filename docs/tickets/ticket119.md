@@ -45,6 +45,14 @@ Met. Merge after the backend change is deployed.
 - `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test` (164 passed).
 - Browser acceptance test updated for the new options.
 
+## Evidence files produced
+
+- `docs/test/test119.md`
+
 ## Boundaries
 
 - The browser still never handles provider credentials or the ExternalId.
+
+## Follow-up work
+
+- Offer one-stack updates (a new role version) from the connection card.
