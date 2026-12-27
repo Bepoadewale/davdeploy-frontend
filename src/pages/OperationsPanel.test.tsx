@@ -236,7 +236,6 @@ describe('rollback', () => {
       '/api/v1/projects/project-1/rollback',
       expect.objectContaining({
         method: 'POST',
-        retrySafe: false,
         idempotencyKey: expect.any(String),
       }),
     );

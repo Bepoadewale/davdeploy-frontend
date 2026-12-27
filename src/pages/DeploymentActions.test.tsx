@@ -168,7 +168,6 @@ describe('deploy and teardown actions on an approved revision', () => {
         expect.objectContaining({
           body: { content_digest: 'a'.repeat(64), mode: 'apply' },
           idempotencyKey: expect.any(String),
-          retrySafe: false,
         }),
       ),
     );
@@ -547,7 +546,7 @@ describe('deploy and teardown actions on an approved revision', () => {
     await user.click(await screen.findByRole('button', { name: 'Plan a new deployment' }));
     await waitFor(() =>
       expect(posted('/api/v1/generated-plan-runs/run-1/replan')).toEqual(
-        expect.objectContaining({ idempotencyKey: expect.any(String), retrySafe: false }),
+        expect.objectContaining({ idempotencyKey: expect.any(String) }),
       ),
     );
   });

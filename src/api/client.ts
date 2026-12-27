@@ -29,13 +29,19 @@ export interface ApiRequestOptions extends Omit<RequestInit, 'body' | 'headers'>
   idempotencyKey?: string;
 }
 
-const RETRYABLE_STATUS = new Set([408, 429, 502, 503, 504]);
+// The same retry convention as the CLI and MCP client (ProductApiClient): a gateway error is
+// retried after 2, 5 and 10 seconds when the request is safe to repeat.
+const RETRYABLE_STATUS = new Set([502, 503, 504]);
+export const RETRY_DELAYS_MS = [2_000, 5_000, 10_000];
 
 export class ApiClient {
   constructor(
     private readonly getToken: () => string | null,
     private readonly baseUrl: string = config.apiBaseUrl,
   ) {}
+
+  /** Waits between retries; tests replace it. */
+  sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 
   async request<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
     if (!this.baseUrl) {
@@ -47,8 +53,12 @@ export class ApiClient {
       throw new ApiError('API paths must start with /.', { code: 'bad_path' });
 
     const method = (options.method ?? 'GET').toUpperCase();
-    const retrySafe = options.retrySafe ?? ['GET', 'HEAD', 'OPTIONS'].includes(method);
-    const attempts = retrySafe ? 2 : 1;
+    // A read, or a request carrying its Idempotency-Key, is safe to repeat; so is a call marked
+    // retrySafe, such as a read-only check. A plain mutation is never repeated.
+    const retrySafe =
+      options.retrySafe ??
+      (['GET', 'HEAD', 'OPTIONS'].includes(method) || Boolean(options.idempotencyKey));
+    const attempts = retrySafe ? RETRY_DELAYS_MS.length + 1 : 1;
     let lastError: unknown;
 
     for (let attempt = 0; attempt < attempts; attempt += 1) {
@@ -62,7 +72,7 @@ export class ApiClient {
         ) {
           throw error;
         }
-        await new Promise((resolve) => window.setTimeout(resolve, 200 * (attempt + 1)));
+        await this.sleep(RETRY_DELAYS_MS[attempt]);
       }
     }
     throw lastError;

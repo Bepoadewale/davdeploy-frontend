@@ -50,11 +50,11 @@ const initialForm: FormState = {
   cloudAccountId: '',
   region: 'us-east-1',
   dataClassification: 'restricted',
-  budget: '500',
+  budget: '250',
   alertEmails: '',
   environment: 'production',
   availability: '99.9%',
-  workload: 'AI API',
+  workload: 'Web application',
   averageRps: '5',
   peakMultiplier: '4',
   prompt:
@@ -280,7 +280,6 @@ export default function NewPlanPage() {
       const constraints = `\n\nExplicit constraints: region=${form.region}; data=${form.dataClassification}; monthly budget USD=${form.budget}; environments=${form.environment}; availability=${form.availability}; workload=${form.workload}; average_rps=${averageRps}; peak_rps=${peakRps}.`;
       const intent = await api.request<{ id: string }>('/api/v1/intents', {
         method: 'POST',
-        retrySafe: false,
         idempotencyKey: newIdempotencyKey(),
         body: {
           project_id: project.id,

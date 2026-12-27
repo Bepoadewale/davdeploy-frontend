@@ -108,7 +108,7 @@ describe('customer workflows', () => {
       '/api/v1/intents',
       expect.objectContaining({
         method: 'POST',
-        retrySafe: false,
+        idempotencyKey: expect.any(String),
         body: expect.objectContaining({
           project_id: 'project-1',
           cloud_connection_id: 'connection-1',
@@ -143,8 +143,8 @@ describe('customer workflows', () => {
     expect(screen.getByRole('textbox', { name: 'AWS account ID' })).toBeRequired();
     expect(screen.getByRole('combobox', { name: /expected usage/i })).toHaveValue('5');
     expect(screen.getByRole('combobox', { name: /peak pattern/i })).toHaveValue('4');
-    expect(screen.getByRole('combobox', { name: /monthly budget/i })).toHaveValue('500');
-    expect(screen.getByRole('combobox', { name: /product type/i })).toHaveValue('AI API');
+    expect(screen.getByRole('combobox', { name: /monthly budget/i })).toHaveValue('250');
+    expect(screen.getByRole('combobox', { name: /product type/i })).toHaveValue('Web application');
     expect(screen.getByText(/no traffic forecast is required/i)).toBeInTheDocument();
   });
 
