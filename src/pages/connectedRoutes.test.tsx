@@ -121,6 +121,40 @@ describe('authenticated connected-route acceptance', () => {
     );
   });
 
+  it('says a one-stack connection already has its deploy role', async () => {
+    state.profile.user.role = 'administrator';
+    state.api.request.mockImplementation((path: string) => {
+      if (path === '/api/v1/github/connection')
+        return Promise.resolve({ execution: 'LIVE_READ_ONLY', installations: [] });
+      if (path === '/api/v1/cloud-connections')
+        return Promise.resolve([
+          {
+            id: 'connection-1',
+            display_name: 'AWS account 123456789012',
+            provider: 'aws',
+            mode: 'byoc_one_stack',
+            account_id: '123456789012',
+            setup_state: 'VERIFIED',
+            plan_role_arn: 'arn:aws:iam::123456789012:role/davdeployPlan-connection-1',
+            plan_role_setup_state: 'PROFILE_VERIFIED',
+            plan_role_setup_available: false,
+            apply_role_setup_available: false,
+          },
+        ]);
+      throw new Error(`Unexpected ${path}`);
+    });
+    render(
+      <MemoryRouter>
+        <ConnectionsPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText(/installed with this connection/i)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /set up or update deploy role/i }),
+    ).not.toBeInTheDocument();
+  });
+
   it('does not offer plan-only role setup to a non-administrator', async () => {
     state.api.request.mockImplementation((path: string) => {
       if (path === '/api/v1/github/connection')

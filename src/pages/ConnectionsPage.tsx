@@ -413,6 +413,12 @@ export default function ConnectionsPage() {
                           </small>
                         </div>
                       ) : null}
+                      {item.mode === 'byoc_one_stack' && item.setup_state === 'VERIFIED' ? (
+                        <small className="muted">
+                          Deploy role · installed with this connection&apos;s stack. It applies only
+                          plans you approve and is checked against each plan before approval.
+                        </small>
+                      ) : null}
                       {item.apply_role_setup_available && profile?.user.role === 'administrator' ? (
                         <div className="deploy-role-setup">
                           <small>
