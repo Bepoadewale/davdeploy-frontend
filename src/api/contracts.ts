@@ -363,3 +363,26 @@ export interface BlogComment {
   created_at?: string;
   updated_at?: string;
 }
+
+/** A project's monthly spend limit, kept as an AWS Budget in the customer's account; AWS sends every alert. */
+export interface SpendLimit {
+  project_id: string;
+  configured: boolean;
+  monthly_limit_usd?: number;
+  alert_emails?: string[];
+  alert_thresholds_percent: number[];
+  forecast_alert_percent: number;
+  alerts_sent_by: string;
+  budget?: {
+    name: string;
+    state: 'WAITING_FOR_DEPLOYMENT' | 'ACTIVE' | 'ROLE_MISSING' | 'FAILED' | 'REMOVED' | string;
+    account_id: string | null;
+    connection_id: string | null;
+    cost_tag_state:
+      'UNKNOWN' | 'ACTIVE' | 'WAITING_FOR_FIRST_USE' | 'NEEDS_MANAGEMENT_ACCOUNT' | string;
+    last_error: string | null;
+    synced_at: string | null;
+  };
+  spend?: { actual_usd: string | null; forecast_usd: string | null } | null;
+  updated_at?: string | null;
+}

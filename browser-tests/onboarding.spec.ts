@@ -529,3 +529,72 @@ test('a database teardown keeps its final snapshot unless the administrator choo
       path: `${process.env.SCREENSHOT_DIR}/teardown-done-${test.info().project.name}.png`,
     });
 });
+
+test('an administrator sets a project spend limit that AWS Budgets alerts on', async ({ page }) => {
+  const json = (body: unknown) => ({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify(body),
+  });
+  const constants = {
+    alert_thresholds_percent: [50, 75, 90, 100],
+    forecast_alert_percent: 100,
+    alerts_sent_by: 'AWS Budgets',
+  };
+  let saved: Record<string, unknown> | null = null;
+  await page.route('http://api.fixture/api/v1/customer-plan-revisions/revision-1', (route) =>
+    route.fulfill(json(approvedRevision)),
+  );
+  await page.route('http://api.fixture/api/v1/projects/project-1/spend-limit', (route) => {
+    if (route.request().method() === 'PUT') {
+      const body = route.request().postDataJSON() as {
+        monthly_limit_usd: number;
+        alert_emails: string[];
+      };
+      saved = {
+        project_id: 'project-1',
+        configured: true,
+        ...body,
+        ...constants,
+        budget: {
+          name: 'davdeploy-project-1',
+          state: 'ACTIVE',
+          account_id: '123456789012',
+          connection_id: 'connection-1',
+          cost_tag_state: 'WAITING_FOR_FIRST_USE',
+          last_error: null,
+          synced_at: '2026-12-27T08:00:00Z',
+        },
+        spend: { actual_usd: '0.00', forecast_usd: '4.20' },
+      };
+      return route.fulfill(json(saved));
+    }
+    return route.fulfill(
+      json(saved ?? { project_id: 'project-1', configured: false, ...constants }),
+    );
+  });
+
+  await signInToFixtureWorkspace(page, 'Administrator');
+  await page.evaluate(() => {
+    window.history.pushState({}, '', '/plans/revision-1');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+
+  const panel = page.locator('.spend-limit-panel');
+  await expect(panel.getByRole('heading', { name: 'No spend limit' })).toBeVisible();
+  await panel.getByRole('button', { name: 'Set a limit' }).click();
+  await panel.getByLabel('Monthly limit (USD)').fill('300');
+  await panel.getByLabel('Alert emails').fill('owner@example.com, team@example.com');
+  await panel.getByRole('button', { name: 'Save limit' }).click();
+  await expect(panel.getByRole('heading', { name: '$300 a month' })).toBeVisible();
+  await expect(panel.getByText('owner@example.com, team@example.com')).toBeVisible();
+  await expect(panel.getByText('$4.20')).toBeVisible();
+  expect(saved).toMatchObject({
+    monthly_limit_usd: 300,
+    alert_emails: ['owner@example.com', 'team@example.com'],
+  });
+  if (process.env.SCREENSHOT_DIR)
+    await panel.screenshot({
+      path: `${process.env.SCREENSHOT_DIR}/spend-limit-${test.info().project.name}.png`,
+    });
+});

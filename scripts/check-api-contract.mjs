@@ -23,6 +23,8 @@ const required = [
   ['post', '/api/v1/cloud-connections'],
   ['delete', '/api/v1/cloud-connections/{connection_id}'],
   ['post', '/api/v1/cloud-connections/{connection_id}/aws-quick-create'],
+  ['get', '/api/v1/projects/{project_id}/spend-limit'],
+  ['put', '/api/v1/projects/{project_id}/spend-limit'],
   ['post', '/api/v1/projects'],
   ['get', '/api/v1/projects/{project_id}/repository-discovery'],
   ['post', '/api/v1/intents'],

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { parseEmails, tokenEmail } from '../utils/tokenEmail';
 import { useAuth } from '../auth/AuthContext';
 import { newIdempotencyKey } from '../api/client';
 import type {
@@ -24,6 +25,7 @@ interface FormState {
   region: string;
   dataClassification: string;
   budget: string;
+  alertEmails: string;
   environment: string;
   availability: string;
   workload: string;
@@ -47,6 +49,7 @@ const initialForm: FormState = {
   region: 'us-east-1',
   dataClassification: 'restricted',
   budget: '500',
+  alertEmails: '',
   environment: 'production',
   availability: '99.9%',
   workload: 'AI API',
@@ -102,9 +105,9 @@ function explainPlanningFailure(reason: unknown, budget: string): PlanningFeedba
 }
 
 export default function NewPlanPage() {
-  const { api } = useAuth();
+  const { api, token, profile } = useAuth();
   const navigate = useNavigate();
-  const [form, setForm] = useState(initialForm);
+  const [form, setForm] = useState(() => ({ ...initialForm, alertEmails: tokenEmail(token) }));
   const [repositories, setRepositories] = useState<GitHubRepository[]>([]);
   const [repositorySource, setRepositorySource] = useState<'authorized' | 'public'>('authorized');
   const [publicRepository, setPublicRepository] = useState<GitHubRepository | null>(null);
@@ -254,6 +257,18 @@ export default function NewPlanPage() {
           repository_branch: form.branch,
         },
       });
+      // The plan's monthly budget is also the project's spend limit: AWS Budgets in the
+      // customer's account emails these addresses. A failure here never stops planning.
+      const alertEmails = parseEmails(form.alertEmails);
+      if (alertEmails.length && profile?.user.role === 'administrator') {
+        setProgress('Setting the spend limit…');
+        await api
+          .request(`/api/v1/projects/${encodeURIComponent(project.id)}/spend-limit`, {
+            method: 'PUT',
+            body: { monthly_limit_usd: Number(form.budget), alert_emails: alertEmails },
+          })
+          .catch(() => undefined);
+      }
       setProgress('Collecting repository evidence…');
       await api.request(`/api/v1/projects/${project.id}/repository-discovery`, {
         method: 'GET',
@@ -529,6 +544,20 @@ export default function NewPlanPage() {
                       <option value="2500">Larger operation, up to $2,500</option>
                       <option value="5000">Scale budget, up to $5,000</option>
                     </select>
+                  </label>
+                  <label>
+                    Spend alert emails
+                    <input
+                      type="text"
+                      value={form.alertEmails}
+                      onChange={(event) => update('alertEmails', event.target.value)}
+                      placeholder="you@example.com"
+                      aria-describedby="spend-alert-help"
+                    />
+                    <small id="spend-alert-help" className="muted">
+                      AWS emails these addresses at 50%, 75%, 90% and 100% of the monthly budget,
+                      and if spend is forecast to pass it. Leave empty for no alerts.
+                    </small>
                   </label>
                   <label>
                     Environments
