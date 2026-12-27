@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { OneStackMigration } from './OneStackMigration';
 import { useAuth } from '../auth/AuthContext';
 import type { CloudConnection, GitHubConnection } from '../api/contracts';
 import { AsyncRegion } from '../components/AsyncRegion';
@@ -485,6 +486,17 @@ export default function ConnectionsPage() {
                         <small className="muted">
                           Plan-only role setup is not currently available for this connection.
                         </small>
+                      ) : null}
+                      {item.setup_state === 'VERIFIED' &&
+                      item.plan_role_arn &&
+                      item.mode !== 'byoc_one_stack' &&
+                      profile?.user.role === 'administrator' ? (
+                        <OneStackMigration
+                          connectionId={item.id}
+                          accountId={item.account_id}
+                          api={api}
+                          onDone={state.reload}
+                        />
                       ) : null}
                       <button
                         className="button button-quiet"
