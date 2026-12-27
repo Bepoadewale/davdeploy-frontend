@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import type { useAuth } from '../auth/AuthContext';
 import type { SpendLimit } from '../api/contracts';
 import { AsyncRegion } from '../components/AsyncRegion';
+import { RoleUpdateInstructions } from '../components/RoleUpdate';
 import { useAsync } from '../hooks/useAsync';
 import { parseEmails } from '../utils/tokenEmail';
 
@@ -12,8 +13,8 @@ const BUDGET_TEXT: Record<string, string> = {
   WAITING_FOR_DEPLOYMENT:
     'The budget is created in your AWS account when this project is first deployed.',
   ACTIVE: 'AWS Budgets is watching this project’s spend in your AWS account.',
-  ROLE_MISSING:
-    'This AWS connection does not have the spend alerts role yet. Add it with one stack, then alerts start.',
+  ROLE_UPDATE_REQUIRED:
+    'Your DavDeploy stack in AWS needs its latest update before AWS can watch this project’s spend. It is one stack update, and alerts start right after.',
   FAILED: 'The budget could not be updated. DavDeploy tries again when you reopen this page.',
   REMOVED: 'The project was torn down, so its budget was deleted.',
 };
@@ -88,28 +89,6 @@ export function SpendLimitPanel({
       state.reload();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'The limit could not be saved.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function addSpendRole() {
-    const budget = detail?.budget;
-    if (!budget?.connection_id || !budget.account_id) return;
-    setBusy(true);
-    setError('');
-    try {
-      const setup = await api.request<{ quick_create_url: string }>(
-        `/api/v1/cloud-connections/${encodeURIComponent(budget.connection_id)}/aws-quick-create`,
-        {
-          method: 'POST',
-          retrySafe: false,
-          body: { account_id: budget.account_id, access_mode: 'spend-alerts' },
-        },
-      );
-      window.open(setup.quick_create_url, '_blank', 'noopener,noreferrer');
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'The setup link could not be created.');
     } finally {
       setBusy(false);
     }
@@ -210,15 +189,8 @@ export function SpendLimitPanel({
                     </div>
                   </dl>
                 ) : null}
-                {detail.budget.state === 'ROLE_MISSING' && isAdmin ? (
-                  <button
-                    className="button button-primary"
-                    type="button"
-                    onClick={() => void addSpendRole()}
-                    disabled={busy}
-                  >
-                    Turn on spend alerts in AWS
-                  </button>
+                {detail.budget.state === 'ROLE_UPDATE_REQUIRED' && detail.budget.role_update ? (
+                  <RoleUpdateInstructions update={detail.budget.role_update} />
                 ) : null}
               </>
             ) : !editing ? (

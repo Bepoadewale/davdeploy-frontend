@@ -281,7 +281,14 @@ export interface PermissionPreflight {
   checked_at?: string | null;
   missing_permissions: string[];
   missing_role_actions: string[];
-  role_update: { template_url: string; stack_name: string } | null;
+  role_update: RoleUpdate | null;
+}
+
+/** The one stack update that brings a connection's AWS access up to date. */
+export interface RoleUpdate {
+  stack_name: string;
+  template_url: string;
+  parameters?: Record<string, string>;
 }
 
 export interface GeneratedPlanArtifact {
@@ -375,13 +382,15 @@ export interface SpendLimit {
   alerts_sent_by: string;
   budget?: {
     name: string;
-    state: 'WAITING_FOR_DEPLOYMENT' | 'ACTIVE' | 'ROLE_MISSING' | 'FAILED' | 'REMOVED' | string;
+    state:
+      'WAITING_FOR_DEPLOYMENT' | 'ACTIVE' | 'ROLE_UPDATE_REQUIRED' | 'FAILED' | 'REMOVED' | string;
     account_id: string | null;
     connection_id: string | null;
     cost_tag_state:
       'UNKNOWN' | 'ACTIVE' | 'WAITING_FOR_FIRST_USE' | 'NEEDS_MANAGEMENT_ACCOUNT' | string;
     last_error: string | null;
     synced_at: string | null;
+    role_update?: RoleUpdate | null;
   };
   spend?: { actual_usd: string | null; forecast_usd: string | null } | null;
   updated_at?: string | null;

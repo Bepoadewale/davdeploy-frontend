@@ -103,35 +103,28 @@ describe('spend limit panel', () => {
     expect(api.request).toHaveBeenCalledTimes(1);
   });
 
-  it('offers the one-stack spend alerts role when the connection lacks it', async () => {
-    const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    const api = apiWith((requested) =>
-      requested === path
-        ? limit({ state: 'ROLE_MISSING' })
-        : {
-            quick_create_url:
-              'https://console.aws.amazon.com/cloudformation/home#/stacks/create/review',
-          },
-    );
-    render(<SpendLimitPanel projectId="project-1" api={api} isAdmin />);
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Turn on spend alerts in AWS' }),
-    );
-    await waitFor(() =>
-      expect(api.request).toHaveBeenCalledWith(
-        '/api/v1/cloud-connections/connection-1/aws-quick-create',
-        {
-          method: 'POST',
-          retrySafe: false,
-          body: { account_id: '123456789012', access_mode: 'spend-alerts' },
+  it('names the one stack update an earlier deploy role stack needs', async () => {
+    const api = apiWith(() =>
+      limit({
+        state: 'ROLE_UPDATE_REQUIRED',
+        role_update: {
+          stack_name: 'davdeploy-Connect-connection-1',
+          template_url: 'https://templates.example/connect-v2.yaml',
+          parameters: { ApplyTemplateUrl: 'https://templates.example/role-v6.yaml' },
         },
-      ),
+      }),
     );
-    expect(open).toHaveBeenCalledWith(
-      'https://console.aws.amazon.com/cloudformation/home#/stacks/create/review',
-      '_blank',
-      'noopener,noreferrer',
+    render(<SpendLimitPanel projectId="project-1" api={api} isAdmin={false} />);
+    expect(await screen.findByText(/needs its latest update/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'davdeploy-Connect-connection-1' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('filteringText=davdeploy-Connect-connection-1'),
     );
+    expect(screen.getByText('https://templates.example/connect-v2.yaml')).toBeInTheDocument();
+    expect(screen.getByText('ApplyTemplateUrl')).toBeInTheDocument();
+    expect(screen.getByText('https://templates.example/role-v6.yaml')).toBeInTheDocument();
+    // There is no second stack to add.
+    expect(screen.queryByRole('button', { name: /turn on spend alerts/i })).not.toBeInTheDocument();
   });
 
   it('explains an organization account whose cost tag only the management account can turn on', async () => {

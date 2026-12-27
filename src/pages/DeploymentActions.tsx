@@ -10,6 +10,7 @@ import type {
   PermissionPreflight,
 } from '../api/contracts';
 import type { useAuth } from '../auth/AuthContext';
+import { RoleUpdateInstructions } from '../components/RoleUpdate';
 import { useAsync } from '../hooks/useAsync';
 import {
   APPLY_RUN_ACTIVE_STATES,
@@ -874,20 +875,7 @@ function PreflightResult({
               ))}
             </ul>
           ) : null}
-          {preflight.role_update ? (
-            <p>
-              In AWS CloudFormation, update the stack{' '}
-              <a
-                href={`https://console.aws.amazon.com/cloudformation/home#/stacks?filteringText=${encodeURIComponent(preflight.role_update.stack_name)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {preflight.role_update.stack_name}
-              </a>{' '}
-              with this template: <code>{preflight.role_update.template_url}</code>. Then check
-              again.
-            </p>
-          ) : null}
+          {preflight.role_update ? <RoleUpdateInstructions update={preflight.role_update} /> : null}
         </>
       ) : preflight.status === 'REQUIRED' ? (
         <p>Not checked yet for this plan.</p>
