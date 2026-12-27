@@ -129,13 +129,17 @@ test('local fixture sign-in reaches the first-plan workspace state', async ({ pa
   await expect(page.getByRole('link', { name: 'Read the guide' })).toBeVisible();
 });
 
-test('AWS connection setup only offers read-only access', async ({ page }) => {
+test('AWS connection setup offers one bounded stack and never administrator access', async ({
+  page,
+}) => {
   await signInToFixtureWorkspace(page, 'Administrator');
   await navigateWorkspace(page, '/connections');
 
   await expect(page.getByRole('heading', { name: 'Customer-owned environments' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Attach an existing role/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Create read-only access/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Read-only access/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Plan and deploy/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Connect account' })).toBeDisabled();
   await expect(
     page.getByText(/AdministratorAccess|deployment pilot|create, change, and delete/i),
   ).toHaveCount(0);
