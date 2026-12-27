@@ -15,6 +15,7 @@ import type {
 import { AsyncRegion } from '../components/AsyncRegion';
 import { StatusBadge } from '../components/StatusBadge';
 import { ProductVisual } from '../components/ProductVisual';
+import { connectionForPlanning } from './cloudConnectionChoice';
 import { useAsync } from '../hooks/useAsync';
 
 interface FormState {
@@ -157,10 +158,7 @@ export default function NewPlanPage() {
     [form.repository, repositories],
   );
   const selectedCloudConnection = useMemo(
-    () =>
-      state.data?.cloud.find(
-        (item) => item.account_id === form.cloudAccountId && item.setup_state === 'VERIFIED',
-      ) ?? null,
+    () => connectionForPlanning(state.data?.cloud, form.cloudAccountId),
     [form.cloudAccountId, state.data?.cloud],
   );
   useEffect(() => {
