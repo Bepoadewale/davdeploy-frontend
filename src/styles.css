@@ -4183,3 +4183,30 @@ label > small {
 .custom-domain-records code {
   overflow-wrap: anywhere;
 }
+
+/* Spend limit panel: the limit form and this month's figures from AWS Budgets. */
+.spend-limit-form {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.spend-limit-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.spend-figures {
+  display: flex;
+  gap: 12px 32px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.spend-figures dt {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.spend-figures dd {
+  margin: 2px 0 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
