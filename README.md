@@ -1,8 +1,9 @@
 # davdeploy frontend
 
-Public static React client for [davdeploy](https://github.com/Bepoadewale/davdeploy),
-the governed control plane for planning, approving, deploying, and observing customer-cloud
-infrastructure.
+Public static React client for [davdeploy](https://github.com/Bepoadewale/davdeploy). Customers
+use it to connect a repository and their AWS account (one CloudFormation stack), plan and approve
+a deployment, deploy it into their own account, watch its health, set a spend limit that AWS
+Budgets alerts on, and tear it down.
 
 The canonical production application is [davdeploy.tech](https://davdeploy.tech). It is a
 Cloudflare Pages deployment configured with the hosted API and Cognito/OIDC public values.

@@ -7,7 +7,7 @@ backend and authoritative control plane. They release independently and communic
 authenticated HTTPS `/api/v1` requests.
 
 ```text
-Browser on pages.dev or app.<future-domain>
+Browser on https://davdeploy.tech
   -> static HTML/CSS/route-split JavaScript from Cloudflare Pages Free
   -> bearer-authenticated HTTPS requests
 AWS API Gateway and Lambda davdeploy API
@@ -34,8 +34,9 @@ button guards improve usability only; the API repeats every security-relevant de
 
 No frontend build imports the backend repository. Portable response types are committed in
 `src/api/contracts.ts`; the backend's FastAPI OpenAPI document is the authoritative machine-readable
-contract. Contract compatibility is validated in the backend migration PR and should become a
-generated-client gate when the API stabilizes beyond private beta.
+contract. `contracts/openapi-v1.json` is a copy of the backend's snapshot, and `npm run check:contract`
+(part of `npm run verify`) fails if any operation the frontend needs is missing. When a frontend PR
+uses a new endpoint, add it to `scripts/check-api-contract.mjs` and copy the backend's merged snapshot.
 
 ## Hosting and configuration
 
@@ -44,8 +45,8 @@ or Cloudflare AI dependency. Without production configuration the public shell s
 sign-in clearly reports that integration setup is required.
 
 Public browser configuration uses `VITE_*` values. These are never secret. The API base URL and
-OIDC issuer/client/redirect and Cognito region values differ by environment; the future custom domain requires only
-configuration and allowlist changes, not an architecture change.
+OIDC issuer/client/redirect and Cognito region values differ by environment. Production is
+`https://davdeploy.tech`; backend CORS allows only that origin.
 
 ## Provider evolution
 

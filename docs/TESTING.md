@@ -16,6 +16,10 @@ The deterministic suite covers:
 - responsive, reduced-motion, forced-color, dark-mode, and static security-header contracts;
 - bundle file count/size, absence of Functions/Workers/server code/404, and credential patterns;
 - direct refresh of a nested `/plans/...` route against the built static application.
+- deploy flow: packaging, the deploy-role permission check and its one-stack update instructions
+  (`RoleUpdateInstructions`), approval, apply, health and teardown, with the database snapshot choice;
+- the spend limit panel: limit and recipients, budget state, the stack update a budget may need, and
+  administrator-only editing.
 
 Mocked tests prove browser behavior, not live Google/Cognito authentication, GitHub delivery, cloud
 role assumption, provider deployment, or infrastructure correctness. Those require the separate
@@ -25,9 +29,14 @@ backend integration environment and are reported explicitly as live-environment 
 
 `npm run test:browser` starts a local Vite development server with only the explicit local-fixture
 login enabled. Playwright intercepts the fixture API host, so the suite never contacts Cognito,
-GitHub, AWS, Cloudflare, or the hosted API. It covers fixture sign-in, the first-plan state, the
-administrator-pilot acknowledgement boundary, plan provider/input errors, and mobile access to
-product/support guidance.
+GitHub, AWS, Cloudflare, or the hosted API. It covers:
+
+- fixture sign-in and the first-plan state;
+- the one-stack AWS connection setup;
+- plan provider and input errors;
+- an administrator approving, deploying and planning a teardown, and the database snapshot choice;
+- setting a spend limit;
+- mobile access to product and support guidance.
 
 Install the local browser once with `npx playwright install chromium`. CI installs Chromium and runs
 the same suite after `npm run verify`.
