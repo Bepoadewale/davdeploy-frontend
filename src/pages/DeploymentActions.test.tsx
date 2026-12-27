@@ -298,6 +298,110 @@ describe('deploy and teardown actions on an approved revision', () => {
     );
   });
 
+  it('keeps the database snapshot by default and sends the choice to discard it', async () => {
+    const teardownWithDatabase = artifact({
+      plan_mode: 'destroy',
+      summary: { create_count: 0, update_count: 0, replacement_count: 0, delete_count: 14 },
+      state: 'APPROVED',
+      approval_blockers: ['ALREADY_APPROVED'],
+      approval: { is_self_approval: false },
+      database_final_snapshot_choice: true,
+    });
+    mockApi({
+      plans: [planRun({ id: 'run-2', plan_mode: 'destroy', artifact_id: 'artifact-1' })],
+      applies: [applyRun({ artifact_id: 'artifact-0' })],
+      artifactDetail: teardownWithDatabase,
+    });
+    const user = userEvent.setup();
+    renderPlan();
+    const keep = await screen.findByRole('radio', { name: /keep a final snapshot/i });
+    expect(keep).toBeChecked();
+    await user.click(
+      screen.getByRole('radio', { name: /delete the database without a snapshot/i }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Tear down and delete the data' }));
+    await waitFor(() =>
+      expect(posted('/api/v1/generated-plan-artifacts/artifact-1/apply')).toMatchObject({
+        body: { manifest_sha256: 'c'.repeat(64), database_final_snapshot: 'DISCARD' },
+        idempotencyKey: 'ui-apply-artifact-1-discard',
+      }),
+    );
+  });
+
+  it('asks nothing about a snapshot for a teardown without a database', async () => {
+    mockApi({
+      plans: [planRun({ id: 'run-2', plan_mode: 'destroy', artifact_id: 'artifact-1' })],
+      applies: [applyRun({ artifact_id: 'artifact-0' })],
+      artifactDetail: artifact({
+        plan_mode: 'destroy',
+        summary: { create_count: 0, update_count: 0, replacement_count: 0, delete_count: 5 },
+        state: 'APPROVED',
+        approval_blockers: ['ALREADY_APPROVED'],
+        approval: { is_self_approval: false },
+      }),
+    });
+    const user = userEvent.setup();
+    renderPlan();
+    await user.click(await screen.findByRole('button', { name: 'Tear down now' }));
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(posted('/api/v1/generated-plan-artifacts/artifact-1/apply')).toMatchObject({
+        body: { manifest_sha256: 'c'.repeat(64) },
+        idempotencyKey: 'ui-apply-artifact-1',
+      }),
+    );
+    expect(posted('/api/v1/generated-plan-artifacts/artifact-1/apply')?.body).not.toHaveProperty(
+      'database_final_snapshot',
+    );
+  });
+
+  it('names a kept snapshot, its cost and how to delete it after a teardown', async () => {
+    mockApi({
+      plans: [planRun({ id: 'run-2', plan_mode: 'destroy', artifact_id: 'artifact-2' })],
+      applies: [
+        applyRun({
+          id: 'apply-2',
+          plan_mode: 'destroy',
+          artifact_id: 'artifact-2',
+          state: 'DESTROYED_VERIFIED',
+          database_snapshots: [
+            { name: 'davdeploy-abc-final-1', status: 'RETAINED', region: 'us-east-1' },
+          ],
+        }),
+        applyRun(),
+      ],
+    });
+    renderPlan();
+    expect(await screen.findByText(/final snapshot was kept/i)).toBeVisible();
+    expect(screen.getByText(/bills its storage until you delete it/i)).toBeVisible();
+    expect(
+      screen.getByText(
+        /aws rds delete-db-cluster-snapshot --db-cluster-snapshot-identifier davdeploy-abc-final-1/,
+      ),
+    ).toBeVisible();
+  });
+
+  it('confirms a database deleted without a snapshot', async () => {
+    mockApi({
+      plans: [planRun({ id: 'run-2', plan_mode: 'destroy', artifact_id: 'artifact-2' })],
+      applies: [
+        applyRun({
+          id: 'apply-2',
+          plan_mode: 'destroy',
+          artifact_id: 'artifact-2',
+          state: 'DESTROYED_VERIFIED',
+          database_snapshots: [
+            { name: 'davdeploy-abc-final-1', status: 'DISCARDED', region: 'us-east-1' },
+          ],
+        }),
+        applyRun(),
+      ],
+    });
+    renderPlan();
+    expect(await screen.findByText(/deleted without a final snapshot, as chosen/i)).toBeVisible();
+    expect(screen.queryByText(/delete-db-cluster-snapshot/)).not.toBeInTheDocument();
+  });
+
   it('reports a verified teardown and offers nothing further', async () => {
     mockApi({
       plans: [planRun({ id: 'run-2', plan_mode: 'destroy', artifact_id: 'artifact-2' })],

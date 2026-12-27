@@ -376,3 +376,156 @@ test('an administrator approves, deploys and then plans a teardown from the plan
   await actions.getByRole('button', { name: 'Plan teardown' }).click();
   await expect(page.getByText('Teardown planning is in progress')).toBeVisible();
 });
+
+test('a database teardown keeps its final snapshot unless the administrator chooses otherwise', async ({
+  page,
+}) => {
+  const revision = {
+    ...approvedRevision,
+    content: {
+      ...approvedRevision.content,
+      summary: { selected_profile: 'Container + PostgreSQL' },
+    },
+  };
+  let applyBody: Record<string, unknown> | null = null;
+  const run = {
+    project_id: 'project-1',
+    revision_id: 'revision-1',
+    revision_sha256: 'a'.repeat(64),
+    proposal_sha256: 'b'.repeat(64),
+    state: 'PLAN_READY_REVIEW_ONLY',
+    plan_title: 'Support API',
+    revision_number: 1,
+  };
+  const applyRun = {
+    project_id: 'project-1',
+    plan_title: 'Support API',
+    revision_id: 'revision-1',
+    revision_number: 1,
+  };
+  const json = (body: unknown) => ({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify(body),
+  });
+  await page.route('http://api.fixture/api/v1/customer-plan-revisions/revision-1', (route) =>
+    route.fulfill(json(revision)),
+  );
+  await page.route('http://api.fixture/api/v1/projects/project-1/generated-plan-runs?*', (route) =>
+    route.fulfill(
+      json({
+        project_id: 'project-1',
+        items: [
+          { ...run, id: 'run-2', plan_mode: 'destroy', artifact_id: 'artifact-2' },
+          { ...run, id: 'run-1', plan_mode: 'apply', artifact_id: 'artifact-1' },
+        ],
+        next_cursor: null,
+      }),
+    ),
+  );
+  await page.route(
+    'http://api.fixture/api/v1/projects/project-1/generated-plan-apply-runs?*',
+    (route) =>
+      route.fulfill(
+        json({
+          project_id: 'project-1',
+          items: [
+            ...(applyBody
+              ? [
+                  {
+                    ...applyRun,
+                    id: 'apply-2',
+                    source_plan_run_id: 'run-2',
+                    artifact_id: 'artifact-2',
+                    plan_mode: 'destroy',
+                    state: 'DESTROYED_VERIFIED',
+                    database_snapshots: [
+                      {
+                        name: 'davdeploy-793299cdaef585050a65-final-75990aa8869f',
+                        status:
+                          applyBody.database_final_snapshot === 'DISCARD'
+                            ? 'DISCARDED'
+                            : 'RETAINED',
+                        region: 'us-east-1',
+                      },
+                    ],
+                  },
+                ]
+              : []),
+            {
+              ...applyRun,
+              id: 'apply-1',
+              source_plan_run_id: 'run-1',
+              artifact_id: 'artifact-1',
+              plan_mode: 'apply',
+              state: 'APPLIED_HEALTHY',
+            },
+          ],
+          next_cursor: null,
+        }),
+      ),
+  );
+  await page.route('http://api.fixture/api/v1/generated-plan-artifacts/artifact-2', (route) =>
+    route.fulfill(
+      json({
+        id: 'artifact-2',
+        revision_id: 'revision-1',
+        plan_mode: 'destroy',
+        manifest_sha256: 'c'.repeat(64),
+        target: { account_id: '123456789012', region: 'us-east-1' },
+        policy: { verdict: 'ELIGIBLE_FOR_HUMAN_REVIEW', findings: [] },
+        summary: { create_count: 0, update_count: 0, replacement_count: 0, delete_count: 14 },
+        pricing: {
+          status: 'COMPLETE',
+          currency: 'USD',
+          monthly_low_minor: 0,
+          monthly_high_minor: 0,
+        },
+        approval_allowed: false,
+        approval_blockers: ['ALREADY_APPROVED'],
+        permission_preflight: {
+          status: 'PASSED',
+          blocker: null,
+          missing_permissions: [],
+          missing_role_actions: [],
+          role_update: null,
+        },
+        database_final_snapshot_choice: true,
+        state: 'APPROVED',
+        approval: { is_self_approval: true },
+      }),
+    ),
+  );
+  await page.route(
+    'http://api.fixture/api/v1/generated-plan-artifacts/artifact-2/apply',
+    (route) => {
+      applyBody = route.request().postDataJSON() as Record<string, unknown>;
+      return route.fulfill(json({ id: 'apply-2', state: 'QUEUED' }));
+    },
+  );
+
+  await signInToFixtureWorkspace(page, 'Administrator');
+  await page.evaluate(() => {
+    window.history.pushState({}, '', '/plans/revision-1');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+
+  const actions = page.locator('.deployment-actions');
+  const keep = actions.getByRole('radio', { name: /keep a final snapshot/i });
+  await expect(keep).toBeChecked();
+  await expect(actions.getByRole('button', { name: 'Tear down now' })).toBeVisible();
+  if (process.env.SCREENSHOT_DIR)
+    await actions.screenshot({
+      path: `${process.env.SCREENSHOT_DIR}/teardown-choice-${test.info().project.name}.png`,
+    });
+  await actions.getByRole('radio', { name: /delete the database without a snapshot/i }).check();
+  await actions.getByRole('button', { name: 'Tear down and delete the data' }).click();
+  await expect
+    .poll(() => applyBody)
+    .toEqual({ manifest_sha256: 'c'.repeat(64), database_final_snapshot: 'DISCARD' });
+  await expect(page.getByText(/deleted without a final snapshot, as chosen/i)).toBeVisible();
+  if (process.env.SCREENSHOT_DIR)
+    await actions.screenshot({
+      path: `${process.env.SCREENSHOT_DIR}/teardown-done-${test.info().project.name}.png`,
+    });
+});

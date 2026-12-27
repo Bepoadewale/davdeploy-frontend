@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { newIdempotencyKey } from '../api/client';
 import type {
   CustomerPlanRevision,
+  DatabaseSnapshot,
   GeneratedPlanApplyRunSummary,
   GeneratedPlanArtifact,
   GeneratedPlanRunSummary,
@@ -552,6 +553,7 @@ function FinishedOperation({
           Nothing from this revision remains in your AWS account. To deploy it again, make a fresh
           plan; it needs its own review and approval.
         </p>
+        <DatabaseSnapshots snapshots={operation.database_snapshots} />
         <button
           className="button button-secondary"
           type="button"
@@ -562,10 +564,13 @@ function FinishedOperation({
         </button>
       </div>
     ) : (
-      <p>
-        Nothing from this revision remains in your AWS account. To deploy again,{' '}
-        <Link to="/plans/new">start a new plan</Link>.
-      </p>
+      <div className="action-stack">
+        <p>
+          Nothing from this revision remains in your AWS account. To deploy again,{' '}
+          <Link to="/plans/new">start a new plan</Link>.
+        </p>
+        <DatabaseSnapshots snapshots={operation.database_snapshots} />
+      </div>
     );
   }
   return (
@@ -573,6 +578,35 @@ function FinishedOperation({
       DavDeploy cannot safely take another step on its own here.{' '}
       <Link to="/settings">Contact workspace support</Link>.
     </p>
+  );
+}
+
+function DatabaseSnapshots({ snapshots }: { snapshots?: DatabaseSnapshot[] }) {
+  if (!snapshots?.length) return null;
+  return (
+    <>
+      {snapshots.map((snapshot) =>
+        snapshot.status === 'RETAINED' ? (
+          <div key={snapshot.name} className="snapshot-note">
+            <p>
+              Your database's final snapshot was kept: <code>{snapshot.name}</code> in{' '}
+              {snapshot.region}. You can restore from it in the RDS console. AWS bills its storage
+              until you delete it, under Snapshots in the RDS console or with:
+            </p>
+            <pre>
+              <code>
+                aws rds delete-db-cluster-snapshot --db-cluster-snapshot-identifier {snapshot.name}{' '}
+                --region {snapshot.region}
+              </code>
+            </pre>
+          </div>
+        ) : (
+          <p key={snapshot.name} className="snapshot-note">
+            The database was deleted without a final snapshot, as chosen for this teardown.
+          </p>
+        ),
+      )}
+    </>
   );
 }
 
@@ -601,6 +635,8 @@ function PlanReview({
       ),
     [api, artifactId],
   );
+  // A teardown keeps the database's final snapshot unless the administrator chooses otherwise.
+  const [keepSnapshot, setKeepSnapshot] = useState(true);
   const artifact = artifactState.data;
   if (artifactState.loading && !artifact) return <p className="muted">Loading the plan…</p>;
   if (artifactState.error || !artifact)
@@ -630,6 +666,8 @@ function PlanReview({
       </button>
     ) : null;
   const preflight = artifact.permission_preflight;
+  const snapshotChoice = destroying && artifact.database_final_snapshot_choice === true;
+  const discard = snapshotChoice && !keepSnapshot;
   const run = async (work: () => Promise<unknown>, success: string, failure: string) => {
     await act(work, success, failure);
     artifactState.reload();
@@ -693,6 +731,30 @@ function PlanReview({
               Approved{artifact.approval.is_self_approval ? ' by you' : ''}. Only this exact plan
               can be applied.
             </p>
+            {snapshotChoice ? (
+              <fieldset className="snapshot-choice" disabled={busy}>
+                <legend>Database backup</legend>
+                <label>
+                  <input
+                    type="radio"
+                    name={`snapshot-${artifact.id}`}
+                    checked={keepSnapshot}
+                    onChange={() => setKeepSnapshot(true)}
+                  />{' '}
+                  Keep a final snapshot of the database (recommended). It stays in your AWS account,
+                  billed for its storage, until you delete it.
+                </label>
+                <label>
+                  <input
+                    type="radio"
+                    name={`snapshot-${artifact.id}`}
+                    checked={!keepSnapshot}
+                    onChange={() => setKeepSnapshot(false)}
+                  />{' '}
+                  Delete the database without a snapshot. Its data cannot be recovered.
+                </label>
+              </fieldset>
+            ) : null}
             <button
               className={destroying ? 'button button-danger' : 'button button-primary'}
               type="button"
@@ -704,8 +766,13 @@ function PlanReview({
                       `/api/v1/generated-plan-artifacts/${encodeURIComponent(artifact.id)}/apply`,
                       {
                         method: 'POST',
-                        body: { manifest_sha256: artifact.manifest_sha256 },
-                        idempotencyKey: `ui-apply-${artifact.id}`,
+                        body: {
+                          manifest_sha256: artifact.manifest_sha256,
+                          ...(snapshotChoice
+                            ? { database_final_snapshot: discard ? 'DISCARD' : 'RETAIN' }
+                            : {}),
+                        },
+                        idempotencyKey: `ui-apply-${artifact.id}${discard ? '-discard' : ''}`,
                         retrySafe: false,
                       },
                     ),
@@ -714,7 +781,11 @@ function PlanReview({
                 )
               }
             >
-              {destroying ? 'Tear down now' : 'Deploy now'}
+              {destroying
+                ? discard
+                  ? 'Tear down and delete the data'
+                  : 'Tear down now'
+                : 'Deploy now'}
             </button>
             {artifact.state !== 'APPROVED' ? (
               <p className="muted">

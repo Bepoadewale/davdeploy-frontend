@@ -18,7 +18,9 @@
             "type": "array"
           }
         },
-        "required": ["name"],
+        "required": [
+          "name"
+        ],
         "title": "ApiCredentialRequest",
         "type": "object"
       },
@@ -31,7 +33,9 @@
             "type": "string"
           }
         },
-        "required": ["plan_hash"],
+        "required": [
+          "plan_hash"
+        ],
         "title": "ApprovalRequest",
         "type": "object"
       },
@@ -52,7 +56,10 @@
             "type": "integer"
           }
         },
-        "required": ["minimum", "maximum"],
+        "required": [
+          "minimum",
+          "maximum"
+        ],
         "title": "AverageDurationRange",
         "type": "object"
       },
@@ -93,7 +100,10 @@
             "title": "Execution Role Arn"
           }
         },
-        "required": ["account_id", "discovery_role_arn"],
+        "required": [
+          "account_id",
+          "discovery_role_arn"
+        ],
         "title": "AwsExistingRoleRequest",
         "type": "object"
       },
@@ -101,7 +111,7 @@
         "properties": {
           "access_mode": {
             "default": "discovery",
-            "pattern": "^(discovery|plan-only|administrator-pilot|nova-apply)$",
+            "pattern": "^(connect|discovery|plan-only|administrator-pilot|nova-apply)$",
             "title": "Access Mode",
             "type": "string"
           },
@@ -121,7 +131,9 @@
             "type": "boolean"
           }
         },
-        "required": ["account_id"],
+        "required": [
+          "account_id"
+        ],
         "title": "AwsQuickCreateRequest",
         "type": "object"
       },
@@ -136,7 +148,10 @@
             "$ref": "#/components/schemas/MonthlyUsageRange"
           }
         },
-        "required": ["monthly_ingested_gb", "monthly_retained_gb_month"],
+        "required": [
+          "monthly_ingested_gb",
+          "monthly_retained_gb_month"
+        ],
         "title": "BatchCloudWatchLogPricingUsageAssumptions",
         "type": "object"
       },
@@ -184,7 +199,10 @@
             "$ref": "#/components/schemas/MonthlyUsageRange"
           }
         },
-        "required": ["monthly_jobs", "average_billed_runtime_seconds"],
+        "required": [
+          "monthly_jobs",
+          "average_billed_runtime_seconds"
+        ],
         "title": "BatchJobMonthlyPricingUsageAssumptions",
         "type": "object"
       },
@@ -202,7 +220,9 @@
             "type": "object"
           }
         },
-        "required": ["jobs"],
+        "required": [
+          "jobs"
+        ],
         "title": "BatchPricingUsageAssumptions",
         "type": "object"
       },
@@ -215,7 +235,9 @@
             "type": "string"
           }
         },
-        "required": ["body"],
+        "required": [
+          "body"
+        ],
         "title": "BlogCommentRequest",
         "type": "object"
       },
@@ -253,7 +275,12 @@
             "type": "string"
           }
         },
-        "required": ["slug", "title", "summary", "body"],
+        "required": [
+          "slug",
+          "title",
+          "summary",
+          "body"
+        ],
         "title": "BlogPostRequest",
         "type": "object"
       },
@@ -278,7 +305,9 @@
             "type": "string"
           }
         },
-        "required": ["display_name"],
+        "required": [
+          "display_name"
+        ],
         "title": "CloudConnectionRequest",
         "type": "object"
       },
@@ -297,7 +326,10 @@
             "type": "string"
           }
         },
-        "required": ["content_digest", "confirmation"],
+        "required": [
+          "content_digest",
+          "confirmation"
+        ],
         "title": "CloudExecutionExecuteRequest",
         "type": "object"
       },
@@ -421,7 +453,9 @@
             "title": "Terraform Render Id"
           }
         },
-        "required": ["content_digest"],
+        "required": [
+          "content_digest"
+        ],
         "title": "CloudExecutionRunRequest",
         "type": "object"
       },
@@ -450,7 +484,12 @@
             "type": "object"
           }
         },
-        "required": ["region", "provenance", "captured_at", "snapshot"],
+        "required": [
+          "region",
+          "provenance",
+          "captured_at",
+          "snapshot"
+        ],
         "title": "CloudInventorySnapshotRequest",
         "type": "object"
       },
@@ -519,7 +558,9 @@
             "type": "boolean"
           }
         },
-        "required": ["content_digest"],
+        "required": [
+          "content_digest"
+        ],
         "title": "CloudReadinessPreflightRequest",
         "type": "object"
       },
@@ -531,7 +572,9 @@
             "type": "string"
           }
         },
-        "required": ["request_type"],
+        "required": [
+          "request_type"
+        ],
         "title": "DataLifecycleRequestBody",
         "type": "object"
       },
@@ -544,7 +587,9 @@
             "type": "string"
           }
         },
-        "required": ["content_digest"],
+        "required": [
+          "content_digest"
+        ],
         "title": "DesiredStatePublicationRequest",
         "type": "object"
       },
@@ -562,7 +607,10 @@
             "type": "string"
           }
         },
-        "required": ["content_digest", "state"],
+        "required": [
+          "content_digest",
+          "state"
+        ],
         "title": "DesiredStatePublicationStateRequest",
         "type": "object"
       },
@@ -580,7 +628,9 @@
             "type": "object"
           }
         },
-        "required": ["tables"],
+        "required": [
+          "tables"
+        ],
         "title": "DynamoDbPricingUsageAssumptions",
         "type": "object"
       },
@@ -624,7 +674,9 @@
             "type": "object"
           }
         },
-        "required": ["repositories"],
+        "required": [
+          "repositories"
+        ],
         "title": "EcrPricingUsageAssumptions",
         "type": "object"
       },
@@ -636,7 +688,9 @@
             "$ref": "#/components/schemas/MonthlyUsageRange"
           }
         },
-        "required": ["monthly_stored_gb"],
+        "required": [
+          "monthly_stored_gb"
+        ],
         "title": "EcrRepositoryStoragePricingUsageAssumptions",
         "type": "object"
       },
@@ -654,7 +708,10 @@
             "$ref": "#/components/schemas/BatchCloudWatchLogPricingUsageAssumptions"
           },
           "log_group_address": {
-            "const": "aws_cloudwatch_log_group.workload",
+            "enum": [
+              "aws_cloudwatch_log_group.workload",
+              "aws_cloudwatch_log_group.service_logs"
+            ],
             "title": "Log Group Address",
             "type": "string"
           },
@@ -677,7 +734,10 @@
             "$ref": "#/components/schemas/MonthlyUsageRange"
           },
           "service_address": {
-            "const": "aws_ecs_express_gateway_service.workload[0]",
+            "enum": [
+              "aws_ecs_express_gateway_service.workload[0]",
+              "aws_ecs_express_gateway_service.service"
+            ],
             "title": "Service Address",
             "type": "string"
           }
@@ -699,9 +759,36 @@
         "type": "object"
       },
       "EnvironmentName": {
-        "enum": ["staging", "production"],
+        "enum": [
+          "staging",
+          "production"
+        ],
         "title": "EnvironmentName",
         "type": "string"
+      },
+      "GeneratedPlanApplyRequest": {
+        "description": "Start one approved exact plan; a teardown also says whether to keep the database's final snapshot.",
+        "properties": {
+          "database_final_snapshot": {
+            "default": "RETAIN",
+            "enum": [
+              "RETAIN",
+              "DISCARD"
+            ],
+            "title": "Database Final Snapshot",
+            "type": "string"
+          },
+          "manifest_sha256": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Manifest Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "manifest_sha256"
+        ],
+        "title": "GeneratedPlanApplyRequest",
+        "type": "object"
       },
       "GeneratedPlanArtifactApprovalRequest": {
         "description": "Human approval binds one immutable generated-plan manifest digest.",
@@ -712,7 +799,9 @@
             "type": "string"
           }
         },
-        "required": ["manifest_sha256"],
+        "required": [
+          "manifest_sha256"
+        ],
         "title": "GeneratedPlanArtifactApprovalRequest",
         "type": "object"
       },
@@ -725,7 +814,9 @@
             "type": "boolean"
           }
         },
-        "required": ["abandon_attempt"],
+        "required": [
+          "abandon_attempt"
+        ],
         "title": "GeneratedPlanGenerationReconciliationRequest",
         "type": "object"
       },
@@ -751,12 +842,17 @@
           },
           "mode": {
             "default": "apply",
-            "enum": ["apply", "destroy"],
+            "enum": [
+              "apply",
+              "destroy"
+            ],
             "title": "Mode",
             "type": "string"
           }
         },
-        "required": ["content_digest"],
+        "required": [
+          "content_digest"
+        ],
         "title": "GeneratedPlanRunRequest",
         "type": "object"
       },
@@ -784,7 +880,10 @@
             "$ref": "#/components/schemas/MonthlyUsageRange"
           }
         },
-        "required": ["monthly_requests", "monthly_internet_egress_gb"],
+        "required": [
+          "monthly_requests",
+          "monthly_internet_egress_gb"
+        ],
         "title": "HttpApiPricingUsageAssumptions",
         "type": "object"
       },
@@ -821,6 +920,18 @@
                 "type": "null"
               }
             ]
+          },
+          "custom_domain": {
+            "anyOf": [
+              {
+                "maxLength": 253,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Domain"
           },
           "data_classification": {
             "anyOf": [
@@ -877,6 +988,18 @@
               }
             ],
             "title": "Environment"
+          },
+          "model_access": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Access"
           },
           "monthly_budget_usd": {
             "anyOf": [
@@ -989,7 +1112,10 @@
         "type": "object"
       },
       "InfrastructurePlanDecision": {
-        "enum": ["APPROVED", "REJECTED"],
+        "enum": [
+          "APPROVED",
+          "REJECTED"
+        ],
         "title": "InfrastructurePlanDecision",
         "type": "string"
       },
@@ -1017,7 +1143,10 @@
             "title": "Reason"
           }
         },
-        "required": ["decision", "content_digest"],
+        "required": [
+          "decision",
+          "content_digest"
+        ],
         "title": "InfrastructurePlanDecisionRequest",
         "type": "object"
       },
@@ -1030,7 +1159,9 @@
             "type": "object"
           }
         },
-        "required": ["content"],
+        "required": [
+          "content"
+        ],
         "title": "InfrastructurePlanRevisionRequest",
         "type": "object"
       },
@@ -1075,7 +1206,11 @@
             "title": "Source Repository"
           }
         },
-        "required": ["project_id", "prompt", "idempotency_key"],
+        "required": [
+          "project_id",
+          "prompt",
+          "idempotency_key"
+        ],
         "title": "IntentRequest",
         "type": "object"
       },
@@ -1090,7 +1225,10 @@
             "$ref": "#/components/schemas/MonthlyUsageRange"
           }
         },
-        "required": ["monthly_billed_hours_per_az", "monthly_data_processed_gb"],
+        "required": [
+          "monthly_billed_hours_per_az",
+          "monthly_data_processed_gb"
+        ],
         "title": "InterfaceVpcEndpointPricingUsageAssumptions",
         "type": "object"
       },
@@ -1109,7 +1247,9 @@
             "type": "string"
           }
         },
-        "required": ["email"],
+        "required": [
+          "email"
+        ],
         "title": "InvitationRequest",
         "type": "object"
       },
@@ -1152,7 +1292,9 @@
             "type": "string"
           }
         },
-        "required": ["username"],
+        "required": [
+          "username"
+        ],
         "title": "LocalLoginRequest",
         "type": "object"
       },
@@ -1164,7 +1306,9 @@
             "type": "string"
           }
         },
-        "required": ["role"],
+        "required": [
+          "role"
+        ],
         "title": "MembershipRoleRequest",
         "type": "object"
       },
@@ -1185,7 +1329,10 @@
             "type": "integer"
           }
         },
-        "required": ["minimum", "maximum"],
+        "required": [
+          "minimum",
+          "maximum"
+        ],
         "title": "MonthlyUsageRange",
         "type": "object"
       },
@@ -1237,7 +1384,9 @@
             "type": "string"
           }
         },
-        "required": ["workspace_name"],
+        "required": [
+          "workspace_name"
+        ],
         "title": "OnboardingRequest",
         "type": "object"
       },
@@ -1250,7 +1399,9 @@
             "type": "string"
           }
         },
-        "required": ["body"],
+        "required": [
+          "body"
+        ],
         "title": "PlanCommentRequest",
         "type": "object"
       },
@@ -1290,7 +1441,9 @@
             "title": "Repository Url"
           }
         },
-        "required": ["name"],
+        "required": [
+          "name"
+        ],
         "title": "ProjectRequest",
         "type": "object"
       },
@@ -1390,7 +1543,9 @@
             ]
           }
         },
-        "required": ["monthly_backup_storage_gb_month"],
+        "required": [
+          "monthly_backup_storage_gb_month"
+        ],
         "title": "RdsPricingUsageAssumptions",
         "type": "object"
       },
@@ -1497,7 +1652,9 @@
             "type": "string"
           }
         },
-        "required": ["plan_name"],
+        "required": [
+          "plan_name"
+        ],
         "title": "SubscriptionRequest",
         "type": "object"
       },
@@ -1516,7 +1673,10 @@
             "type": "string"
           }
         },
-        "required": ["subject", "body"],
+        "required": [
+          "subject",
+          "body"
+        ],
         "title": "SupportTicketRequest",
         "type": "object"
       },
@@ -1528,7 +1688,9 @@
             "type": "string"
           }
         },
-        "required": ["state"],
+        "required": [
+          "state"
+        ],
         "title": "SupportTicketStateRequest",
         "type": "object"
       },
@@ -1541,7 +1703,9 @@
             "type": "string"
           }
         },
-        "required": ["content_digest"],
+        "required": [
+          "content_digest"
+        ],
         "title": "TerraformPlanRenderRequest",
         "type": "object"
       },
@@ -1600,7 +1764,9 @@
             "title": "Preflight Id"
           }
         },
-        "required": ["content_digest"],
+        "required": [
+          "content_digest"
+        ],
         "title": "TerraformPlanReviewRequest",
         "type": "object"
       },
@@ -1636,7 +1802,11 @@
             "type": "string"
           }
         },
-        "required": ["loc", "msg", "type"],
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
         "title": "ValidationError",
         "type": "object"
       },
@@ -3390,6 +3560,53 @@
         "summary": "Create Customer Plan Cloud Preflight"
       }
     },
+    "/api/v1/customer-plan-revisions/{revision_id}/custom-domain": {
+      "get": {
+        "description": "The static website's own hostname: its stage and the DNS records the customer adds.",
+        "operationId": "get_customer_plan_revision_custom_domain_api_v1_customer_plan_revisions__revision_id__custom_domain_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "revision_id",
+            "required": true,
+            "schema": {
+              "title": "Revision Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Customer Plan Revision Custom Domain"
+      }
+    },
     "/api/v1/customer-plan-revisions/{revision_id}/customer-image-builds": {
       "post": {
         "operationId": "create_customer_image_build_api_v1_customer_plan_revisions__revision_id__customer_image_builds_post",
@@ -4885,7 +5102,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GeneratedPlanArtifactApprovalRequest"
+                "$ref": "#/components/schemas/GeneratedPlanApplyRequest"
               }
             }
           },

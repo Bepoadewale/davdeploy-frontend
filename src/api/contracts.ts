@@ -239,7 +239,16 @@ export interface GeneratedPlanApplyRunSummary {
   error_summary?: string | null;
   /** Where a finished deploy answers: the address its health checks called. */
   endpoint?: string | null;
+  /** What a finished teardown did with each deleted database's final snapshot. */
+  database_snapshots?: DatabaseSnapshot[];
   execution_boundary?: string;
+}
+
+export interface DatabaseSnapshot {
+  name: string;
+  /** RETAINED: kept in the customer's account (billed until deleted). DISCARDED: not kept, as chosen. */
+  status: 'RETAINED' | 'DISCARDED';
+  region: string;
 }
 
 export interface PlanChangeSummary {
@@ -292,6 +301,8 @@ export interface GeneratedPlanArtifact {
   approval_allowed: boolean;
   approval_blockers: string[];
   permission_preflight: PermissionPreflight | null;
+  /** A teardown that deletes a database: the administrator may choose not to keep its final snapshot. */
+  database_final_snapshot_choice?: boolean;
   state: string;
   approval: { is_self_approval?: boolean; decided_at?: string | null } | null;
   created_at?: string | null;
