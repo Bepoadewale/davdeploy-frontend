@@ -65,6 +65,9 @@ describe('authenticated connected-route acceptance', () => {
     );
 
     await user.type(screen.getByRole('textbox', { name: 'AWS account ID' }), '123456789012');
+    // One stack for planning and deploys is the default, after the customer acknowledges the roles.
+    expect(screen.getByRole('button', { name: 'Connect account' })).toBeDisabled();
+    await user.click(screen.getByRole('checkbox', { name: /review the roles/i }));
     await user.click(screen.getByRole('button', { name: 'Connect account' }));
     await waitFor(() =>
       expect(openWindow).toHaveBeenCalledWith(
@@ -73,9 +76,16 @@ describe('authenticated connected-route acceptance', () => {
         'noopener,noreferrer',
       ),
     );
-    expect(
-      await screen.findByText(/aws opened a review page for a read-only discovery role/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/aws opened one stack to review/i)).toBeInTheDocument();
+    expect(state.api.request).toHaveBeenCalledWith(
+      expect.stringMatching(/\/aws-quick-create$/),
+      expect.objectContaining({
+        body: expect.objectContaining({
+          access_mode: 'connect',
+          acknowledge_nova_apply_role_setup: true,
+        }),
+      }),
+    );
     expect(state.api.request).toHaveBeenCalledWith(
       '/api/v1/cloud-connections',
       expect.objectContaining({
@@ -103,11 +113,46 @@ describe('authenticated connected-route acceptance', () => {
     await screen.findByText('Customer-owned environments');
     expect(screen.queryByText(/AdministratorAccess/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /deployment pilot/i })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Create read-only access/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Read-only access/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Plan and deploy/ })).toBeInTheDocument();
     expect(state.api.request).not.toHaveBeenCalledWith(
       '/api/v1/cloud-connections',
       expect.objectContaining({ method: 'POST' }),
     );
+  });
+
+  it('says a one-stack connection already has its deploy role', async () => {
+    state.profile.user.role = 'administrator';
+    state.api.request.mockImplementation((path: string) => {
+      if (path === '/api/v1/github/connection')
+        return Promise.resolve({ execution: 'LIVE_READ_ONLY', installations: [] });
+      if (path === '/api/v1/cloud-connections')
+        return Promise.resolve([
+          {
+            id: 'connection-1',
+            display_name: 'AWS account 123456789012',
+            provider: 'aws',
+            mode: 'byoc_one_stack',
+            account_id: '123456789012',
+            setup_state: 'VERIFIED',
+            plan_role_arn: 'arn:aws:iam::123456789012:role/davdeployPlan-connection-1',
+            plan_role_setup_state: 'PROFILE_VERIFIED',
+            plan_role_setup_available: false,
+            apply_role_setup_available: false,
+          },
+        ]);
+      throw new Error(`Unexpected ${path}`);
+    });
+    render(
+      <MemoryRouter>
+        <ConnectionsPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText(/installed with this connection/i)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /set up or update deploy role/i }),
+    ).not.toBeInTheDocument();
   });
 
   it('does not offer plan-only role setup to a non-administrator', async () => {

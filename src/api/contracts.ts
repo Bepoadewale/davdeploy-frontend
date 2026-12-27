@@ -109,6 +109,8 @@ export interface CloudConnection {
   id: string;
   display_name: string;
   provider: string;
+  /** `byoc_one_stack` when one customer stack installed the discovery, plan and deploy roles. */
+  mode?: string;
   account_id?: string | null;
   role_arn?: string | null;
   setup_state: string;

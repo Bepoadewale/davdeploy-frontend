@@ -26,7 +26,10 @@ export default function ConnectionsPage() {
     [api],
   );
   const [accountId, setAccountId] = useState(searchParams.get('account') ?? '');
-  const [accessMode, setAccessMode] = useState<'existing-role' | 'discovery'>('discovery');
+  const [accessMode, setAccessMode] = useState<'connect' | 'existing-role' | 'discovery'>(
+    'connect',
+  );
+  const [connectAcknowledged, setConnectAcknowledged] = useState(false);
   const [discoveryRoleArn, setDiscoveryRoleArn] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -73,13 +76,16 @@ export default function ConnectionsPage() {
             account_id: accountId,
             access_mode: accessMode,
             acknowledge_administrator_access: false,
+            acknowledge_nova_apply_role_setup: accessMode === 'connect' && connectAcknowledged,
           },
           retrySafe: false,
         },
       );
       window.open(setup.quick_create_url, '_blank', 'noopener,noreferrer');
       setMessage(
-        'AWS opened a review page for a read-only discovery role. No workload resources were requested.',
+        accessMode === 'connect'
+          ? 'AWS opened one stack to review: read-only discovery, planning, and a deploy role for plans you approve. Create it, then return and verify here.'
+          : 'AWS opened a review page for a read-only discovery role. No workload resources were requested.',
       );
       state.reload();
     } catch (error) {
@@ -309,11 +315,20 @@ export default function ConnectionsPage() {
               >
                 {[
                   [
+                    'connect',
+                    'Plan and deploy',
+                    'One AWS stack: read-only discovery, planning, and deploys you approve.',
+                  ],
+                  [
                     'existing-role',
                     'Attach an existing role',
                     'Bring a customer-managed read-only role.',
                   ],
-                  ['discovery', 'Create read-only access', 'For account discovery and planning.'],
+                  [
+                    'discovery',
+                    'Read-only access',
+                    'Discovery only; add planning and deploys later.',
+                  ],
                 ].map(([value, title, detail]) => (
                   <button
                     key={value}
@@ -340,6 +355,17 @@ export default function ConnectionsPage() {
                   </label>
                 </div>
               ) : null}
+              {accessMode === 'connect' ? (
+                <label className="connect-acknowledgement">
+                  <input
+                    type="checkbox"
+                    checked={connectAcknowledged}
+                    onChange={(event) => setConnectAcknowledged(event.target.checked)}
+                  />{' '}
+                  I will review the roles and their permissions in AWS before creating the stack.
+                  The deploy role applies only plans I approve, within a fixed permission limit.
+                </label>
+              ) : null}
               <div className="inline-form">
                 <label>
                   AWS account ID
@@ -355,7 +381,10 @@ export default function ConnectionsPage() {
                   className="button button-primary"
                   type="button"
                   disabled={
-                    busy || !accountId || (accessMode === 'existing-role' && !discoveryRoleArn)
+                    busy ||
+                    !accountId ||
+                    (accessMode === 'existing-role' && !discoveryRoleArn) ||
+                    (accessMode === 'connect' && !connectAcknowledged)
                   }
                   onClick={() => void beginCloudConnection()}
                 >
@@ -383,6 +412,12 @@ export default function ConnectionsPage() {
                               : ''}
                           </small>
                         </div>
+                      ) : null}
+                      {item.mode === 'byoc_one_stack' && item.setup_state === 'VERIFIED' ? (
+                        <small className="muted">
+                          Deploy role · installed with this connection&apos;s stack. It applies only
+                          plans you approve and is checked against each plan before approval.
+                        </small>
                       ) : null}
                       {item.apply_role_setup_available && profile?.user.role === 'administrator' ? (
                         <div className="deploy-role-setup">
@@ -437,7 +472,8 @@ export default function ConnectionsPage() {
                             )
                           }
                         >
-                          {item.plan_role_setup_state === 'SETUP_LINK_GENERATED'
+                          {item.plan_role_setup_state === 'SETUP_LINK_GENERATED' &&
+                          item.setup_state !== 'SETUP_LINK_GENERATED'
                             ? 'Verify plan-only role'
                             : 'Verify setup'}
                         </button>
