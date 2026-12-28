@@ -55,6 +55,7 @@ const required = [
   ['post', '/api/v1/generated-plan-runs/{run_id}/retry'],
   ['get', '/api/v1/generated-plan-artifacts/{artifact_id}'],
   ['post', '/api/v1/generated-plan-artifacts/{artifact_id}/permission-preflight'],
+  ['get', '/api/v1/generated-plan-artifacts/{artifact_id}/permission-preflight'],
   ['post', '/api/v1/generated-plan-artifacts/{artifact_id}/approve'],
   ['post', '/api/v1/generated-plan-artifacts/{artifact_id}/apply'],
   ['post', '/api/v1/generated-plan-apply-runs/{apply_run_id}/retry-dispatch'],
