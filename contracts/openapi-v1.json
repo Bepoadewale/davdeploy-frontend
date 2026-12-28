@@ -18,9 +18,7 @@
             "type": "array"
           }
         },
-        "required": [
-          "name"
-        ],
+        "required": ["name"],
         "title": "ApiCredentialRequest",
         "type": "object"
       },
@@ -53,9 +51,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "value"
-        ],
+        "required": ["value"],
         "title": "AppSecretRequest",
         "type": "object"
       },
@@ -83,9 +79,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "plan_hash"
-        ],
+        "required": ["plan_hash"],
         "title": "ApprovalRequest",
         "type": "object"
       },
@@ -106,10 +100,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "minimum",
-          "maximum"
-        ],
+        "required": ["minimum", "maximum"],
         "title": "AverageDurationRange",
         "type": "object"
       },
@@ -150,10 +141,7 @@
             "title": "Execution Role Arn"
           }
         },
-        "required": [
-          "account_id",
-          "discovery_role_arn"
-        ],
+        "required": ["account_id", "discovery_role_arn"],
         "title": "AwsExistingRoleRequest",
         "type": "object"
       },
@@ -181,9 +169,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "account_id"
-        ],
+        "required": ["account_id"],
         "title": "AwsQuickCreateRequest",
         "type": "object"
       },
@@ -198,10 +184,7 @@
             "$ref": "#/components/schemas/MonthlyUsageRange"
           }
         },
-        "required": [
-          "monthly_ingested_gb",
-          "monthly_retained_gb_month"
-        ],
+        "required": ["monthly_ingested_gb", "monthly_retained_gb_month"],
         "title": "BatchCloudWatchLogPricingUsageAssumptions",
         "type": "object"
       },
@@ -249,10 +232,7 @@
             "$ref": "#/components/schemas/MonthlyUsageRange"
           }
         },
-        "required": [
-          "monthly_jobs",
-          "average_billed_runtime_seconds"
-        ],
+        "required": ["monthly_jobs", "average_billed_runtime_seconds"],
         "title": "BatchJobMonthlyPricingUsageAssumptions",
         "type": "object"
       },
@@ -270,9 +250,7 @@
             "type": "object"
           }
         },
-        "required": [
-          "jobs"
-        ],
+        "required": ["jobs"],
         "title": "BatchPricingUsageAssumptions",
         "type": "object"
       },
@@ -285,9 +263,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "body"
-        ],
+        "required": ["body"],
         "title": "BlogCommentRequest",
         "type": "object"
       },
@@ -325,12 +301,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "slug",
-          "title",
-          "summary",
-          "body"
-        ],
+        "required": ["slug", "title", "summary", "body"],
         "title": "BlogPostRequest",
         "type": "object"
       },
@@ -355,9 +326,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "display_name"
-        ],
+        "required": ["display_name"],
         "title": "CloudConnectionRequest",
         "type": "object"
       },
@@ -376,10 +345,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "content_digest",
-          "confirmation"
-        ],
+        "required": ["content_digest", "confirmation"],
         "title": "CloudExecutionExecuteRequest",
         "type": "object"
       },
@@ -503,9 +469,7 @@
             "title": "Terraform Render Id"
           }
         },
-        "required": [
-          "content_digest"
-        ],
+        "required": ["content_digest"],
         "title": "CloudExecutionRunRequest",
         "type": "object"
       },
@@ -534,12 +498,7 @@
             "type": "object"
           }
         },
-        "required": [
-          "region",
-          "provenance",
-          "captured_at",
-          "snapshot"
-        ],
+        "required": ["region", "provenance", "captured_at", "snapshot"],
         "title": "CloudInventorySnapshotRequest",
         "type": "object"
       },
@@ -608,9 +567,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "content_digest"
-        ],
+        "required": ["content_digest"],
         "title": "CloudReadinessPreflightRequest",
         "type": "object"
       },
@@ -622,9 +579,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "request_type"
-        ],
+        "required": ["request_type"],
         "title": "DataLifecycleRequestBody",
         "type": "object"
       },
@@ -637,9 +592,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "content_digest"
-        ],
+        "required": ["content_digest"],
         "title": "DesiredStatePublicationRequest",
         "type": "object"
       },
@@ -657,10 +610,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "content_digest",
-          "state"
-        ],
+        "required": ["content_digest", "state"],
         "title": "DesiredStatePublicationStateRequest",
         "type": "object"
       },
@@ -678,9 +628,7 @@
             "type": "object"
           }
         },
-        "required": [
-          "tables"
-        ],
+        "required": ["tables"],
         "title": "DynamoDbPricingUsageAssumptions",
         "type": "object"
       },
@@ -724,9 +672,7 @@
             "type": "object"
           }
         },
-        "required": [
-          "repositories"
-        ],
+        "required": ["repositories"],
         "title": "EcrPricingUsageAssumptions",
         "type": "object"
       },
@@ -738,9 +684,7 @@
             "$ref": "#/components/schemas/MonthlyUsageRange"
           }
         },
-        "required": [
-          "monthly_stored_gb"
-        ],
+        "required": ["monthly_stored_gb"],
         "title": "EcrRepositoryStoragePricingUsageAssumptions",
         "type": "object"
       },
@@ -758,10 +702,7 @@
             "$ref": "#/components/schemas/BatchCloudWatchLogPricingUsageAssumptions"
           },
           "log_group_address": {
-            "enum": [
-              "aws_cloudwatch_log_group.workload",
-              "aws_cloudwatch_log_group.service_logs"
-            ],
+            "enum": ["aws_cloudwatch_log_group.workload", "aws_cloudwatch_log_group.service_logs"],
             "title": "Log Group Address",
             "type": "string"
           },
@@ -809,10 +750,7 @@
         "type": "object"
       },
       "EnvironmentName": {
-        "enum": [
-          "staging",
-          "production"
-        ],
+        "enum": ["staging", "production"],
         "title": "EnvironmentName",
         "type": "string"
       },
@@ -821,10 +759,7 @@
         "properties": {
           "database_final_snapshot": {
             "default": "RETAIN",
-            "enum": [
-              "RETAIN",
-              "DISCARD"
-            ],
+            "enum": ["RETAIN", "DISCARD"],
             "title": "Database Final Snapshot",
             "type": "string"
           },
@@ -834,9 +769,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "manifest_sha256"
-        ],
+        "required": ["manifest_sha256"],
         "title": "GeneratedPlanApplyRequest",
         "type": "object"
       },
@@ -849,9 +782,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "manifest_sha256"
-        ],
+        "required": ["manifest_sha256"],
         "title": "GeneratedPlanArtifactApprovalRequest",
         "type": "object"
       },
@@ -864,9 +795,7 @@
             "type": "boolean"
           }
         },
-        "required": [
-          "abandon_attempt"
-        ],
+        "required": ["abandon_attempt"],
         "title": "GeneratedPlanGenerationReconciliationRequest",
         "type": "object"
       },
@@ -892,17 +821,12 @@
           },
           "mode": {
             "default": "apply",
-            "enum": [
-              "apply",
-              "destroy"
-            ],
+            "enum": ["apply", "destroy"],
             "title": "Mode",
             "type": "string"
           }
         },
-        "required": [
-          "content_digest"
-        ],
+        "required": ["content_digest"],
         "title": "GeneratedPlanRunRequest",
         "type": "object"
       },
@@ -930,10 +854,7 @@
             "$ref": "#/components/schemas/MonthlyUsageRange"
           }
         },
-        "required": [
-          "monthly_requests",
-          "monthly_internet_egress_gb"
-        ],
+        "required": ["monthly_requests", "monthly_internet_egress_gb"],
         "title": "HttpApiPricingUsageAssumptions",
         "type": "object"
       },
@@ -1162,10 +1083,7 @@
         "type": "object"
       },
       "InfrastructurePlanDecision": {
-        "enum": [
-          "APPROVED",
-          "REJECTED"
-        ],
+        "enum": ["APPROVED", "REJECTED"],
         "title": "InfrastructurePlanDecision",
         "type": "string"
       },
@@ -1193,10 +1111,7 @@
             "title": "Reason"
           }
         },
-        "required": [
-          "decision",
-          "content_digest"
-        ],
+        "required": ["decision", "content_digest"],
         "title": "InfrastructurePlanDecisionRequest",
         "type": "object"
       },
@@ -1209,9 +1124,7 @@
             "type": "object"
           }
         },
-        "required": [
-          "content"
-        ],
+        "required": ["content"],
         "title": "InfrastructurePlanRevisionRequest",
         "type": "object"
       },
@@ -1256,11 +1169,7 @@
             "title": "Source Repository"
           }
         },
-        "required": [
-          "project_id",
-          "prompt",
-          "idempotency_key"
-        ],
+        "required": ["project_id", "prompt", "idempotency_key"],
         "title": "IntentRequest",
         "type": "object"
       },
@@ -1275,10 +1184,7 @@
             "$ref": "#/components/schemas/MonthlyUsageRange"
           }
         },
-        "required": [
-          "monthly_billed_hours_per_az",
-          "monthly_data_processed_gb"
-        ],
+        "required": ["monthly_billed_hours_per_az", "monthly_data_processed_gb"],
         "title": "InterfaceVpcEndpointPricingUsageAssumptions",
         "type": "object"
       },
@@ -1297,9 +1203,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "email"
-        ],
+        "required": ["email"],
         "title": "InvitationRequest",
         "type": "object"
       },
@@ -1342,9 +1246,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "username"
-        ],
+        "required": ["username"],
         "title": "LocalLoginRequest",
         "type": "object"
       },
@@ -1356,9 +1258,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "role"
-        ],
+        "required": ["role"],
         "title": "MembershipRoleRequest",
         "type": "object"
       },
@@ -1379,10 +1279,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "minimum",
-          "maximum"
-        ],
+        "required": ["minimum", "maximum"],
         "title": "MonthlyUsageRange",
         "type": "object"
       },
@@ -1434,9 +1331,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "workspace_name"
-        ],
+        "required": ["workspace_name"],
         "title": "OnboardingRequest",
         "type": "object"
       },
@@ -1449,9 +1344,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "body"
-        ],
+        "required": ["body"],
         "title": "PlanCommentRequest",
         "type": "object"
       },
@@ -1491,9 +1384,7 @@
             "title": "Repository Url"
           }
         },
-        "required": [
-          "name"
-        ],
+        "required": ["name"],
         "title": "ProjectRequest",
         "type": "object"
       },
@@ -1593,9 +1484,7 @@
             ]
           }
         },
-        "required": [
-          "monthly_backup_storage_gb_month"
-        ],
+        "required": ["monthly_backup_storage_gb_month"],
         "title": "RdsPricingUsageAssumptions",
         "type": "object"
       },
@@ -1668,10 +1557,7 @@
             "type": "integer"
           }
         },
-        "required": [
-          "monthly_limit_usd",
-          "alert_emails"
-        ],
+        "required": ["monthly_limit_usd", "alert_emails"],
         "title": "SpendLimitRequest",
         "type": "object"
       },
@@ -1728,9 +1614,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "plan_name"
-        ],
+        "required": ["plan_name"],
         "title": "SubscriptionRequest",
         "type": "object"
       },
@@ -1749,10 +1633,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "subject",
-          "body"
-        ],
+        "required": ["subject", "body"],
         "title": "SupportTicketRequest",
         "type": "object"
       },
@@ -1764,9 +1645,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "state"
-        ],
+        "required": ["state"],
         "title": "SupportTicketStateRequest",
         "type": "object"
       },
@@ -1779,9 +1658,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "content_digest"
-        ],
+        "required": ["content_digest"],
         "title": "TerraformPlanRenderRequest",
         "type": "object"
       },
@@ -1840,9 +1717,7 @@
             "title": "Preflight Id"
           }
         },
-        "required": [
-          "content_digest"
-        ],
+        "required": ["content_digest"],
         "title": "TerraformPlanReviewRequest",
         "type": "object"
       },
@@ -1878,11 +1753,7 @@
             "type": "string"
           }
         },
-        "required": [
-          "loc",
-          "msg",
-          "type"
-        ],
+        "required": ["loc", "msg", "type"],
         "title": "ValidationError",
         "type": "object"
       },
