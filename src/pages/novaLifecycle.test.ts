@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GeneratedPlanApplyRunSummary, GeneratedPlanRunSummary } from '../api/contracts';
-import { healthStep, liveEndpoint, revisionStatusLabels } from './novaLifecycle';
+import { describeApplyRun, healthStep, liveEndpoint, revisionStatusLabels } from './novaLifecycle';
 
 const planRun = (
   id: string,
@@ -152,5 +152,33 @@ describe('liveEndpoint', () => {
     ).toBeUndefined();
     expect(liveEndpoint(deployed('APPLIED_HEALTHY', 'not a url'))).toBeUndefined();
     expect(liveEndpoint(deployed('APPLIED_HEALTHY', null))).toBeUndefined();
+  });
+});
+
+describe('describeApplyRun after a failed deploy', () => {
+  it('says what went wrong and what to change when the run knows', () => {
+    const failed = {
+      ...applyRun('d1', 'v1', 'RECONCILIATION_REQUIRED', '2026-12-28T10:00:00Z'),
+      error_code: 'APPLY_BUILD_FAILED',
+      failure_guidance: [
+        {
+          code: 'APP_HEALTH_CHECK_FAILED',
+          category: 'APPLICATION',
+          action:
+            "Your app started, but it failed DavDeploy's health check: GET /healthz on port 8080.",
+        },
+      ],
+    };
+    expect(describeApplyRun(failed)).toBe(
+      "Your app started, but it failed DavDeploy's health check: GET /healthz on port 8080.",
+    );
+  });
+
+  it('keeps the cautious wording when nothing more is known', () => {
+    const failed = {
+      ...applyRun('d1', 'v1', 'RECONCILIATION_REQUIRED', '2026-12-28T10:00:00Z'),
+      error_code: 'APPLY_BUILD_FAILED',
+    };
+    expect(describeApplyRun(failed)).toContain('outcome needs confirmation');
   });
 });

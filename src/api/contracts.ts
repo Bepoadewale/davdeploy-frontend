@@ -222,6 +222,12 @@ export interface GeneratedPlanApplyRunHistory {
   next_cursor: string | null;
 }
 
+export interface FailureGuidance {
+  code: string;
+  category: string;
+  action: string;
+}
+
 export interface GeneratedPlanApplyRunSummary {
   id: string;
   project_id: string;
@@ -237,6 +243,8 @@ export interface GeneratedPlanApplyRunSummary {
   finished_at?: string | null;
   error_code?: string | null;
   error_summary?: string | null;
+  /** What a failed apply's own evidence says went wrong, and what the customer can do about it. */
+  failure_guidance?: FailureGuidance[];
   /** Where a finished deploy answers: the address its health checks called. */
   endpoint?: string | null;
   /** What a finished teardown did with each deleted database's final snapshot. */
