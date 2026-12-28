@@ -368,7 +368,6 @@ export default function PlanPage() {
                   />
                 ) : null}
                 {(review.state === 'APPROVED' || review.state === 'SELF_APPROVED') &&
-                review.content.summary.selected_profile === STATIC_SITE_PROFILE &&
                 typeof review.content.target?.custom_domain === 'string' ? (
                   <CustomDomainPanel revisionId={review.id} api={api} />
                 ) : null}

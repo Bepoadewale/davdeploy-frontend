@@ -33,14 +33,14 @@ const STAGE_TEXT: Record<CustomDomainStatus['stage'], string> = {
   AWAITING_DNS:
     'Add these records at your DNS provider. DavDeploy checks public DNS each time you open or refresh this panel.',
   READY_TO_ATTACH:
-    'The validation record resolves. Deploy again: the next plan waits for AWS to issue the certificate and serves the site at your hostname.',
+    'The validation record resolves. Deploy again: the next plan waits for AWS to issue the certificate and serves it at your hostname.',
   ATTACHING:
     'The deployment names your hostname, but it does not serve HTTPS with its certificate yet. If the last deploy failed, plan and deploy again; otherwise check again in a few minutes.',
-  ATTACHED: 'The site is served at your hostname.',
+  ATTACHED: 'Served at your hostname.',
 };
 
 /**
- * The static website's own hostname: where it stands and the records to add,
+ * The service's own hostname: where it stands and the records to add,
  * each checked in public DNS by the control plane. DavDeploy never edits DNS.
  */
 export function CustomDomainPanel({ revisionId, api }: { revisionId: string; api: Api }) {

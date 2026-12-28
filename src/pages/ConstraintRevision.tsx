@@ -7,6 +7,13 @@ type Api = ReturnType<typeof useAuth>['api'];
 
 export const STATIC_SITE_PROFILE = 'aws-s3-cloudfront-static';
 export const SERVERLESS_API_PROFILE = 'aws-lambda-api';
+// Services DavDeploy serves through CloudFront, so they can take a custom domain.
+const CUSTOM_DOMAIN_PROFILES = new Set([
+  STATIC_SITE_PROFILE,
+  'aws-ec2-managed',
+  'aws-gpu-inference',
+  'aws-eks-governed',
+]);
 // The Amazon Bedrock models DavDeploy grants without an access request (US inference profiles).
 const MODEL_CHOICES: { id: string; label: string }[] = [
   { id: 'us.amazon.nova-micro-v1:0', label: 'Amazon Nova Micro (text, lowest cost)' },
@@ -43,7 +50,7 @@ export function ConstraintRevision({ review, api }: { review: CustomerPlanRevisi
     typeof spec.data_classification === 'string' ? spec.data_classification : 'restricted',
   );
   const [publicAccess, setPublicAccess] = useState(spec.requires_private_connectivity === false);
-  const staticSite = review.content.summary.selected_profile === STATIC_SITE_PROFILE;
+  const domainable = CUSTOM_DOMAIN_PROFILES.has(review.content.summary.selected_profile ?? '');
   const currentDomain =
     typeof review.content.target?.custom_domain === 'string'
       ? review.content.target.custom_domain
@@ -66,7 +73,7 @@ export function ConstraintRevision({ review, api }: { review: CustomerPlanRevisi
       return;
     }
     const hostname = customDomain.trim().toLowerCase();
-    if (staticSite && hostname && !HOSTNAME.test(hostname)) {
+    if (domainable && hostname && !HOSTNAME.test(hostname)) {
       setError('Enter a hostname such as www.example.com, without https:// or a path.');
       return;
     }
@@ -83,7 +90,7 @@ export function ConstraintRevision({ review, api }: { review: CustomerPlanRevisi
             data_classification: classification,
             public_access: publicAccess,
             // Sent only when it changes; an empty value removes the domain.
-            ...(staticSite && hostname !== currentDomain ? { custom_domain: hostname } : {}),
+            ...(domainable && hostname !== currentDomain ? { custom_domain: hostname } : {}),
             // Likewise; "" removes model access.
             ...(serverlessApi && model !== currentModel ? { model_access: model } : {}),
           },
@@ -145,7 +152,7 @@ export function ConstraintRevision({ review, api }: { review: CustomerPlanRevisi
           />{' '}
           The application must be reachable from the internet
         </label>
-        {staticSite ? (
+        {domainable ? (
           <label>
             Custom domain (optional)
             <input
@@ -158,8 +165,8 @@ export function ConstraintRevision({ review, api }: { review: CustomerPlanRevisi
               onChange={(event) => setCustomDomain(event.target.value)}
             />
             <span className="muted">
-              After the next deploy, DavDeploy shows two DNS records to add at your DNS provider.
-              The site is served at this hostname once they resolve and you deploy again.
+              After the next deploy, DavDeploy shows two DNS records to add at your DNS provider. It
+              is served at this hostname once they resolve and you deploy again.
             </span>
           </label>
         ) : null}

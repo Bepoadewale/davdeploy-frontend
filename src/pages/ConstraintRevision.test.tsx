@@ -212,6 +212,43 @@ describe('a static website custom domain', () => {
     ).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['aws-ec2-managed', 'a virtual machine'],
+    ['aws-gpu-inference', 'GPU inference'],
+    ['aws-eks-governed', 'Kubernetes'],
+  ])('offers the domain field for %s (%s), served through CloudFront', async (profile) => {
+    const base = review('DRAFT');
+    const hosted = {
+      ...base,
+      content: {
+        ...base.content,
+        summary: { selected_profile: profile },
+        target: { region: 'us-east-1' },
+      },
+    };
+    auth.api.request.mockImplementation((path: string, options?: { method?: string }) => {
+      if (path === '/api/v1/customer-plan-revisions/revision-1') return Promise.resolve(hosted);
+      if (path === '/api/v1/customer-plans/plan-1/constraint-revisions' && options?.method)
+        return Promise.resolve({ ...hosted, id: 'revision-2' });
+      return Promise.resolve(hosted);
+    });
+    const user = userEvent.setup();
+    renderPlan();
+    await user.click(await screen.findByText('Change requirements'));
+    await user.type(screen.getByRole('textbox', { name: /Custom domain/ }), 'App.Example.com');
+    await user.click(
+      screen.getByRole('button', { name: 'Create revised draft with these requirements' }),
+    );
+    await waitFor(() =>
+      expect(auth.api.request).toHaveBeenCalledWith(
+        '/api/v1/customer-plans/plan-1/constraint-revisions',
+        expect.objectContaining({
+          body: expect.objectContaining({ custom_domain: 'app.example.com' }),
+        }),
+      ),
+    );
+  });
+
   it('offers no domain field for other workloads', async () => {
     auth.api.request.mockResolvedValue(review('DRAFT'));
     const user = userEvent.setup();
