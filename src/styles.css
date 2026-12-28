@@ -4285,3 +4285,20 @@ label > small {
 .ops-history li.healthy span {
   font-weight: 600;
 }
+
+/* Deploy on push panel: the webhook to add in GitHub and the latest pushes. */
+.push-deploy-webhook {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+.push-deploy-webhook code,
+.push-deploy-secret {
+  overflow-wrap: anywhere;
+}
+.push-deploy-pushes {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding-left: 18px;
+}

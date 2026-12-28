@@ -404,6 +404,42 @@ export interface SpendLimit {
   updated_at?: string | null;
 }
 
+/** One push to the deployed branch, and how far deploy on push took it. */
+export interface PushDeployment {
+  id: string;
+  commit: string;
+  state:
+    | 'RECEIVED'
+    | 'PACKAGING'
+    | 'PLANNING'
+    | 'APPLYING'
+    | 'AWAITING_APPROVAL'
+    | 'APPLIED'
+    | 'FAILED'
+    | 'SUPERSEDED'
+    | string;
+  detail: string | null;
+  plan_run_id: string | null;
+  artifact_id: string | null;
+  apply_run_id: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+/** Deploy on push. The webhook secret is in the response only when it was just issued. */
+export interface PushDeploySetting {
+  enabled: boolean;
+  repository: string | null;
+  payload_url: string | null;
+  content_type: string;
+  events: string[];
+  auto_apply: boolean;
+  approver_subject: string | null;
+  approved_at: string | null;
+  pushes: PushDeployment[];
+  secret?: string;
+}
+
 /** One application secret: DavDeploy keeps its ARN; the value stays in the customer's Secrets Manager. */
 export interface AppSecretReference {
   name: string;
