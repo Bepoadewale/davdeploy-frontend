@@ -27,7 +27,11 @@ The client uses existing backend routes:
 - deployment (the customer's own AWS account): `generated-plan-runs` (plan, replan),
   `generated-plan-artifacts` (review, permission preflight, approval, and `apply`, which carries
   `database_final_snapshot: RETAIN | DISCARD` for a teardown that removes a database), and
-  `generated-plan-apply-runs` (progress, health and the teardown result);
+  `generated-plan-apply-runs` (progress, health and the teardown result). The permission preflight
+  is a worker job: `POST` queues it and answers `QUEUED` or `RUNNING`, and `checkPermissions` polls
+  `GET` on the same path every 3 seconds for the result. A failed apply run carries
+  `failure_guidance` (what went wrong and what to change), and a failed packaging run carries
+  `failure_reason`;
 - AWS connection: `aws-quick-create` (the one-stack setup link), `aws-verify` and its jobs, and
   `aws-existing-role`. A permission preflight or spend limit may return `role_update`: the stack to
   update, its template URL and any `parameters` to set. `RoleUpdateInstructions` renders it;

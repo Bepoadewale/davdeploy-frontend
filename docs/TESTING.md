@@ -16,7 +16,7 @@ The deterministic suite covers:
 - responsive, reduced-motion, forced-color, dark-mode, and static security-header contracts;
 - bundle file count/size, absence of Functions/Workers/server code/404, and credential patterns;
 - direct refresh of a nested `/plans/...` route against the built static application.
-- deploy flow: packaging, the deploy-role permission check and its one-stack update instructions
+- deploy flow: packaging, the deploy-role permission check (started, then polled until it finishes) and its one-stack update instructions
   (`RoleUpdateInstructions`), approval, apply, health and teardown, with the database snapshot choice;
 - the spend limit panel: limit and recipients, budget state, the stack update a budget may need, and
   administrator-only editing.
