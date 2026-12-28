@@ -83,6 +83,12 @@ export function canRetryDispatch(run: GeneratedPlanApplyRunSummary): boolean {
   );
 }
 
+/** What went wrong and what to change, when the failed run's own evidence says. */
+function failureGuidance(run: GeneratedPlanApplyRunSummary): string | undefined {
+  const actions = (run.failure_guidance ?? []).map((item) => item.action).filter(Boolean);
+  return actions.length ? actions.join(' ') : undefined;
+}
+
 export function describeApplyRun(run: GeneratedPlanApplyRunSummary): string {
   const destroying = modeOf(run) === 'destroy';
   switch (run.state) {
@@ -102,11 +108,17 @@ export function describeApplyRun(run: GeneratedPlanApplyRunSummary): string {
     case 'TEARDOWN_INCOMPLETE':
       return 'Teardown finished, but some resources are still present.';
     case 'RECONCILIATION_REQUIRED':
-      return canRetryDispatch(run)
-        ? `The ${destroying ? 'teardown' : 'deployment'} did not start. It can be retried safely.`
-        : `The ${destroying ? 'teardown' : 'deployment'} outcome needs confirmation. Do not start another one until it is resolved.`;
+      if (canRetryDispatch(run))
+        return `The ${destroying ? 'teardown' : 'deployment'} did not start. It can be retried safely.`;
+      return (
+        failureGuidance(run) ??
+        `The ${destroying ? 'teardown' : 'deployment'} outcome needs confirmation. Do not start another one until it is resolved.`
+      );
     case 'FAILED':
-      return `The ${destroying ? 'teardown' : 'deployment'} failed. Contact workspace support for help.`;
+      return (
+        failureGuidance(run) ??
+        `The ${destroying ? 'teardown' : 'deployment'} failed. Contact workspace support for help.`
+      );
     case 'CANCELLED':
       return `The ${destroying ? 'teardown' : 'deployment'} was cancelled.`;
     default:
