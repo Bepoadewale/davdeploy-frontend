@@ -23,6 +23,7 @@ import {
   sourcePackageOf,
 } from './novaLifecycle';
 
+import { checkPermissions, PERMISSION_CHECK_RUNNING } from './permissionCheck';
 type Api = ReturnType<typeof useAuth>['api'];
 
 const POLL_MS = 10_000;
@@ -712,12 +713,7 @@ function PlanReview({
           busy={busy}
           onCheck={() =>
             void run(
-              () =>
-                api.request(
-                  `/api/v1/generated-plan-artifacts/${encodeURIComponent(artifact.id)}/permission-preflight`,
-                  // A read-only check of the role against the plan: safe to repeat, as in the CLI.
-                  { method: 'POST', retrySafe: true },
-                ),
+              () => checkPermissions(api, artifact.id),
               'Permission check finished.',
               'The permission check failed.',
             )
@@ -878,6 +874,8 @@ function PreflightResult({
         </>
       ) : preflight.status === 'REQUIRED' ? (
         <p>Not checked yet for this plan.</p>
+      ) : PERMISSION_CHECK_RUNNING.has(preflight.status) ? (
+        <p role="status">Checking your deploy role against this plan…</p>
       ) : (
         <p>The last check could not confirm your deploy role.</p>
       )}
