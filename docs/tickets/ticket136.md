@@ -32,7 +32,7 @@ Align frontend implementation and customer documentation to the eight shared pai
 
 ## Validation
 
-Documentation bootstrap only. No runtime evidence file is required until executable frontend behavior is added.
+Documentation bootstrap only. The repository's PR evidence workflow still requires a test evidence file for this pull request; it records the CI validation and its limits.
 
 ## Boundaries
 

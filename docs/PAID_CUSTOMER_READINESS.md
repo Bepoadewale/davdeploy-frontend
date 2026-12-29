@@ -66,39 +66,39 @@ Make support reporting contextual, and publish a real end-to-end walkthrough wit
 
 ## Frontend task register
 
-| ID | Release | Task |
-|---|---:|---|
-| F1 | 7 | AWS-specific landing page positioning |
-| F2 | 5 | Guided first-time onboarding |
-| F3 | 2 | Private repository selection and deployment |
-| F4 | 2 | Pre-plan compatibility results |
-| F5 | 5 | Clear infrastructure plan and approval |
-| F6 | 6 | Cost evidence and assumptions display |
-| F7 | 5 | Deployment progress and next steps |
-| F8 | 5 | Actionable failure and recovery messages |
-| F9 | 5 | AWS permission update guidance |
-| F10 | 4 | Teardown survivor and retained-resource reporting |
-| F11 | 7 | Security and trust pages |
-| F12 | 7 | Pricing and pilot signup |
-| F13 | 8 | Contextual support submission |
-| F14 | 3 | Usage limits and retry guidance |
-| F15 | 4 | Cancellation, export and deletion requests |
-| F16 | 6 | Estimated vs actual AWS spending |
-| F17 | 5 | Mobile, accessibility and browser checks |
-| FD1 | 5 | Getting started |
-| FD2 | 5 | AWS account connection |
-| FD3 | 2 | Private GitHub connection |
-| FD4 | 2 | Supported apps and requirements |
-| FD5 | 7 | Security and ownership |
-| FD6 | 7 | Privacy policy |
-| FD7 | 7 | Terms of service |
-| FD8 | 7 | Pricing and AWS billing |
-| FD9 | 5 | Deploy, update and rollback |
-| FD10 | 5 | Troubleshooting |
-| FD11 | 7 | Teardown and disconnect |
-| FD12 | 7 | FAQ |
-| FD13 | 7 | Support contact and expectations |
-| FD14 | 8 | Real deployment walkthrough |
+| ID   | Release | Task                                              |
+| ---- | ------: | ------------------------------------------------- |
+| F1   |       7 | AWS-specific landing page positioning             |
+| F2   |       5 | Guided first-time onboarding                      |
+| F3   |       2 | Private repository selection and deployment       |
+| F4   |       2 | Pre-plan compatibility results                    |
+| F5   |       5 | Clear infrastructure plan and approval            |
+| F6   |       6 | Cost evidence and assumptions display             |
+| F7   |       5 | Deployment progress and next steps                |
+| F8   |       5 | Actionable failure and recovery messages          |
+| F9   |       5 | AWS permission update guidance                    |
+| F10  |       4 | Teardown survivor and retained-resource reporting |
+| F11  |       7 | Security and trust pages                          |
+| F12  |       7 | Pricing and pilot signup                          |
+| F13  |       8 | Contextual support submission                     |
+| F14  |       3 | Usage limits and retry guidance                   |
+| F15  |       4 | Cancellation, export and deletion requests        |
+| F16  |       6 | Estimated vs actual AWS spending                  |
+| F17  |       5 | Mobile, accessibility and browser checks          |
+| FD1  |       5 | Getting started                                   |
+| FD2  |       5 | AWS account connection                            |
+| FD3  |       2 | Private GitHub connection                         |
+| FD4  |       2 | Supported apps and requirements                   |
+| FD5  |       7 | Security and ownership                            |
+| FD6  |       7 | Privacy policy                                    |
+| FD7  |       7 | Terms of service                                  |
+| FD8  |       7 | Pricing and AWS billing                           |
+| FD9  |       5 | Deploy, update and rollback                       |
+| FD10 |       5 | Troubleshooting                                   |
+| FD11 |       7 | Teardown and disconnect                           |
+| FD12 |       7 | FAQ                                               |
+| FD13 |       7 | Support contact and expectations                  |
+| FD14 |       8 | Real deployment walkthrough                       |
 
 ## Coordination
 
