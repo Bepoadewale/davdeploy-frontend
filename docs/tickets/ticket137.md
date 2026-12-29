@@ -1,6 +1,6 @@
 # Ticket 137 — Release 2 private repositories and compatibility
 
-PR: #137 (draft)
+PR: #137
 Branch: codex/paid-readiness-release-2
 
 ## Problem / goal
@@ -26,11 +26,12 @@ Customers need clear repository compatibility feedback before DavDeploy reads AW
 - Keep unsupported-layout guidance tied to the API's compatibility response.
 - Document connecting private repositories and the current supported application layouts.
 - Extend browser workflow coverage for supported and unsupported repository responses.
+- Keep detected supported paths visible while later planning progress updates run.
 
 ## Acceptance criteria
 
 - [x] Unsupported repositories receive actionable guidance before AWS inventory and intent requests.
-- [x] Supported layouts are named in the visible planning progress state.
+- [x] Supported layouts remain visible during later planning progress.
 - [x] Private GitHub and supported-layout guides are added.
 - [x] Current-head frontend CI passes.
 - [ ] Hosted browser journey confirms authorized private selection through successful artifact build.
@@ -42,7 +43,7 @@ Customers need clear repository compatibility feedback before DavDeploy reads AW
 
 ## Tests / validation performed
 
-- No local test suite was run. Required GitHub Actions checks are pending.
+- No local test suite was run, following the owner's CI-first instruction for this project. Updated GitHub Actions checks are pending.
 - Hosted private-repository browser-to-build behavior remains unverified.
 
 ## Evidence files produced

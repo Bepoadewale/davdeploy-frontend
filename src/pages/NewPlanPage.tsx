@@ -116,6 +116,7 @@ export default function NewPlanPage() {
   const [branches, setBranches] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState('');
+  const [compatibilitySummary, setCompatibilitySummary] = useState('');
   const [error, setError] = useState<PlanningFeedback | null>(null);
   const state = useAsync(
     async (signal) => ({
@@ -189,12 +190,15 @@ export default function NewPlanPage() {
     return () => controller.abort();
   }, [api, installation, repository]);
 
-  const update = (field: keyof FormState, value: string) =>
+  const update = (field: keyof FormState, value: string) => {
+    if (field === 'repository') setCompatibilitySummary('');
     setForm((current) => ({ ...current, [field]: value }));
+  };
 
   async function inspectPublicRepository() {
     setBusy(true);
     setError(null);
+    setCompatibilitySummary('');
     setPublicRepository(null);
     try {
       const result = await api.request<GitHubRepository & { branches: string[] }>(
@@ -229,6 +233,7 @@ export default function NewPlanPage() {
     event.preventDefault();
     setBusy(true);
     setError(null);
+    setCompatibilitySummary('');
     try {
       const selectedRepository =
         repositorySource === 'public' ? publicRepository?.html_url : form.repository;
@@ -275,8 +280,8 @@ export default function NewPlanPage() {
         return;
       }
       const checkedPaths = discovery.compatibility?.supported_paths ?? [];
-      setProgress(
-        `Supported application layout: ${checkedPaths.join(', ') || 'builder validation required'}. Continuing with read-only AWS checks.`,
+      setCompatibilitySummary(
+        `Supported application layout: ${checkedPaths.join(', ') || 'builder validation required'}.`,
       );
       // Reject unsupported source layouts before making even read-only customer AWS calls.
       // Connecting discovers us-east-1. The first plan in another region discovers it,
@@ -669,6 +674,11 @@ export default function NewPlanPage() {
               <div className="notice" role="status">
                 <span className="spinner" />
                 {progress}
+              </div>
+            ) : null}
+            {compatibilitySummary ? (
+              <div className="notice" role="status">
+                {compatibilitySummary}
               </div>
             ) : null}
             <div className="form-actions">
