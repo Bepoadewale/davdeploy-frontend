@@ -33,12 +33,12 @@ Customers need clear repository compatibility feedback before DavDeploy reads AW
 - [x] Unsupported repositories receive actionable guidance before AWS inventory and intent requests.
 - [x] Supported layouts remain visible during later planning progress.
 - [x] Private GitHub and supported-layout guides are added.
-- [x] Frontend CI passed on code head `33f4ed1` in run `52588109833`.
+- [x] Frontend CI passed on code head `33f4ed1` in run `52588109833`; the evidence-only head `b462ef4` passed run `52589829036` on retry after one unrelated test failure.
 - [ ] Hosted browser journey confirms authorized private selection through successful artifact build.
 
 ## Acceptance status
 
-- Implementation and customer documentation are in PR #137; the code head passed CI run `52588109833`. Hosted acceptance is pending.
+- Implementation and customer documentation are in PR #137; code and evidence heads passed their required checks. Hosted acceptance is pending.
 - Private source selection existed before this PR and is reused, not re-certified here.
 
 ## Tests / validation performed
