@@ -3,7 +3,7 @@
 Date: 2026-12-29
 Execution type: GitHub Actions CI only; no local test suite
 Customer repository: none
-Commit: 43e4765
+Commit: bdb8974
 AWS account: none accessed
 AWS region: none
 
@@ -15,14 +15,19 @@ AWS region: none
   Prettier differences in two files.
 - Run `52625658397` passed browser acceptance (19 tests), PR evidence, and secrets. `verify` then
   found a `Date` rendering type error in the request history.
-- The date rendering is corrected with `toLocaleString()`; full verification is pending on the
-  current PR head.
+- Run `52626394572` found two issues in the new coverage: an incomplete cloud-connection fixture
+  and em-dash source copy. The copy was changed to plain punctuation, and the fixture now matches
+  the API's connection fields.
+- Run `52627615243` isolated the remaining fixture issue to a missing GitHub connection `execution`
+  state consumed by the status badge. The fixture was corrected.
+- Run `52629098372` passed the complete `verify`, `browser-acceptance`, `pr-evidence`, and `secrets`
+  jobs on `bdb8974`.
 - No local test suite was run, following the owner's CI-first instruction.
 - No customer data request was submitted and no workload was changed.
 
 ## Result
 
-- Browser acceptance passed on `52625658397`; the newer code still needs a fresh full verify run.
+- Full frontend CI and browser acceptance passed on the current PR head.
 - The code adds validated teardown survivor display, data request history, and truthful pending
   language.
 

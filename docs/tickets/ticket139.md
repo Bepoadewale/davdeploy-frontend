@@ -37,8 +37,8 @@ PR #958.
 
 | Task        | Acceptance criterion                                                                                   | Status                                         |
 | ----------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
-| F10         | Incomplete teardown lists backend-validated survivors; retained/discarded snapshots remain accurate.   | Implemented; CI pending.                       |
-| F15         | Administrators can submit export/deletion requests and view pending status; no false completion claim. | Implemented; backend #958 and CI pending.      |
+| F10         | Incomplete teardown lists backend-validated survivors; retained/discarded snapshots remain accurate.   | Implemented; frontend CI passed; hosted rendering pending. |
+| F15         | Administrators can submit export/deletion requests and view pending status; no false completion claim. | Implemented; frontend CI passed; backend #958 and hosted API pending. |
 | B11 support | Customer offboarding docs explain AWS role-stack and GitHub app removal.                               | Documented; live removal verification pending. |
 
 ## Acceptance status
@@ -49,8 +49,9 @@ perform data export/deletion or remove customer-owned access automatically.
 ## Tests / validation performed
 
 - No local tests were run, following the owner's CI-first instruction.
-- Frontend CI run `52623519559` found missing required PR-ticket headings and Prettier differences.
-  The ticket is being aligned to the enforced format; formatting will be corrected before rerunning.
+- Frontend CI run `52629098372` passed `verify`, `browser-acceptance`, `pr-evidence`, and `secrets`
+  on commit `bdb8974`.
+- Earlier CI findings and fixes are recorded in [`test139.md`](../test/test139.md).
 - No customer data request or workload mutation was sent to production.
 
 ## Evidence files produced
