@@ -2,14 +2,15 @@
 
 ## Commands executed
 
-- Frontend CI `verify` job: remote workflow run `52566188330` passed after Prettier formatting was applied.
-- Frontend CI `browser-acceptance` job: remote workflow run `52566188330` passed.
-- Frontend CI `Cloudflare Pages` and `secrets` checks: passed on run `52566188330`.
+- Frontend CI `verify` job: remote workflow run `52566188330` passed before the Release 1 code update.
+- Frontend CI `browser-acceptance` job: remote workflow run `52566188330` passed before the Release 1 code update.
+- Frontend CI `Cloudflare Pages` and `secrets` checks: passed on run `52566188330` before the Release 1 code update.
 - Frontend CI `pr-evidence` job: failed because the ticket lacked required headings; this commit adds the exact required sections.
+- Current-head CI covering the Release 1 UI change: pending.
 
 ## Result
 
-The browser verification and formatting passed. The PR evidence check needs a fresh run on this commit before the PR is mergeable.
+The earlier browser verification and formatting passed. The current-head CI run must pass before the Release 1 UI change is mergeable.
 
 ## Execution boundary
 

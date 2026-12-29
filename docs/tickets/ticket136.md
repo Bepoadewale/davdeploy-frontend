@@ -20,18 +20,21 @@ Consolidate the frontend readiness work into the same eight releases as the API 
 ## Work planned for the PR
 
 - Align frontend tasks and documentation work to the eight shared releases and stable task IDs.
+- Implement Release 1 permission-gap details and safe repair guidance in the plan review.
 - Verify each task against current behavior before marking it complete.
 - Coordinate browser acceptance evidence with backend releases 1–8.
 
 ## Acceptance criteria
 
 - The eight release names and all frontend task IDs match the backend register.
+- Permission denials show the exact actions and resources plus a safe customer repair instruction.
 - Every frontend task appears exactly once in the canonical register.
 - Future implementation work remains explicitly unverified until its acceptance evidence exists.
 
 ## Acceptance status
 
 - [x] Eight release names and frontend task IDs aligned with backend PR #954.
+- [ ] Release 1 permission-gap rendering passes frontend verification.
 - [x] Remaining browser behavior and customer documentation are marked as work to complete, not as shipped.
 - [ ] The 58-task program is complete; this is the first roadmap PR, not completion evidence.
 
@@ -39,7 +42,8 @@ Consolidate the frontend readiness work into the same eight releases as the API 
 
 - Remote GitHub Actions runs are the validation source for this docs-only PR.
 - The first run found the required test-evidence file missing; it was added.
-- The follow-up run then found the ticket headings did not match the repository's required structure; this update fixes them.
+- The second run found ticket headings did not match repository requirements; corrected.
+- The next CI run covers the permission-gap UI and test added in this follow-up.
 
 ## Evidence files produced
 

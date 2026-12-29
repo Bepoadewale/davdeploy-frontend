@@ -282,14 +282,22 @@ export interface GeneratedPlanPricing {
 }
 
 export interface PermissionPreflight {
-  status: 'PASSED' | 'REQUIRED' | 'ROLE_UPDATE_REQUIRED' | 'UNVERIFIABLE' | string;
+  status:
+    'PASSED' | 'REQUIRED' | 'ROLE_UPDATE_REQUIRED' | 'PERMISSION_GAP' | 'UNVERIFIABLE' | string;
   blocker: string | null;
   role_profile_version?: string;
   access_policy_version?: string;
   checked_at?: string | null;
-  missing_permissions: string[];
+  missing_permissions: (string | PermissionGap)[];
   missing_role_actions: string[];
   role_update: RoleUpdate | null;
+}
+
+/** One AWS action/resource pair the customer role cannot currently perform. */
+export interface PermissionGap {
+  action: string;
+  resource: string;
+  decision: string;
 }
 
 /** The one stack update that brings a connection's AWS access up to date. */
