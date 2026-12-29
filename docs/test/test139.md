@@ -3,7 +3,7 @@
 Date: 2026-12-29
 Execution type: GitHub Actions CI only; no local test suite
 Customer repository: none
-Commit: 99c5f21
+Commit: 43e4765
 AWS account: none accessed
 AWS region: none
 
@@ -13,15 +13,16 @@ AWS region: none
   required section headings. The verify job found Prettier differences in three files.
 - Run `52624839543` passed `browser-acceptance`, `pr-evidence`, and `secrets`; `verify` stopped at
   Prettier differences in two files.
-- The source is now formatted with lockfile Prettier `3.9.10` and includes the support handoff link
-  in commit `99c5f21`; a fresh full verify run is pending.
+- Run `52625658397` passed browser acceptance (19 tests), PR evidence, and secrets. `verify` then
+  found a `Date` rendering type error in the request history.
+- The date rendering is corrected with `toLocaleString()`; full verification is pending on the
+  current PR head.
 - No local test suite was run, following the owner's CI-first instruction.
 - No customer data request was submitted and no workload was changed.
 
 ## Result
 
-- Browser acceptance passed on `52624839543`; the newer code and formatting still need a fresh
-  full verify run.
+- Browser acceptance passed on `52625658397`; the newer code still needs a fresh full verify run.
 - The code adds validated teardown survivor display, data request history, and truthful pending
   language.
 
