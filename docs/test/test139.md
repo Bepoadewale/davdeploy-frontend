@@ -30,6 +30,10 @@ AWS region: none
   acceptance, PR evidence and secrets scans also passed on that head.
 - No local test suite was run, following the owner's CI-first instruction.
 - No customer data request was submitted and no workload was changed.
+- Candidate run `52640427892` passed browser acceptance, PR evidence, secrets scan and Cloudflare
+  Pages. Verify found one stale assertion that expected a deletion button on a developer account;
+  the UI correctly restricts data requests to administrators, so the assertion now verifies the
+  button is absent. A fresh run is pending.
 
 ## Result
 

@@ -1240,7 +1240,9 @@ describe('customer workflows', () => {
     expect(screen.queryByLabelText(/card number/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/private-beta/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/billing-ready/i)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /request deletion/i })).toBeDisabled();
+    expect(
+      screen.queryByRole('button', { name: /request data deletion/i }),
+    ).not.toBeInTheDocument();
   });
 
   it('lets an administrator change another member role and revoke a credential', async () => {

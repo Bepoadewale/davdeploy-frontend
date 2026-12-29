@@ -19,7 +19,10 @@ The client uses existing backend routes:
   `POST /api/v1/onboarding` for a provider-verified identity without an existing membership;
 - workspace: dashboard, members, invitations, usage, subscription, API credentials, support, and
   `POST`/`GET /api/v1/data-lifecycle` for workspace export/deletion requests and their recorded
-  status. A `REQUESTED` state does not mean the export or deletion has been processed;
+  status. A `READY` export has a verified private S3 object; an administrator can call
+  `GET /api/v1/data-lifecycle/{request_id}/download` for a 15-minute link. Exports are capped at
+  25 MiB and 50,000 rows. A `REQUESTED` deletion is still pending review and is not a deletion
+  receipt;
 - GitHub: connection, installations, repositories, and branches;
 - cloud providers: connection onboarding, verification metadata, and disconnect;
 - planning: projects, repository discovery, intents, deployment plans, and customer reviews;

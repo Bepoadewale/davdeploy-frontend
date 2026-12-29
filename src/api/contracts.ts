@@ -375,7 +375,7 @@ export interface UsageSummary {
 export interface DataLifecycleRequest {
   id: string;
   request_type: 'EXPORT' | 'DELETE';
-  state: 'REQUESTED' | 'IN_PROGRESS' | 'COMPLETED' | 'REJECTED' | string;
+  state: 'REQUESTED' | 'PROCESSING' | 'READY' | 'FAILED' | 'COMPLETED' | 'REJECTED' | string;
   created_at?: string | null;
   failure_code?: string | null;
   export?: {
