@@ -1,43 +1,56 @@
 # Ticket 136 — Coordinate eight paid-customer readiness releases
 
-## Goal
+## Problem / goal
 
-Align frontend implementation and customer documentation to the eight shared paid-customer readiness releases. The API repository owns the canonical 58-task register, and this repository owns browser acceptance criteria.
+Consolidate the frontend readiness work into the same eight releases as the API repository, so browser behavior, tests, and customer documentation ship together.
 
 ## Current repo state
 
-- Frontend main at start: dd09abc, with feature work merged through PR #135.
-- The current browser has onboarding, customer plan and operations pages. Public messaging still says multi-cloud even though current hosted blueprints are AWS-only.
-- API repository PR #954 contains the canonical task register and release mapping.
+- Frontend `main` at start: `dd09abc`, with merged work through PR #135.
+- The browser already has onboarding, plan, and operations pages. Several readiness tasks still need implementation or live evidence.
+- Backend PR #954 contains the canonical 58-task register and release mapping.
 
-## Research and references
+## Research / references used
 
-- AGENTS.md
-- README.md
-- API repository docs/PAID_CUSTOMER_READINESS.md
-- API repository docs/CUSTOMER_BETA.md
+- `AGENTS.md`
+- `README.md`
+- Backend `docs/PAID_CUSTOMER_READINESS.md`
+- Backend `docs/CUSTOMER_BETA.md`
 
-## Planned work
+## Work planned for the PR
 
-- Align browser and public-documentation items to the shared release and task IDs.
-- Verify each task against current frontend behavior and existing documentation before implementing it.
-- Coordinate frontend acceptance evidence with backend releases 1–8.
+- Align frontend tasks and documentation work to the eight shared releases and stable task IDs.
+- Verify each task against current behavior before marking it complete.
+- Coordinate browser acceptance evidence with backend releases 1–8.
 
 ## Acceptance criteria
 
-- [x] Eight release names and their frontend task IDs align with backend PR #954.
-- [ ] Browser task status reflects actual shipped behavior and linked API dependencies.
-- [ ] Each frontend release has customer-facing acceptance evidence.
-- [ ] Remaining releases are completed and their task status verified.
+- The eight release names and all frontend task IDs match the backend register.
+- Every frontend task appears exactly once in the canonical register.
+- Future implementation work remains explicitly unverified until its acceptance evidence exists.
 
-## Validation
+## Acceptance status
 
-Documentation bootstrap only. The repository's PR evidence workflow still requires a test evidence file for this pull request; it records the CI validation and its limits.
+- [x] Eight release names and frontend task IDs aligned with backend PR #954.
+- [x] Remaining browser behavior and customer documentation are marked as work to complete, not as shipped.
+- [ ] The 58-task program is complete; this is the first roadmap PR, not completion evidence.
+
+## Tests / validation performed
+
+- Remote GitHub Actions runs are the validation source for this docs-only PR.
+- The first run found the required test-evidence file missing; it was added.
+- The follow-up run then found the ticket headings did not match the repository's required structure; this update fixes them.
+
+## Evidence files produced
+
+- `docs/PAID_CUSTOMER_READINESS.md`
+- `docs/tickets/ticket136.md`
+- `docs/test/test136.md`
 
 ## Boundaries
 
-The frontend does not authorize tenant access, select authoritative infrastructure, calculate authoritative prices, approve plans, access cloud secrets or execute infrastructure.
+This PR documents readiness work. It does not change runtime behavior or claim that any customer journey is live-certified.
 
-## Follow-up
+## Follow-up work
 
-Keep the shared task IDs stable across both repositories and update the roadmap as each release ships.
+Implement the coordinated releases, update task status only when code or customer-facing evidence proves completion, and close this umbrella work only after all 58 tasks are verified.
