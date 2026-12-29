@@ -49,6 +49,10 @@ const verifiedAwsConnection = {
 describe('customer workflows', () => {
   it('completes the supported repository-to-review planning contract', async () => {
     auth.profile.user.role = 'developer';
+    let releaseInventory: (() => void) | undefined;
+    const inventoryReady = new Promise<unknown>((resolve) => {
+      releaseInventory = () => resolve([{ region: 'us-east-1' }]);
+    });
     auth.api.request.mockImplementation((path: string) => {
       if (path === '/api/v1/github/connection')
         return Promise.resolve({
@@ -69,10 +73,14 @@ describe('customer workflows', () => {
         return Promise.resolve({ id: 'project-1', name: 'project-1' });
       if (path.endsWith('/repository-discovery'))
         return Promise.resolve({
-          compatibility: { status: 'SUPPORTED_LAYOUT_FOUND', limitations: [] },
+          compatibility: {
+            status: 'SUPPORTED_LAYOUT_FOUND',
+            supported_paths: ['Dockerfile'],
+            limitations: [],
+          },
           evidence: [],
         });
-      if (path.endsWith('/inventory-snapshots')) return Promise.resolve([{ region: 'us-east-1' }]);
+      if (path.endsWith('/inventory-snapshots')) return inventoryReady;
       if (path === '/api/v1/intents') return Promise.resolve({ id: 'intent-1' });
       if (path === '/api/v1/intents/intent-1/plans')
         return Promise.resolve({
@@ -96,6 +104,9 @@ describe('customer workflows', () => {
     await user.type(screen.getByRole('textbox', { name: 'Project name' }), 'Support API');
     await user.type(screen.getByRole('textbox', { name: 'AWS account ID' }), '123456789012');
     await user.click(screen.getByRole('button', { name: /analyze and create plan/i }));
+    expect(await screen.findByText('Supported application layout: Dockerfile.')).toBeVisible();
+    expect(screen.getByText('Discovering us-east-1 in your AWS account…')).toBeVisible();
+    releaseInventory?.();
     expect(await screen.findByText('Review opened')).toBeInTheDocument();
     expect(auth.api.request).toHaveBeenCalledWith(
       '/api/v1/projects',
