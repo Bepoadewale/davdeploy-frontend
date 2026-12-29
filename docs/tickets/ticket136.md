@@ -43,7 +43,8 @@ Consolidate the frontend readiness work into the same eight releases as the API 
 - Remote GitHub Actions runs are the validation source for this docs-only PR.
 - The first run found the required test-evidence file missing; it was added.
 - The second run found ticket headings did not match repository requirements; corrected.
-- Current implementation commit `49c58dc` passed `verify`, `browser-acceptance`, `pr-evidence`, `secrets`, and Cloudflare Pages in run `52569956516`.
+- Implementation commit `49c58dc` passed `verify`, `browser-acceptance`, `pr-evidence`, `secrets`, and Cloudflare Pages in run `52569956516`.
+- Evidence update commit `cd7e3f2` passed all five checks again in run `52570506235`.
 
 ## Evidence files produced
 
