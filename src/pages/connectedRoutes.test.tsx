@@ -578,7 +578,8 @@ describe('authenticated connected-route acceptance', () => {
 
   it('explains the remaining customer-owned AWS access before disconnecting metadata', async () => {
     state.api.request.mockImplementation((path: string) => {
-      if (path === '/api/v1/github/connection') return Promise.resolve({ installations: [] });
+      if (path === '/api/v1/github/connection')
+        return Promise.resolve({ execution: 'LIVE_READ_ONLY', installations: [] });
       if (path === '/api/v1/cloud-connections')
         return Promise.resolve([
           {
