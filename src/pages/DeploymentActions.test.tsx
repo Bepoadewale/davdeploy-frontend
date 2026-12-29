@@ -212,7 +212,7 @@ describe('deploy and teardown actions on an approved revision', () => {
     const user = userEvent.setup();
     renderPlan();
     expect(
-      await screen.findByText(/your deploy role needs an update before this plan can be approved/i),
+      await screen.findByText(/your deploy role is missing 2 actions this plan needs/i),
     ).toBeVisible();
     expect(screen.getByText('dynamodb:CreateTable')).toBeVisible();
     expect(screen.getByText('sqs:CreateQueue')).toBeVisible();

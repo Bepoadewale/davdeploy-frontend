@@ -858,10 +858,18 @@ function PreflightResult({
         <p>Your deploy role has every permission this plan needs.</p>
       ) : preflight.status === 'ROLE_UPDATE_REQUIRED' ? (
         <>
-          <p>
-            Your deploy role needs an update before this plan can be approved. The update adds the
-            missing actions listed below.
-          </p>
+          {missingRoleActions.length ? (
+            <p>
+              Your deploy role is missing {missingRoleActions.length} action
+              {missingRoleActions.length === 1 ? '' : 's'} this plan needs. One update adds all of
+              them.
+            </p>
+          ) : (
+            <p>
+              Your deploy role profile is out of date. Apply the stack update below before approving
+              this plan.
+            </p>
+          )}
           {missingRoleActions.length ? (
             <ul aria-label="Missing permissions">
               {missingRoleActions.map((action) => (
