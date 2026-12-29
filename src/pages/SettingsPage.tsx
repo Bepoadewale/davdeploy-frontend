@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import type {
   ApiCredentialSummary,
+  DataLifecycleDownloadLink,
   DataLifecycleRequest,
   SupportTicket,
   UsageSummary,
@@ -51,6 +52,7 @@ export default function SettingsPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [exportLinks, setExportLinks] = useState<Record<string, DataLifecycleDownloadLink>>({});
   const [supportState, setSupportState] = useState('');
   const supportTickets = useMemo(
     () =>
@@ -220,12 +222,28 @@ export default function SettingsPage() {
       });
       setMessage(
         requestType === 'EXPORT'
-          ? 'Export request recorded. It is not ready yet; check its status below.'
+          ? 'Export request recorded. It will be prepared automatically; check its status below.'
           : 'Deletion request recorded. No workspace data has been deleted yet; check its status below.',
       );
       state.reload();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Data request failed.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function getExportDownload(requestId: string) {
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const link = await api.request<DataLifecycleDownloadLink>(
+        `/api/v1/data-lifecycle/${encodeURIComponent(requestId)}/download`,
+      );
+      setExportLinks((current) => ({ ...current, [requestId]: link }));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Download link could not be created.');
     } finally {
       setBusy(false);
     }
@@ -376,8 +394,10 @@ export default function SettingsPage() {
                 <p className="eyebrow">Workspace data</p>
                 <h2 id="data-lifecycle-heading">Export or delete workspace data</h2>
                 <p>
-                  These requests are reviewed by support. Submitting a request does not export or
-                  delete data. Keep this page open to check its recorded status.
+                  Export files are stored privately and become eligible for cleanup after seven
+                  days; cleanup can take longer. Each download link expires after 15 minutes.
+                  Exports are limited to 25 MiB and 50,000 records. Deletion requests remain pending
+                  review; no workspace data is deleted until the request is processed.
                 </p>
                 <div className="button-row">
                   <button
@@ -407,6 +427,35 @@ export default function SettingsPage() {
                         {request.created_at
                           ? serverDate(request.created_at).toLocaleString()
                           : 'Date unavailable'}{' '}
+                        {request.request_type === 'EXPORT' && request.state === 'READY' ? (
+                          <>
+                            {' '}
+                            {request.export?.expires_at ? (
+                              <span>
+                                File available until{' '}
+                                {serverDate(request.export.expires_at).toLocaleString()}.{' '}
+                              </span>
+                            ) : null}
+                            {exportLinks[request.id] ? (
+                              <a href={exportLinks[request.id].url}>
+                                Download file (link expires{' '}
+                                {serverDate(exportLinks[request.id].expires_at).toLocaleString()})
+                              </a>
+                            ) : (
+                              <button
+                                className="button button-quiet"
+                                disabled={busy}
+                                type="button"
+                                onClick={() => void getExportDownload(request.id)}
+                              >
+                                Get download link
+                              </button>
+                            )}
+                          </>
+                        ) : null}
+                        {request.request_type === 'EXPORT' && request.state === 'FAILED' ? (
+                          <span>Export could not be prepared. Contact support with this request ID.</span>
+                        ) : null}{' '}
                         <a
                           href={`mailto:support@davdeploy.tech?subject=${encodeURIComponent(
                             `${request.request_type} request ${request.id}`,
@@ -500,56 +549,6 @@ export default function SettingsPage() {
                 DavDeploy requires an authenticator app with your password. Set it up during your
                 first password sign-in, then use a fresh code from the app each time you sign in.
               </p>
-            </section>
-            <section className="panel">
-              <p className="eyebrow">Privacy</p>
-              <h2>Data lifecycle requests</h2>
-              <p className="muted">
-                Export and deletion are controlled workflows, not immediate browser-side operations.
-              </p>
-              <div className="button-row">
-                <button
-                  className="button button-secondary"
-                  disabled={busy}
-                  type="button"
-                  onClick={() =>
-                    void action(
-                      () =>
-                        api.request('/api/v1/data-lifecycle', {
-                          method: 'POST',
-                          retrySafe: false,
-                          body: { request_type: 'EXPORT' },
-                        }),
-                      'Export request queued for operator review.',
-                    )
-                  }
-                >
-                  Request export
-                </button>
-                <button
-                  className="button button-danger"
-                  disabled={busy || !admin}
-                  type="button"
-                  onClick={() => {
-                    if (
-                      window.confirm(
-                        'Request workspace data deletion? The backend still controls approval and retention.',
-                      )
-                    )
-                      void action(
-                        () =>
-                          api.request('/api/v1/data-lifecycle', {
-                            method: 'POST',
-                            retrySafe: false,
-                            body: { request_type: 'DELETE' },
-                          }),
-                        'Deletion request queued for operator review.',
-                      );
-                  }}
-                >
-                  Request deletion
-                </button>
-              </div>
             </section>
             <section className="panel" id="support-requests">
               <p className="eyebrow">Support</p>

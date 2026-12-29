@@ -377,6 +377,19 @@ export interface DataLifecycleRequest {
   request_type: 'EXPORT' | 'DELETE';
   state: 'REQUESTED' | 'IN_PROGRESS' | 'COMPLETED' | 'REJECTED' | string;
   created_at?: string | null;
+  failure_code?: string | null;
+  export?: {
+    sha256: string;
+    byte_count: number;
+    expires_at: string;
+    format_version: number;
+  } | null;
+}
+
+export interface DataLifecycleDownloadLink {
+  request_id: string;
+  url: string;
+  expires_at: string;
 }
 
 export interface SupportTicket {
