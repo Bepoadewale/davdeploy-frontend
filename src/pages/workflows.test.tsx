@@ -1128,6 +1128,10 @@ describe('customer workflows', () => {
     );
     expect(await screen.findByText(/Data deletion —/)).toBeInTheDocument();
     expect(screen.getByText('REQUESTED')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Contact support' })).toHaveAttribute(
+      'href',
+      'mailto:support@davdeploy.tech?subject=DELETE%20request%20request-1',
+    );
   });
 
   it('filters support history by status without exposing internal requester IDs', async () => {

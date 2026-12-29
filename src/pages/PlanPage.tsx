@@ -580,11 +580,11 @@ function ApprovedProgress({
       : describeNextStep(currentApplyRecord, teardownRecord);
   const hasRecordedOperation = Boolean(
     generatedRun ||
-      latestPlanRecord ||
-      generatedApplyRun ||
-      generatedTeardownRun ||
-      applyRecord ||
-      teardownRecord,
+    latestPlanRecord ||
+    generatedApplyRun ||
+    generatedTeardownRun ||
+    applyRecord ||
+    teardownRecord,
   );
   return (
     <section className="approved-progress" aria-labelledby="deployment-progress-title">

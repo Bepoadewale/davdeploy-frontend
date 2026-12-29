@@ -404,7 +404,14 @@ export default function SettingsPage() {
                       <li key={request.id}>
                         {request.request_type === 'EXPORT' ? 'Data export' : 'Data deletion'} —{' '}
                         <StatusBadge state={request.state} />{' '}
-                        {request.created_at ? serverDate(request.created_at) : 'Date unavailable'}
+                        {request.created_at ? serverDate(request.created_at) : 'Date unavailable'}{' '}
+                        <a
+                          href={`mailto:support@davdeploy.tech?subject=${encodeURIComponent(
+                            `${request.request_type} request ${request.id}`,
+                          )}`}
+                        >
+                          Contact support
+                        </a>
                       </li>
                     ))}
                   </ul>
