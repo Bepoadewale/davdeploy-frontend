@@ -11,7 +11,9 @@ you do not strand a live workload:
 3. In the customer AWS account, delete the DavDeploy CloudFormation stack. For the current
    one-stack connection, its name is `davdeploy-Connect-<connection-id>`. For older connections,
    remove the `davdeploy-Discovery-…`, `davdeploy-Plan-…`, and `davdeploy-NovaApply-…` stacks that
-   hold the roles. Do not remove a stack while a workload still needs it for teardown.
+   hold the roles. Verify `DELETE_COMPLETE` for each stack and confirm its DavDeploy IAM roles are
+   absent. If deletion fails, contact support with the response request ID if available; do not
+   remove individual role resources while a workload still needs them for teardown.
 4. In the customer GitHub organization, uninstall the DavDeploy app from **Settings → GitHub
    Apps → Installed GitHub Apps**. Restrict the app to only the repositories it needs before
    uninstalling if you are keeping it for another workspace.
