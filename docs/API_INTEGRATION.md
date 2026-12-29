@@ -18,7 +18,8 @@ The client uses existing backend routes:
 - identity: `POST /api/v1/auth/local-login` (development only), `GET /api/v1/me`, and
   `POST /api/v1/onboarding` for a provider-verified identity without an existing membership;
 - workspace: dashboard, members, invitations, usage, subscription, API credentials, support, and
-  data lifecycle under `/api/v1`;
+  `POST`/`GET /api/v1/data-lifecycle` for workspace export/deletion requests and their recorded
+  status. A `REQUESTED` state does not mean the export or deletion has been processed;
 - GitHub: connection, installations, repositories, and branches;
 - cloud providers: connection onboarding, verification metadata, and disconnect;
 - planning: projects, repository discovery, intents, deployment plans, and customer reviews;

@@ -635,7 +635,7 @@ function ApprovedProgress({
         <div className="approved-next-step current-deployment-status" role="status">
           <span className="eyebrow">Current status</span>
           <strong>{nextStep.title}</strong>
-          <p>{nextStep.description}</p>
+          <div className="deployment-next-step-description">{nextStep.description}</div>
           {endpoint ? (
             <p>
               Live at{' '}
@@ -964,7 +964,7 @@ function describeNextStep(
   };
 }
 
-type NextStep = { title: string; description: string; followUp: ReactNode };
+type NextStep = { title: string; description: ReactNode; followUp: ReactNode };
 
 const historyLink = (
   <>
@@ -1034,8 +1034,27 @@ function describeNovaNextStep(
       case 'TEARDOWN_INCOMPLETE':
         return {
           title: 'Teardown is incomplete',
-          description:
-            'The teardown finished, but some resources are still present in your AWS account.',
+          description: (
+            <>
+              <p>
+                The teardown finished, but some resources are still present or could not be
+                verified in your AWS account.
+              </p>
+              {operation.teardown_outcome?.survivors.length ? (
+                <section aria-label="Resources remaining after teardown">
+                  <h3>Resources needing follow-up</h3>
+                  <ul>
+                    {operation.teardown_outcome.survivors.map((resource) => (
+                      <li key={`${resource.kind}:${resource.name}`}>
+                        <code>{resource.name}</code> — {resource.kind.replaceAll('_', ' ')}:{' '}
+                        {resource.code.replaceAll('_', ' ').toLowerCase()}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
+            </>
+          ),
           followUp: supportLink,
         };
       default:

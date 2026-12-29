@@ -1067,6 +1067,7 @@ describe('customer workflows', () => {
       if (path.endsWith('/members')) return Promise.resolve([]);
       if (path.endsWith('/workspace/invitations')) return Promise.resolve([]);
       if (path.endsWith('/usage')) return Promise.resolve({});
+      if (path === '/api/v1/data-lifecycle') return Promise.resolve([]);
       if (path === '/api/v1/support/tickets' && !options?.method)
         return Promise.resolve([
           {
@@ -1097,12 +1098,44 @@ describe('customer workflows', () => {
     );
   });
 
+  it('records a deletion request and shows that processing is still pending', async () => {
+    auth.profile.user.role = 'administrator';
+    let requests: Array<{ id: string; request_type: 'EXPORT' | 'DELETE'; state: string }> = [];
+    auth.api.request.mockImplementation((path: string, options?: { method?: string; body?: unknown }) => {
+      if (path.endsWith('/members') || path.endsWith('/workspace/invitations'))
+        return Promise.resolve([]);
+      if (path.endsWith('/usage')) return Promise.resolve({});
+      if (path === '/api/v1/data-lifecycle' && !options?.method)
+        return Promise.resolve(requests);
+      if (path === '/api/v1/data-lifecycle' && options?.method === 'POST') {
+        requests = [{ id: 'request-1', request_type: 'DELETE', state: 'REQUESTED' }];
+        return Promise.resolve(requests[0]);
+      }
+      if (path === '/api/v1/support/tickets') return Promise.resolve([]);
+      return Promise.reject(new Error(`Unexpected ${path}`));
+    });
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <SettingsPage />
+      </MemoryRouter>,
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Request data deletion' }));
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'No workspace data has been deleted yet',
+    );
+    expect(await screen.findByText(/Data deletion —/)).toBeInTheDocument();
+    expect(screen.getByText('REQUESTED')).toBeInTheDocument();
+  });
+
   it('filters support history by status without exposing internal requester IDs', async () => {
     auth.profile.user.role = 'administrator';
     auth.api.request.mockImplementation((path: string) => {
       if (path.endsWith('/members') || path.endsWith('/workspace/invitations'))
         return Promise.resolve([]);
       if (path.endsWith('/usage')) return Promise.resolve({});
+      if (path === '/api/v1/data-lifecycle') return Promise.resolve([]);
       if (path === '/api/v1/support/tickets')
         return Promise.resolve([
           {
@@ -1178,6 +1211,7 @@ describe('customer workflows', () => {
           ]);
         if (path === '/api/v1/workspace/invitations') return Promise.resolve([]);
         if (path.endsWith('/usage')) return Promise.resolve({});
+        if (path === '/api/v1/data-lifecycle') return Promise.resolve([]);
         if (path === '/api/v1/support/tickets') return Promise.resolve([]);
         if (path === '/api/v1/workspace/members/teammate')
           return Promise.resolve({ subject: 'teammate', role: 'operator' });
@@ -1272,6 +1306,7 @@ describe('customer workflows', () => {
           },
         ]);
       if (path.endsWith('/usage')) return Promise.resolve({});
+      if (path === '/api/v1/data-lifecycle') return Promise.resolve([]);
       if (path === '/api/v1/support/tickets') return Promise.resolve([]);
       if (path.endsWith('/resend') || path.endsWith('/cancel')) return Promise.resolve({});
       return Promise.reject(new Error(`Unexpected ${path}`));

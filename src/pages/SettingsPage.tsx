@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import type {
   ApiCredentialSummary,
+  DataLifecycleRequest,
   SupportTicket,
   UsageSummary,
   WorkspaceInvitation,
@@ -36,6 +37,9 @@ export default function SettingsPage() {
             .catch(() => null)
         : [],
       usage: await api.request<UsageSummary>('/api/v1/usage', { signal }),
+      dataLifecycle: admin
+        ? await api.request<DataLifecycleRequest[]>('/api/v1/data-lifecycle', { signal })
+        : [],
       supportTickets: await api.request<SupportTicket[]>('/api/v1/support/tickets', { signal }),
     }),
     [admin, api],
@@ -204,6 +208,29 @@ export default function SettingsPage() {
     }
   }
 
+  async function requestDataLifecycle(requestType: DataLifecycleRequest['request_type']) {
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      await api.request<DataLifecycleRequest>('/api/v1/data-lifecycle', {
+        method: 'POST',
+        retrySafe: false,
+        body: { request_type: requestType },
+      });
+      setMessage(
+        requestType === 'EXPORT'
+          ? 'Export request recorded. It is not ready yet; check its status below.'
+          : 'Deletion request recorded. No workspace data has been deleted yet; check its status below.',
+      );
+      state.reload();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Data request failed.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function updateSupportTicket(ticketId: string, stateValue: string) {
     await action(
       () =>
@@ -344,6 +371,48 @@ export default function SettingsPage() {
               <h2>Metered product activity</h2>
               <ReadableData value={state.data.usage} />
             </section>
+            {admin ? (
+              <section className="panel" aria-labelledby="data-lifecycle-heading">
+                <p className="eyebrow">Workspace data</p>
+                <h2 id="data-lifecycle-heading">Export or delete workspace data</h2>
+                <p>
+                  These requests are reviewed by support. Submitting a request does not export or
+                  delete data. Keep this page open to check its recorded status.
+                </p>
+                <div className="button-row">
+                  <button
+                    className="button button-secondary"
+                    disabled={busy}
+                    onClick={() => void requestDataLifecycle('EXPORT')}
+                    type="button"
+                  >
+                    Request data export
+                  </button>
+                  <button
+                    className="button button-secondary"
+                    disabled={busy}
+                    onClick={() => void requestDataLifecycle('DELETE')}
+                    type="button"
+                  >
+                    Request data deletion
+                  </button>
+                </div>
+                <h3>Request history</h3>
+                {state.data.dataLifecycle.length ? (
+                  <ul aria-label="Workspace data request history">
+                    {state.data.dataLifecycle.map((request) => (
+                      <li key={request.id}>
+                        {request.request_type === 'EXPORT' ? 'Data export' : 'Data deletion'} —{' '}
+                        <StatusBadge state={request.state} />{' '}
+                        {request.created_at ? serverDate(request.created_at) : 'Date unavailable'}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="muted">No workspace data requests have been recorded.</p>
+                )}
+              </section>
+            ) : null}
             <section className="panel">
               <p className="eyebrow">Developer access</p>
               <h2>Scoped API credential</h2>

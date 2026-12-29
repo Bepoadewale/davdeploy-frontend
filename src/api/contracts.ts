@@ -250,7 +250,23 @@ export interface GeneratedPlanApplyRunSummary {
   endpoint?: string | null;
   /** What a finished teardown did with each deleted database's final snapshot. */
   database_snapshots?: DatabaseSnapshot[];
+  /** Customer safe resource-by-resource outcome from the verified teardown record. */
+  teardown_outcome?: TeardownOutcome | null;
   execution_boundary?: string;
+}
+
+export interface TeardownResourceFinding {
+  kind: string;
+  name: string;
+  code: 'STILL_PRESENT' | 'UNVERIFIED' | 'NOT_RETAINED' | 'RETAINED' | 'DISCARDED';
+}
+
+export interface TeardownOutcome {
+  status: 'DESTROYED_VERIFIED' | 'TEARDOWN_INCOMPLETE';
+  checked: number;
+  survivors: TeardownResourceFinding[];
+  retained: TeardownResourceFinding[];
+  discarded: TeardownResourceFinding[];
 }
 
 export interface DatabaseSnapshot {
@@ -354,6 +370,13 @@ export interface WorkspaceMember {
 
 export interface UsageSummary {
   [key: string]: unknown;
+}
+
+export interface DataLifecycleRequest {
+  id: string;
+  request_type: 'EXPORT' | 'DELETE';
+  state: 'REQUESTED' | 'IN_PROGRESS' | 'COMPLETED' | 'REJECTED' | string;
+  created_at?: string | null;
 }
 
 export interface SupportTicket {
