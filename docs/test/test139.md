@@ -48,3 +48,6 @@ repository, or production workspace was accessed.
   be verified in the browser.
 - The product records export/deletion requests but does not yet process them or deliver a file.
 - Customer-owned AWS roles and GitHub App access must be removed in their owner consoles.
+- Release 4 candidate run `52639957805` passed browser acceptance, PR evidence, secrets scan, and
+  Cloudflare Pages. Verify failed only because Prettier needed formatting in `SettingsPage.tsx` and
+  this ticket; those formatting corrections are now committed for a fresh run.

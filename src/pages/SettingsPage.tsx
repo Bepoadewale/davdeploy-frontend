@@ -454,7 +454,9 @@ export default function SettingsPage() {
                           </>
                         ) : null}
                         {request.request_type === 'EXPORT' && request.state === 'FAILED' ? (
-                          <span>Export could not be prepared. Contact support with this request ID.</span>
+                          <span>
+                            Export could not be prepared. Contact support with this request ID.
+                          </span>
                         ) : null}{' '}
                         <a
                           href={`mailto:support@davdeploy.tech?subject=${encodeURIComponent(

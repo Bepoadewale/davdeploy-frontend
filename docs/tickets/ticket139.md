@@ -36,11 +36,11 @@ PR #958.
 
 ## Acceptance criteria
 
-| Task        | Acceptance criterion                                                                                   | Status                                                                |
-| ----------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| F10         | Incomplete teardown lists backend-validated survivors; retained/discarded snapshots remain accurate.   | Implemented; frontend CI passed; hosted rendering pending.            |
-| F15         | Administrators can request exports/deletion, track status and download a verified ready export. | Request history and pending/failed language are implemented; `READY` exports display size/hash metadata and can request a 15-minute link. New UI changes are pending CI; backend #958 and hosted API pending. |
-| B11 support | Customer offboarding docs explain AWS role-stack and GitHub app removal.                               | Documented; live removal verification pending.                        |
+| Task        | Acceptance criterion                                                                                 | Status                                                                                                                                                                                                        |
+| ----------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F10         | Incomplete teardown lists backend-validated survivors; retained/discarded snapshots remain accurate. | Implemented; frontend CI passed; hosted rendering pending.                                                                                                                                                    |
+| F15         | Administrators can request exports/deletion, track status and download a verified ready export.      | Request history and pending/failed language are implemented; `READY` exports display size/hash metadata and can request a 15-minute link. New UI changes are pending CI; backend #958 and hosted API pending. |
+| B11 support | Customer offboarding docs explain AWS role-stack and GitHub app removal.                             | Documented; live removal verification pending.                                                                                                                                                                |
 
 ## Acceptance status
 
