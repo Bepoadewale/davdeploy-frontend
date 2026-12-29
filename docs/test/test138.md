@@ -3,7 +3,7 @@
 Date: 2026-12-29
 Execution type: GitHub Actions CI; no local tests
 Customer repository: none; DavDeploy browser only
-Commit: b951a63
+Commit: 4f557cf
 AWS account: none accessed
 AWS region: none
 
@@ -16,14 +16,18 @@ No AWS resources were created by this frontend PR or its CI.
 - Frontend GitHub Actions run `52614207520` ran verification and browser
   acceptance. Browser acceptance passed; verification stopped at formatting,
   and PR evidence stopped because the ticket headings did not match the
-  required convention. These issues are being corrected.
+  required convention.
+- Frontend GitHub Actions run `52615300907` passed verification and browser
+  acceptance. The PR-evidence check failed because it requires the exact
+  `## Result` and `## Known limitations` headings. Those markers are corrected
+  in this commit; the complete rerun is pending.
 - No local tests were run, following the owner's CI-first instruction.
 
-## Observed result
+## Result
 
-The first CI run found two correctable issues: Prettier formatting and the
-ticket's required `## Problem / goal` heading. The fix is being sent through a
-new full run.
+The source and browser checks passed in run `52615300907`; only the evidence
+heading check failed. The corrected evidence is being sent through a complete
+rerun.
 
 ## Execution boundary
 
@@ -40,7 +44,7 @@ test can avoid starting any workload; never approve or apply a customer plan.
 
 No resources were created, so no teardown was needed.
 
-## Final boundary
+## Known limitations
 
 - Hosted response rendering is not certified until backend #957 is deployed.
 - This evidence does not certify AWS permissions, customer workload apply,
