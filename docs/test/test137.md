@@ -4,10 +4,11 @@
 
 - Remote GitHub Actions checks: pending for draft PR #137.
 - No local test suite was run; validation will use the required CI workflow.
+- Initial frontend CI run `52581025151` found Prettier formatting issues in the supported-app guide and browser tests. Both were formatted; a fresh current-head run is required.
 
 ## Result
 
-No current-head CI result is available yet. Browser workflow changes are committed and await GitHub CI.
+The initial verify job stopped at formatting; browser acceptance, PR evidence, secrets and Cloudflare Pages passed. Formatting is fixed in the current branch; a fresh current-head verify run is pending.
 
 ## Execution boundary
 

@@ -395,7 +395,9 @@ describe('customer workflows', () => {
         return Promise.resolve({
           compatibility: {
             status: 'UNSUPPORTED_LAYOUT',
-            limitations: ['Use a root Dockerfile, index.py, index.html, or package.json with a build script.'],
+            limitations: [
+              'Use a root Dockerfile, index.py, index.html, or package.json with a build script.',
+            ],
           },
           evidence: [],
         });
