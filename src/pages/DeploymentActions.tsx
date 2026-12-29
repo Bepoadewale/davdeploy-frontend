@@ -849,7 +849,8 @@ function PreflightResult({
   busy: boolean;
   onCheck: () => void;
 }) {
-  const missing = [...preflight.missing_permissions, ...preflight.missing_role_actions];
+  const missingRoleActions = preflight.missing_role_actions;
+  const missingPermissions = preflight.missing_permissions;
   return (
     <div className="permission-preflight">
       <strong>Deploy role permissions</strong>
@@ -857,13 +858,21 @@ function PreflightResult({
         <p>Your deploy role has every permission this plan needs.</p>
       ) : preflight.status === 'ROLE_UPDATE_REQUIRED' ? (
         <>
-          <p>
-            Your deploy role is missing {missing.length} permission
-            {missing.length === 1 ? '' : 's'} this plan needs. One role update adds all of them.
-          </p>
-          {missing.length ? (
+          {missingRoleActions.length ? (
+            <p>
+              Your deploy role is missing {missingRoleActions.length} action
+              {missingRoleActions.length === 1 ? '' : 's'} this plan needs. One update adds all of
+              them.
+            </p>
+          ) : (
+            <p>
+              Your deploy role profile is out of date. Apply the stack update below before approving
+              this plan.
+            </p>
+          )}
+          {missingRoleActions.length ? (
             <ul aria-label="Missing permissions">
-              {missing.map((action) => (
+              {missingRoleActions.map((action) => (
                 <li key={action}>
                   <code>{action}</code>
                 </li>
@@ -871,6 +880,40 @@ function PreflightResult({
             </ul>
           ) : null}
           {preflight.role_update ? <RoleUpdateInstructions update={preflight.role_update} /> : null}
+        </>
+      ) : preflight.status === 'PERMISSION_GAP' ? (
+        <>
+          <p>
+            This plan needs {missingPermissions.length} AWS permission
+            {missingPermissions.length === 1 ? '' : 's'} that the connected account currently
+            denies. Ask the AWS account administrator to review the actions and resources below,
+            including any permission boundary or organization policy, then check again.
+          </p>
+          {missingPermissions.length ? (
+            <ul aria-label="Missing permissions">
+              {missingPermissions.map((permission, index) => {
+                const gap = typeof permission === 'string' ? { action: permission } : permission;
+                return (
+                  <li key={`${gap.action}-${'resource' in gap ? gap.resource : index}`}>
+                    <code>{gap.action}</code>
+                    {'resource' in gap ? (
+                      <>
+                        {' on '}
+                        <code>{gap.resource}</code>
+                        {' ('}
+                        <code>{gap.decision}</code>
+                        {')'}
+                      </>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+          <p>
+            DavDeploy will not retry deployment with broader access. Re-run the permission check
+            after the AWS policy is corrected.
+          </p>
         </>
       ) : preflight.status === 'REQUIRED' ? (
         <p>Not checked yet for this plan.</p>

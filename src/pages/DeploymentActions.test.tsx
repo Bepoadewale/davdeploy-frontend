@@ -200,8 +200,8 @@ describe('deploy and teardown actions on an approved revision', () => {
         permission_preflight: {
           status: 'ROLE_UPDATE_REQUIRED',
           blocker: 'ROLE_UPDATE_REQUIRED',
-          missing_permissions: ['dynamodb:CreateTable', 'sqs:CreateQueue'],
-          missing_role_actions: [],
+          missing_permissions: [],
+          missing_role_actions: ['dynamodb:CreateTable', 'sqs:CreateQueue'],
           role_update: {
             template_url: 'https://templates.example/apply-role.yaml',
             stack_name: 'davdeploy-NovaApply-connection-1',
@@ -211,7 +211,9 @@ describe('deploy and teardown actions on an approved revision', () => {
     });
     const user = userEvent.setup();
     renderPlan();
-    expect(await screen.findByText(/missing 2 permissions/i)).toBeVisible();
+    expect(
+      await screen.findByText(/your deploy role is missing 2 actions this plan needs/i),
+    ).toBeVisible();
     expect(screen.getByText('dynamodb:CreateTable')).toBeVisible();
     expect(screen.getByText('sqs:CreateQueue')).toBeVisible();
     expect(screen.getByRole('link', { name: 'davdeploy-NovaApply-connection-1' })).toHaveAttribute(
@@ -226,6 +228,36 @@ describe('deploy and teardown actions on an approved revision', () => {
         expect.objectContaining({ method: 'POST' }),
       ),
     );
+  });
+
+  it('shows permission gaps with affected resources and explains the customer repair path', async () => {
+    mockApi({
+      plans: [planRun()],
+      artifactDetail: artifact({
+        approval_allowed: false,
+        approval_blockers: ['PERMISSION_PREFLIGHT_FAILED'],
+        permission_preflight: {
+          status: 'PERMISSION_GAP',
+          blocker: 'PERMISSION_PREFLIGHT_FAILED',
+          missing_permissions: [
+            {
+              action: 'kms:DescribeKey',
+              resource: 'arn:aws:kms:us-east-1:123456789012:key/example',
+              decision: 'explicitDeny',
+            },
+          ],
+          missing_role_actions: [],
+          role_update: null,
+        },
+      }),
+    });
+    renderPlan();
+    expect(await screen.findByText(/ask the aws account administrator to review/i)).toBeVisible();
+    expect(screen.getByText('kms:DescribeKey')).toBeVisible();
+    expect(screen.getByText('arn:aws:kms:us-east-1:123456789012:key/example')).toBeVisible();
+    expect(screen.getByText('explicitDeny')).toBeVisible();
+    expect(screen.getByText(/will not retry deployment with broader access/i)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Approve this plan' })).not.toBeInTheDocument();
   });
 
   it('leaves approval to an administrator', async () => {
