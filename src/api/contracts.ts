@@ -103,6 +103,7 @@ export interface GitHubRepository {
   full_name: string;
   html_url: string;
   default_branch: string;
+  repository_id?: number;
 }
 
 export interface CloudConnection {

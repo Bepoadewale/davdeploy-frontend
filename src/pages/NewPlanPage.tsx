@@ -256,6 +256,33 @@ export default function NewPlanPage() {
           repository_branch: form.branch,
         },
       });
+      setProgress('Checking supported application files…');
+      const discovery = await api.request<{
+        compatibility?: {
+          status?: string;
+          supported_paths?: string[];
+          evidence?: string[];
+          limitations?: string[];
+        };
+      }>(`/api/v1/projects/${project.id}/repository-discovery`, { method: 'GET' });
+      if (discovery.compatibility?.status !== 'SUPPORTED_LAYOUT_FOUND') {
+        setError({
+          title: 'This repository layout is not supported yet.',
+          message:
+            discovery.compatibility?.limitations?.[0] ??
+            'Choose a repository with a supported root application layout, then try again.',
+        });
+        return;
+      }
+      const checkedPaths = discovery.compatibility?.supported_paths ?? [];
+      setProgress(
+        `Supported application layout: ${checkedPaths.join(', ') || 'builder validation required'}. Continuing with read-only AWS checks.`,
+      );
+      // Reject unsupported source layouts before making even read-only customer AWS calls.
+      // Connecting discovers us-east-1. The first plan in another region discovers it,
+      // with the same read-only role, before planning reads its inventory.
+      setProgress(`Discovering ${form.region} in your AWS account…`);
+      await ensureRegionInventory(api, selectedCloudConnection.id, form.region);
       // The plan's monthly budget is also the project's spend limit: AWS Budgets in the
       // customer's account emails these addresses. A failure here never stops planning.
       const alertEmails = parseEmails(form.alertEmails);
@@ -268,14 +295,6 @@ export default function NewPlanPage() {
           })
           .catch(() => undefined);
       }
-      // Connecting discovers us-east-1. The first plan in another region discovers it,
-      // with the same read-only role, before planning reads its inventory.
-      setProgress(`Discovering ${form.region} in your AWS account…`);
-      await ensureRegionInventory(api, selectedCloudConnection.id, form.region);
-      setProgress('Collecting repository evidence…');
-      await api.request(`/api/v1/projects/${project.id}/repository-discovery`, {
-        method: 'GET',
-      });
       setProgress('Interpreting constraints…');
       const constraints = `\n\nExplicit constraints: region=${form.region}; data=${form.dataClassification}; monthly budget USD=${form.budget}; environments=${form.environment}; availability=${form.availability}; workload=${form.workload}; average_rps=${averageRps}; peak_rps=${peakRps}.`;
       const intent = await api.request<{ id: string }>('/api/v1/intents', {
