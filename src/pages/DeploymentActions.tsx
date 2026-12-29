@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { newIdempotencyKey } from '../api/client';
+import { ApiError, newIdempotencyKey } from '../api/client';
 import type {
   CustomerPlanRevision,
   DatabaseSnapshot,
@@ -37,6 +37,19 @@ function money(minor: number | null | undefined, currency: string | null | undef
 }
 
 function errorText(error: unknown, fallback: string): string {
+  if (error instanceof ApiError && error.code === 'organization_rate_limited') {
+    const policy =
+      error.limitPerMinute !== undefined && error.burstAllowance !== undefined
+        ? `Plan generation is limited to ${error.limitPerMinute} requests per minute, with up to ${error.burstAllowance} extra requests for a short burst. `
+        : 'Plan generation is temporarily limited for this organization. ';
+    const retry =
+      error.retryAfterSeconds !== undefined
+        ? `Try again in about ${error.retryAfterSeconds} ${
+            error.retryAfterSeconds === 1 ? 'second' : 'seconds'
+          }. `
+        : 'Wait for the retry period shown by the API, then try again. ';
+    return `${policy}${retry}This request did not deploy or change your AWS infrastructure.`;
+  }
   return error instanceof Error && error.message ? error.message : fallback;
 }
 

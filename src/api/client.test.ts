@@ -76,6 +76,39 @@ describe('ApiClient', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it('preserves organization throttle details without retrying a plan-generation request', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          detail: {
+            code: 'organization_rate_limited',
+            message: 'Plan generation is temporarily limited for this organization.',
+            retry_after_seconds: 12,
+            limit_per_minute: 5,
+            burst_allowance: 2,
+          },
+        }),
+        { status: 429, headers: { 'Retry-After': '12' } },
+      ),
+    );
+    const client = new ApiClient(() => 'token', 'https://api.example.test');
+
+    await expect(
+      client.request('/api/v1/customer-plan-revisions/r1/generated-plan-runs', {
+        method: 'POST',
+        body: {},
+        retrySafe: false,
+      }),
+    ).rejects.toMatchObject({
+      status: 429,
+      code: 'organization_rate_limited',
+      retryAfterSeconds: 12,
+      limitPerMinute: 5,
+      burstAllowance: 2,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('fails closed when authenticated identity or API configuration is absent', async () => {
     await expect(
       new ApiClient(() => null, 'https://api.example.test').request('/api/v1/me'),

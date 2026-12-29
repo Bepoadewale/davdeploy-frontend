@@ -7,16 +7,29 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly requestId?: string;
+  readonly retryAfterSeconds?: number;
+  readonly limitPerMinute?: number;
+  readonly burstAllowance?: number;
 
   constructor(
     message: string,
-    options: { status?: number; code?: string; requestId?: string } = {},
+    options: {
+      status?: number;
+      code?: string;
+      requestId?: string;
+      retryAfterSeconds?: number;
+      limitPerMinute?: number;
+      burstAllowance?: number;
+    } = {},
   ) {
     super(message);
     this.name = 'ApiError';
     this.status = options.status ?? 0;
     this.code = options.code ?? 'request_failed';
     this.requestId = options.requestId;
+    this.retryAfterSeconds = options.retryAfterSeconds;
+    this.limitPerMinute = options.limitPerMinute;
+    this.burstAllowance = options.burstAllowance;
   }
 }
 
@@ -118,16 +131,38 @@ export class ApiClient {
         undefined;
       if (!response.ok) {
         let message = `Request failed with status ${response.status}.`;
+        let code = response.status === 403 ? 'permission_denied' : 'api_error';
+        let retryAfterSeconds = parseSeconds(response.headers.get('Retry-After'));
+        let limitPerMinute: number | undefined;
+        let burstAllowance: number | undefined;
         try {
-          const error = (await response.json()) as { detail?: string; message?: string };
-          message = error.detail ?? error.message ?? message;
+          const error = (await response.json()) as {
+            code?: unknown;
+            detail?: unknown;
+            message?: unknown;
+          };
+          const detail = isRecord(error.detail) ? error.detail : undefined;
+          const detailMessage = detail?.message;
+          const bodyMessage = error.message;
+          if (typeof detailMessage === 'string') message = detailMessage;
+          else if (typeof bodyMessage === 'string') message = bodyMessage;
+          else if (typeof error.detail === 'string') message = error.detail;
+
+          if (typeof detail?.code === 'string') code = detail.code;
+          else if (typeof error.code === 'string') code = error.code;
+          retryAfterSeconds ??= parseSeconds(detail?.retry_after_seconds);
+          limitPerMinute = parsePositiveInteger(detail?.limit_per_minute);
+          burstAllowance = parseNonNegativeInteger(detail?.burst_allowance);
         } catch {
           // Preserve the status-based message for non-JSON errors.
         }
         throw new ApiError(message, {
           status: response.status,
-          code: response.status === 403 ? 'permission_denied' : 'api_error',
+          code,
           requestId,
+          retryAfterSeconds,
+          limitPerMinute,
+          burstAllowance,
         });
       }
       if (response.status === 204) return undefined as T;
@@ -145,6 +180,28 @@ export class ApiClient {
       options.signal?.removeEventListener('abort', abort);
     }
   }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function parseSeconds(value: unknown): number | undefined {
+  if (typeof value !== 'string' && typeof value !== 'number') return undefined;
+  const seconds = Number(value);
+  return Number.isSafeInteger(seconds) && seconds > 0 ? seconds : undefined;
+}
+
+function parsePositiveInteger(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0
+    ? value
+    : undefined;
+}
+
+function parseNonNegativeInteger(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+    ? value
+    : undefined;
 }
 
 export function newIdempotencyKey(): string {
