@@ -575,4 +575,31 @@ describe('authenticated connected-route acceptance', () => {
     );
     expect(screen.getByText('2 shown · 2 loaded')).toBeInTheDocument();
   });
+
+  it('explains the remaining customer-owned AWS access before disconnecting metadata', async () => {
+    state.api.request.mockImplementation((path: string) => {
+      if (path === '/api/v1/github/connection') return Promise.resolve({ installations: [] });
+      if (path === '/api/v1/cloud-connections')
+        return Promise.resolve([
+          {
+            id: 'connection-1',
+            display_name: 'Production account',
+            setup_state: 'VERIFIED',
+            mode: 'byoc_one_stack',
+          },
+        ]);
+      throw new Error(`Unexpected ${path}`);
+    });
+    render(
+      <MemoryRouter>
+        <ConnectionsPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('Production account')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Tear down active deployments first, then remove the customer role stack/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/uninstalling the DavDeploy app in GitHub/i)).toBeInTheDocument();
+  });
 });

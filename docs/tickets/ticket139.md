@@ -1,39 +1,72 @@
-# ticket139: paid-customer readiness release 4 — recovery and customer lifecycle
+# ticket139 — Release 4: recovery and customer lifecycle
 
-## Goal
+PR: #139
+Branch: codex/paid-readiness-release-4
 
-Deliver frontend Release 4 tasks F10 and F15 from `docs/PAID_CUSTOMER_READINESS.md`, paired with backend Release 4 PR #958.
+## Problem / goal
 
-## Current state
+Complete frontend Release 4 tasks F10 and F15 from
+[`docs/PAID_CUSTOMER_READINESS.md`](../PAID_CUSTOMER_READINESS.md), paired with backend DavDeploy
+PR #958.
 
-The plan view reports an incomplete teardown generically, even though the backend validates individual survivor records. Workspace settings do not yet show data-lifecycle request history or completion state.
+## Current repo state
 
-## References
+- The plan page reported incomplete teardown generically even though the backend validates
+  individual survivor records.
+- Settings had no request history for workspace data export/deletion. The API previously implied
+  an export was ready when only audit evidence was returned.
+- AWS and GitHub access removal are customer-controlled steps; metadata disconnection alone does
+  not remove the AWS role stack or GitHub App installation.
 
-- `docs/PAID_CUSTOMER_READINESS.md` — Release 4 scope and exit evidence.
-- Backend PR #958 — validated teardown outcome and tenant data-lifecycle request status.
-- `docs/API_INTEGRATION.md` — existing plan, teardown and lifecycle request contracts.
+## Research / references used
 
-## Planned work
+- [`docs/PAID_CUSTOMER_READINESS.md`](../PAID_CUSTOMER_READINESS.md) — F10/F15 acceptance.
+- Backend [Release 4 PR #958](https://github.com/Bepoadewale/davdeploy/pull/958) — customer-safe
+  teardown outcome and tenant-scoped request history.
+- [`docs/API_INTEGRATION.md`](../API_INTEGRATION.md) — consumed API contract.
+- [`docs/CUSTOMER_OFFBOARDING.md`](../CUSTOMER_OFFBOARDING.md) — AWS/GitHub removal procedure.
 
-- Show each validated teardown survivor and its observed state while preserving retained/discarded snapshot reporting.
-- Add customer controls to request export/deletion and view request status without implying processing is complete.
-- Cover loading, denied, failure, retry and accessible status behavior.
+## Work planned for the PR
+
+- Show each validated teardown survivor and its observed state while preserving snapshot reporting.
+- Let workspace administrators request export/deletion and see durable request status without
+  implying processing is complete.
+- Explain the customer-owned AWS and GitHub access removal steps.
 
 ## Acceptance criteria
 
-- [ ] Incomplete teardown lists only backend-validated customer-safe resource identifiers and states.
-- [ ] Retained and discarded database snapshots remain accurately reported.
-- [ ] Workspace administrators can request data export or deletion and see durable request status.
-- [ ] UI never says an export or deletion is complete based only on request submission.
-- [ ] Browser and standard CI checks pass; hosted customer data mutations are not part of this PR.
+| Task        | Acceptance criterion                                                                                   | Status                                         |
+| ----------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
+| F10         | Incomplete teardown lists backend-validated survivors; retained/discarded snapshots remain accurate.   | Implemented; CI pending.                       |
+| F15         | Administrators can submit export/deletion requests and view pending status; no false completion claim. | Implemented; backend #958 and CI pending.      |
+| B11 support | Customer offboarding docs explain AWS role-stack and GitHub app removal.                               | Documented; live removal verification pending. |
 
-## Validation
+## Acceptance status
 
-- CI-first per repository owner instruction. Add tests and rely on required GitHub Actions; do not run local tests.
-- Record run links and known limitations in `docs/test/test139.md`.
+Implementation is in CI. Hosted customer behavior has not been certified and this release does not
+perform data export/deletion or remove customer-owned access automatically.
 
-## Status
+## Tests / validation performed
 
-- [x] Bootstrap ticket created for draft PR.
-- [ ] Implementation and verification in progress.
+- No local tests were run, following the owner's CI-first instruction.
+- Frontend CI run `52623519559` found missing required PR-ticket headings and Prettier differences.
+  The ticket is being aligned to the enforced format; formatting will be corrected before rerunning.
+- No customer data request or workload mutation was sent to production.
+
+## Evidence files produced
+
+- [`docs/test/test139.md`](../test/test139.md) — CI and hosted execution boundary.
+
+## Boundaries
+
+- The UI reports only backend-validated teardown evidence.
+- Submitting a request is not processing completion.
+- The customer owns removal of AWS role stacks and GitHub App installation.
+- No customer workload is approved, applied, or destroyed by this PR.
+
+## Follow-up work
+
+- Rerun browser acceptance and CI after formatting and evidence updates.
+- Merge after backend #958 is merged and deployed; then verify status rendering in a test workspace.
+- Keep Release 4 open until export/deletion processing and the remaining recovery/offboarding evidence
+  are complete.

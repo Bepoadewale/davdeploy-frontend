@@ -2,26 +2,33 @@
 
 Date: 2026-12-29
 Execution type: GitHub Actions CI only; no local test suite
-Customer AWS resources: none accessed
-Hosted customer data: none accessed
+Customer repository: none
+Commit: f546dc9 (offboarding docs and evidence-format follow-up pending)
+AWS account: none accessed
+AWS region: none
 
-## Changes under CI
+## Commands executed
 
-- Render validated teardown survivors and their observed state.
-- Add administrator export/deletion request submission and status history with explicit pending
+- Frontend GitHub Actions run `52623519559` failed `pr-evidence` because ticket139 did not have the
+  required section headings. The verify job found Prettier differences in three files.
+- No local test suite was run, following the owner's CI-first instruction.
+- No customer data request was submitted and no workload was changed.
+
+## Result
+
+- The first CI attempt is a formatting and required-documentation failure; no browser or functional
+  test result is claimed yet.
+- The code adds validated teardown survivor display, data request history, and truthful pending
   language.
-- Update the frontend API contract snapshot and integration guide.
 
-## Commands and outcomes
+## Execution boundary
 
-- Frontend CI and browser acceptance: pending on PR #139.
-- No local tests were run, following the owner’s CI-first instruction.
-- No customer data request was submitted to production.
+Only the frontend repository and GitHub Actions runner were used. No customer AWS account, source
+repository, or production workspace was accessed.
 
-## Unverified behavior
+## Known limitations
 
-- Hosted teardown survivor rendering has not been exercised with a hosted test workspace.
-- The request history displays backend-recorded status; release does not implement export delivery,
-  deletion execution, or support-side completion actions.
-- PR #139 depends on backend PR #958 for the `GET /api/v1/data-lifecycle` route and
-  `teardown_outcome` field.
+- Backend PR #958 must merge and deploy before the new request-history route and teardown result can
+  be verified in the browser.
+- The product records export/deletion requests but does not yet process them or deliver a file.
+- Customer-owned AWS roles and GitHub App access must be removed in their owner consoles.

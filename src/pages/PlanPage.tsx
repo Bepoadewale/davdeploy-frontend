@@ -580,11 +580,11 @@ function ApprovedProgress({
       : describeNextStep(currentApplyRecord, teardownRecord);
   const hasRecordedOperation = Boolean(
     generatedRun ||
-    latestPlanRecord ||
-    generatedApplyRun ||
-    generatedTeardownRun ||
-    applyRecord ||
-    teardownRecord,
+      latestPlanRecord ||
+      generatedApplyRun ||
+      generatedTeardownRun ||
+      applyRecord ||
+      teardownRecord,
   );
   return (
     <section className="approved-progress" aria-labelledby="deployment-progress-title">
@@ -1037,8 +1037,8 @@ function describeNovaNextStep(
           description: (
             <>
               <p>
-                The teardown finished, but some resources are still present or could not be
-                verified in your AWS account.
+                The teardown finished, but some resources are still present or could not be verified
+                in your AWS account.
               </p>
               {operation.teardown_outcome?.survivors.length ? (
                 <section aria-label="Resources remaining after teardown">

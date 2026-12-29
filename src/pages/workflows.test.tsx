@@ -1101,19 +1101,20 @@ describe('customer workflows', () => {
   it('records a deletion request and shows that processing is still pending', async () => {
     auth.profile.user.role = 'administrator';
     let requests: Array<{ id: string; request_type: 'EXPORT' | 'DELETE'; state: string }> = [];
-    auth.api.request.mockImplementation((path: string, options?: { method?: string; body?: unknown }) => {
-      if (path.endsWith('/members') || path.endsWith('/workspace/invitations'))
-        return Promise.resolve([]);
-      if (path.endsWith('/usage')) return Promise.resolve({});
-      if (path === '/api/v1/data-lifecycle' && !options?.method)
-        return Promise.resolve(requests);
-      if (path === '/api/v1/data-lifecycle' && options?.method === 'POST') {
-        requests = [{ id: 'request-1', request_type: 'DELETE', state: 'REQUESTED' }];
-        return Promise.resolve(requests[0]);
-      }
-      if (path === '/api/v1/support/tickets') return Promise.resolve([]);
-      return Promise.reject(new Error(`Unexpected ${path}`));
-    });
+    auth.api.request.mockImplementation(
+      (path: string, options?: { method?: string; body?: unknown }) => {
+        if (path.endsWith('/members') || path.endsWith('/workspace/invitations'))
+          return Promise.resolve([]);
+        if (path.endsWith('/usage')) return Promise.resolve({});
+        if (path === '/api/v1/data-lifecycle' && !options?.method) return Promise.resolve(requests);
+        if (path === '/api/v1/data-lifecycle' && options?.method === 'POST') {
+          requests = [{ id: 'request-1', request_type: 'DELETE', state: 'REQUESTED' }];
+          return Promise.resolve(requests[0]);
+        }
+        if (path === '/api/v1/support/tickets') return Promise.resolve([]);
+        return Promise.reject(new Error(`Unexpected ${path}`));
+      },
+    );
     const user = userEvent.setup();
     render(
       <MemoryRouter>

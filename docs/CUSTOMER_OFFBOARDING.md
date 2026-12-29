@@ -1,0 +1,25 @@
+# Customer offboarding
+
+Disconnecting an account in DavDeploy removes the product's connection record. It does not delete
+the AWS roles or GitHub App installation in accounts your organization owns. Follow these steps so
+you do not strand a live workload:
+
+1. In DavDeploy, tear down each workload and wait for `DESTROYED_VERIFIED`. If a teardown is
+   incomplete, resolve every listed survivor before removing the AWS connection.
+2. In **Connections**, disconnect the AWS account. This prevents DavDeploy from using the saved
+   role ARNs again.
+3. In the customer AWS account, delete the DavDeploy CloudFormation stack. For the current
+   one-stack connection, its name is `davdeploy-Connect-<connection-id>`. For older connections,
+   remove the `davdeploy-Discovery-…`, `davdeploy-Plan-…`, and `davdeploy-NovaApply-…` stacks that
+   hold the roles. Do not remove a stack while a workload still needs it for teardown.
+4. In the customer GitHub organization, uninstall the DavDeploy app from **Settings → GitHub
+   Apps → Installed GitHub Apps**. Restrict the app to only the repositories it needs before
+   uninstalling if you are keeping it for another workspace.
+5. If you need an export or deletion of DavDeploy workspace records, submit the request in
+   **Settings → Workspace data** and contact `support@davdeploy.tech`. The request remains pending
+   until support confirms processing. The current product records the request but does not itself
+   generate a downloadable export or automatically delete workspace data.
+
+The Connections page explains the AWS and GitHub access boundary next to each account. A successful
+metadata disconnect is not proof that customer-owned AWS roles or the GitHub installation were
+removed; verify each in its owner console.

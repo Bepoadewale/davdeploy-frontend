@@ -505,7 +505,9 @@ describe('deploy and teardown actions on an approved revision', () => {
       ],
     });
     renderPlan();
-    expect(await screen.findByRole('region', { name: 'Resources remaining after teardown' })).toBeVisible();
+    expect(
+      await screen.findByRole('region', { name: 'Resources remaining after teardown' }),
+    ).toBeVisible();
     expect(screen.getByText('sg-1234abcd')).toBeVisible();
     expect(screen.getByText(/security group: still present/i)).toBeVisible();
     expect(screen.getByText(/davdeploy-demo-db/)).toBeVisible();
