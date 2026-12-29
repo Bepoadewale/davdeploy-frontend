@@ -2,13 +2,13 @@
 
 ## Commands executed
 
-- Remote GitHub Actions checks: pending for draft PR #137.
+- GitHub Actions run [52581588945](https://github.com/Bepoadewale/davdeploy-frontend/actions/runs/52581588945) passed all five checks on head `5c977860ed0a5b1252d820611bae29180fc0e013`: verify, browser-acceptance, PR evidence, secrets and Cloudflare Pages.
 - No local test suite was run; validation will use the required CI workflow.
-- Initial frontend CI run `52581025151` found Prettier formatting issues in the supported-app guide and browser tests. Both were formatted; a fresh current-head run is required.
+- Initial run `52581025151` found Prettier formatting issues in the supported-app guide and browser tests. Both were corrected before the passing current-head run.
 
 ## Result
 
-The initial verify job stopped at formatting; browser acceptance, PR evidence, secrets and Cloudflare Pages passed. Formatting is fixed in the current branch; a fresh current-head verify run is pending.
+Current-head CI passed. The browser workflow tests validate that unsupported layouts stop before AWS inventory and plan creation, and that supported-layout responses continue through the planning workflow.
 
 ## Execution boundary
 
