@@ -19,8 +19,8 @@ and explain the safe retry window where a plan request is made.
 - PR #137 (Release 2) is the base branch for this stacked PR and must merge
   first. Backend #957 must pass CI and deploy before hosted browser
   certification.
-- The browser currently turns object-valued FastAPI `detail` into an
-  unhelpful message and discards the throttle metadata.
+- At the PR base, `ApiClient` flattened object-valued FastAPI `detail` and
+  discarded throttle metadata; this PR implements structured parsing.
 
 ## Research / references used
 
@@ -34,13 +34,13 @@ and explain the safe retry window where a plan request is made.
 
 ## Work planned for the PR
 
-| Criterion                                                                                                                  | Status                     |
-| -------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| Preserve the backend error code, `Retry-After`, and validated retry/limit metadata in `ApiError`.                          | Implemented; CI pending    |
-| Explain that the organization limit is five requests per minute plus a two-request burst and show when retry is available. | Implemented; CI pending    |
-| Make clear that throttling did not start or deploy a workload; do not retry automatically.                                 | Implemented; CI pending    |
-| Cover structured 429 parsing and accessible plan-action feedback in GitHub CI.                                             | Committed; CI pending      |
-| Certify the browser against the deployed API without approving or applying a customer plan.                                | Pending backend deployment |
+| Criterion                                                                                                                  | Status                      |
+| -------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| Preserve the backend error code, `Retry-After`, and validated retry/limit metadata in `ApiError`.                          | Implemented; CI passed      |
+| Explain that the organization limit is five requests per minute plus a two-request burst and show when retry is available. | Implemented; CI passed      |
+| Make clear that throttling did not start or deploy a workload; do not retry automatically.                                 | Implemented; CI passed      |
+| Cover structured 429 parsing and accessible plan-action feedback in GitHub CI.                                             | Passed in run `52616196111` |
+| Certify the browser against the deployed API without approving or applying a customer plan.                                | Pending backend deployment  |
 
 ## Acceptance criteria
 
@@ -51,15 +51,16 @@ infrastructure. GitHub CI covers response parsing and accessible feedback.
 
 ## Acceptance status
 
-Implementation and regression coverage are committed. GitHub CI and hosted
-certification are pending.
+Implementation and regression coverage passed GitHub Actions verification,
+browser acceptance and PR-evidence checks in run `52616196111` on commit
+`e1a801d`. Hosted certification awaits backend #957 deployment.
 
 ## Tests / validation performed
 
-- No local tests will be run, following the owner's CI-first instruction.
-- Required evidence is the frontend GitHub Actions verification and browser
-  acceptance run. Hosted certification is recorded only after backend #957 is
-  deployed.
+- No local tests were run, following the owner's CI-first instruction.
+- GitHub Actions run `52616196111` passed verification, browser acceptance,
+  secrets and PR-evidence checks on commit `e1a801d`.
+- Hosted certification is recorded only after backend #957 is deployed.
 
 ## Evidence files produced
 

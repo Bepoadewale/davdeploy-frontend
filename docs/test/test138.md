@@ -3,7 +3,7 @@
 Date: 2026-12-29
 Execution type: GitHub Actions CI; no local tests
 Customer repository: none; DavDeploy browser only
-Commit: 4f557cf
+Commit: e1a801d
 AWS account: none accessed
 AWS region: none
 
@@ -21,13 +21,14 @@ No AWS resources were created by this frontend PR or its CI.
   acceptance. The PR-evidence check failed because it requires the exact
   `## Result` and `## Known limitations` headings. Those markers are corrected
   in this commit; the complete rerun is pending.
+- Frontend GitHub Actions run `52616196111` passed verification, browser
+  acceptance, secrets and PR-evidence checks on commit `e1a801d`.
 - No local tests were run, following the owner's CI-first instruction.
 
 ## Result
 
-The source and browser checks passed in run `52615300907`; only the evidence
-heading check failed. The corrected evidence is being sent through a complete
-rerun.
+Run `52616196111` passed verification, browser acceptance, secrets and
+PR-evidence checks. Hosted certification remains pending backend deployment.
 
 ## Execution boundary
 
