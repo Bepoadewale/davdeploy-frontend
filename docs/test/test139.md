@@ -3,7 +3,8 @@
 Date: 2026-12-29
 Execution type: GitHub Actions CI only; no local test suite
 Customer repository: none
-Commit: bdb8974
+Code commit: bdb8974
+Evidence commit: 268271f
 AWS account: none accessed
 AWS region: none
 
@@ -22,6 +23,8 @@ AWS region: none
   state consumed by the status badge. The fixture was corrected.
 - Run `52629098372` passed the complete `verify`, `browser-acceptance`, `pr-evidence`, and `secrets`
   jobs on `bdb8974`.
+- Run `52629739067` found a Prettier-only difference in the acceptance table; it was formatted.
+- Run `52630318027` passed all Frontend CI jobs on evidence commit `268271f`.
 - No local test suite was run, following the owner's CI-first instruction.
 - No customer data request was submitted and no workload was changed.
 
