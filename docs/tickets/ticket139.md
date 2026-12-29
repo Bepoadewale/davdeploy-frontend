@@ -51,6 +51,9 @@ perform data export/deletion or remove customer-owned access automatically.
 - No local tests were run, following the owner's CI-first instruction.
 - Frontend CI run `52629098372` passed `verify`, `browser-acceptance`, `pr-evidence`, and `secrets`
   on commit `bdb8974`.
+- Run `52633551260` passed all jobs after rerunning its one failed verify job on the docs-updated
+  head `ecd9124`; the initial verify attempt had a transient async-hook failure in an existing
+  plan-revision test.
 - Earlier CI findings and fixes are recorded in [`test139.md`](../test/test139.md).
 - No customer data request or workload mutation was sent to production.
 

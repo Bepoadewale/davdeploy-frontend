@@ -25,12 +25,15 @@ AWS region: none
   jobs on `bdb8974`.
 - Run `52629739067` found a Prettier-only difference in the acceptance table; it was formatted.
 - Run `52630318027` passed all Frontend CI jobs on evidence commit `268271f`.
+- Docs-only offboarding update `ecd9124` triggered Frontend CI run `52633551260`; its first verify
+  attempt hit one asynchronous hook test failure, then the failed job rerun passed. Browser
+  acceptance, PR evidence and secrets scans also passed on that head.
 - No local test suite was run, following the owner's CI-first instruction.
 - No customer data request was submitted and no workload was changed.
 
 ## Result
 
-- Full frontend CI and browser acceptance passed on the current PR head.
+- Full frontend CI and browser acceptance passed on the current PR head after the failed-job rerun.
 - The code adds validated teardown survivor display, data request history, and truthful pending
   language.
 
