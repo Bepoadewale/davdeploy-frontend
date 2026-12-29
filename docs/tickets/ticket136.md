@@ -34,7 +34,7 @@ Consolidate the frontend readiness work into the same eight releases as the API 
 ## Acceptance status
 
 - [x] Eight release names and frontend task IDs aligned with backend PR #954.
-- [ ] Release 1 permission-gap rendering passes frontend verification.
+- [x] Release 1 permission-gap rendering passes current-head frontend verification.
 - [x] Remaining browser behavior and customer documentation are marked as work to complete, not as shipped.
 - [ ] The 58-task program is complete; this is the first roadmap PR, not completion evidence.
 
@@ -43,7 +43,7 @@ Consolidate the frontend readiness work into the same eight releases as the API 
 - Remote GitHub Actions runs are the validation source for this docs-only PR.
 - The first run found the required test-evidence file missing; it was added.
 - The second run found ticket headings did not match repository requirements; corrected.
-- The current run passed formatting, lint, typecheck, browser acceptance and PR evidence. Its frontend suite found one older assertion that expected the previous permission message; the assertion now matches the new role-update wording. A fresh run is pending.
+- Current implementation commit `49c58dc` passed `verify`, `browser-acceptance`, `pr-evidence`, `secrets`, and Cloudflare Pages in run `52569956516`.
 
 ## Evidence files produced
 
