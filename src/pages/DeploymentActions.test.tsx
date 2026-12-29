@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../api/client';
 
 const auth = vi.hoisted(() => ({
   profile: {
@@ -121,9 +122,11 @@ function mockApi({
   applies = [] as unknown[],
   artifactDetail = undefined as unknown,
   revision = {} as Record<string, unknown>,
+  postError = undefined as unknown,
 } = {}) {
   auth.api.request.mockImplementation((path: string, options?: { method?: string }) => {
-    if (options?.method === 'POST') return Promise.resolve({ id: 'created' });
+    if (options?.method === 'POST')
+      return postError ? Promise.reject(postError) : Promise.resolve({ id: 'created' });
     if (path === '/api/v1/customer-plan-revisions/revision-1')
       return Promise.resolve({ ...review, ...revision });
     if (path === plansPath)
@@ -172,6 +175,28 @@ describe('deploy and teardown actions on an approved revision', () => {
       ),
     );
     expect(await screen.findByText(/nothing changes in aws until you approve/i)).toBeVisible();
+  });
+
+  it('explains organization limits and safe retry timing when plan generation is throttled', async () => {
+    mockApi({
+      postError: new ApiError('Plan generation is temporarily limited for this organization.', {
+        status: 429,
+        code: 'organization_rate_limited',
+        retryAfterSeconds: 12,
+        limitPerMinute: 5,
+        burstAllowance: 2,
+      }),
+    });
+    const user = userEvent.setup();
+    renderPlan();
+    await user.click(await screen.findByRole('button', { name: 'Create deployment plan' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Plan generation is limited to 5 requests per minute, with up to 2 extra requests for a short burst. Try again in about 12 seconds. This request did not deploy or change your AWS infrastructure.',
+    );
+    expect(
+      auth.api.request.mock.calls.filter(([, options]) => options?.method === 'POST'),
+    ).toHaveLength(1);
   });
 
   it('shows the plan, its cost and review notes, then approves the exact manifest', async () => {
