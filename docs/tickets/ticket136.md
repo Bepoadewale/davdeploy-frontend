@@ -43,7 +43,7 @@ Consolidate the frontend readiness work into the same eight releases as the API 
 - Remote GitHub Actions runs are the validation source for this docs-only PR.
 - The first run found the required test-evidence file missing; it was added.
 - The second run found ticket headings did not match repository requirements; corrected.
-- The next CI run covers the permission-gap UI and test added in this follow-up.
+- The current run passed formatting, lint, typecheck, browser acceptance and PR evidence. Its frontend suite found one older assertion that expected the previous permission message; the assertion now matches the new role-update wording. A fresh run is pending.
 
 ## Evidence files produced
 

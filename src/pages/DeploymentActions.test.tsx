@@ -211,7 +211,9 @@ describe('deploy and teardown actions on an approved revision', () => {
     });
     const user = userEvent.setup();
     renderPlan();
-    expect(await screen.findByText(/missing 2 permissions/i)).toBeVisible();
+    expect(
+      await screen.findByText(/your deploy role needs an update before this plan can be approved/i),
+    ).toBeVisible();
     expect(screen.getByText('dynamodb:CreateTable')).toBeVisible();
     expect(screen.getByText('sqs:CreateQueue')).toBeVisible();
     expect(screen.getByRole('link', { name: 'davdeploy-NovaApply-connection-1' })).toHaveAttribute(

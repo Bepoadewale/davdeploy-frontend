@@ -6,11 +6,12 @@
 - Frontend CI `browser-acceptance` job: remote workflow run `52566188330` passed before the Release 1 code update.
 - Frontend CI `Cloudflare Pages` and `secrets` checks: passed on run `52566188330` before the Release 1 code update.
 - Frontend CI `pr-evidence` job: failed because the ticket lacked required headings; this commit adds the exact required sections.
-- Current-head CI covering the Release 1 UI change: pending.
+- Current-head CI run `52567753724`: formatting, lint, typecheck, browser acceptance, PR evidence, Pages and secrets passed; one existing role-update wording assertion failed after the message was clarified. The assertion was corrected for the next run.
+- Fresh current-head CI after that correction: pending.
 
 ## Result
 
-The earlier browser verification and formatting passed. The current-head CI run must pass before the Release 1 UI change is mergeable.
+The current-head CI run caught a stale assertion, not a runtime or type error. The corrected assertion and fresh complete CI run are still required before merging the Release 1 UI change.
 
 ## Execution boundary
 
