@@ -1126,7 +1126,7 @@ describe('customer workflows', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       'No workspace data has been deleted yet',
     );
-    expect(await screen.findByText(/Data deletion —/)).toBeInTheDocument();
+    expect(await screen.findByText(/Data deletion:/)).toBeInTheDocument();
     expect(screen.getByText('REQUESTED')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Contact support' })).toHaveAttribute(
       'href',

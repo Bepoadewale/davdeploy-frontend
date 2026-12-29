@@ -584,6 +584,7 @@ describe('authenticated connected-route acceptance', () => {
           {
             id: 'connection-1',
             display_name: 'Production account',
+            provider: 'aws',
             setup_state: 'VERIFIED',
             mode: 'byoc_one_stack',
           },

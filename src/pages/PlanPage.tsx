@@ -1046,7 +1046,7 @@ function describeNovaNextStep(
                   <ul>
                     {operation.teardown_outcome.survivors.map((resource) => (
                       <li key={`${resource.kind}:${resource.name}`}>
-                        <code>{resource.name}</code> — {resource.kind.replaceAll('_', ' ')}:{' '}
+                        <code>{resource.name}</code>: {resource.kind.replaceAll('_', ' ')}:{' '}
                         {resource.code.replaceAll('_', ' ').toLowerCase()}
                       </li>
                     ))}

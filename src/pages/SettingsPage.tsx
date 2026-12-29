@@ -402,7 +402,7 @@ export default function SettingsPage() {
                   <ul aria-label="Workspace data request history">
                     {state.data.dataLifecycle.map((request) => (
                       <li key={request.id}>
-                        {request.request_type === 'EXPORT' ? 'Data export' : 'Data deletion'} —{' '}
+                        {request.request_type === 'EXPORT' ? 'Data export' : 'Data deletion'}:{' '}
                         <StatusBadge state={request.state} />{' '}
                         {request.created_at
                           ? serverDate(request.created_at).toLocaleString()
