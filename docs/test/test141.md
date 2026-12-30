@@ -3,13 +3,13 @@
 Date: 2026-12-30
 Execution type: GitHub Actions CI planned; no local test suite
 Customer repository: none
-Code commit: Release 6 implementation in progress
+Code commit: `6dbbf07` (`feat: show cost evidence beside AWS spend`)
 AWS account: none accessed
 AWS region: none
 
 ## Commands executed
 
-- `git diff --check` passed for the bootstrap documentation.
+- `git diff --check` passed for the implementation candidate.
 - No local unit or browser test suite was run, per the project workflow.
 - Added `CostEstimatePanel` coverage for nested ranges, components, catalog provenance, assumptions
   and missing values.
@@ -17,7 +17,10 @@ AWS region: none
   actual charges.
 - Updated API error parsing and added coverage for structured subscription quota denials, so the
   customer sees the backend's reason instead of `[object Object]`.
-- Frontend GitHub Actions verification and browser acceptance have not run for these changes.
+- Run [52652099246](https://github.com/Bepoadewale/davdeploy-frontend/actions/runs/52652099246)
+  passed browser acceptance, PR evidence, secrets and Cloudflare Pages; verification stopped at ESLint
+  because `CostEstimatePanel.tsx` had an unused type alias. That alias is removed; a fresh hosted
+  run is pending.
 
 ## Result
 

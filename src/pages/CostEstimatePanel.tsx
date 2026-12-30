@@ -7,13 +7,6 @@ type Range = {
   estimated_at?: string;
 };
 
-type Component = {
-  category?: string;
-  monthly_low?: number;
-  monthly_high?: number;
-  reason?: string;
-};
-
 function record(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
