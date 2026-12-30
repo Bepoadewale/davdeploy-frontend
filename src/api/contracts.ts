@@ -383,6 +383,7 @@ export interface DataLifecycleRequest {
     completed_at: string;
     rows_deleted: number;
     object_versions_deleted: number;
+    secrets_deleted?: number;
     retained_exceptions: string[];
   } | null;
   export?: {

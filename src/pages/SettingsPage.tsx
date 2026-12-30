@@ -430,8 +430,9 @@ export default function SettingsPage() {
                   Export files are stored privately and become eligible for cleanup after seven
                   days; cleanup can take longer. Each download link expires after 15 minutes.
                   Exports are limited to 25 MiB and 50,000 records. Deletion requires a separate
-                  typed confirmation and is reported complete only after the recorded inventory is
-                  checked. Customer AWS resources and GitHub App installations stay in your account.
+                  typed confirmation and is reported complete only after workspace records,
+                  DavDeploy-managed secrets and stored objects are checked. Customer AWS resources
+                  and GitHub App installations stay in your account.
                 </p>
                 <div className="button-row">
                   <button
@@ -456,8 +457,9 @@ export default function SettingsPage() {
                     <h3 id="delete-confirmation-heading">Review workspace deletion</h3>
                     <p>
                       This removes workspace members, invitations, API credentials, projects, source
-                      connections, plans, deployment history, support requests and stored DavDeploy
-                      workspace objects. DavDeploy keeps only an anonymised completion record.
+                      connections, plans, deployment history, support requests, DavDeploy-managed
+                      connection and webhook secrets, and stored workspace objects. DavDeploy keeps
+                      only an anonymised completion record.
                     </p>
                     <p>
                       Customer AWS resources and GitHub App installations are not removed.
@@ -548,9 +550,12 @@ export default function SettingsPage() {
                           request.deletion ? (
                             <span>
                               DavDeploy removed {request.deletion.rows_deleted} workspace records
-                              and verified deletion of {request.deletion.object_versions_deleted}{' '}
-                              stored object versions. Retained items:{' '}
-                              {request.deletion.retained_exceptions.join(' ')}{' '}
+                              {request.deletion.secrets_deleted === undefined
+                                ? '. Managed secret cleanup count is unavailable. '
+                                : ` and ${request.deletion.secrets_deleted} managed secrets. `}
+                              DavDeploy verified deletion of{' '}
+                              {request.deletion.object_versions_deleted} stored object versions.
+                              Retained items: {request.deletion.retained_exceptions.join(' ')}{' '}
                             </span>
                           ) : null}{' '}
                           {request.request_type === 'DELETE' && request.state === 'FAILED' ? (

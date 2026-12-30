@@ -51,8 +51,9 @@ AWS region: none
 
 - Earlier full frontend CI and browser acceptance passed, including export link refresh behavior.
 - This candidate now requires a typed phrase before it confirms deletion, shows ownership/retention
-  exceptions, and reports completion only from the backend's verified response. Fresh CI is
-  pending; hosted behavior still awaits backend deployment.
+  exceptions, and reports completion only from the backend's verified response, including counts for
+  managed-secret and S3-version cleanup. Fresh CI is pending; hosted behavior still awaits backend
+  deployment.
 
 ## Execution boundary
 

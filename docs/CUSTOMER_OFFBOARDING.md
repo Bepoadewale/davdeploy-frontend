@@ -24,9 +24,10 @@ you do not strand a live workload:
    expired, contact `support@davdeploy.tech`.
 6. A deletion request in **Settings → Workspace data** first shows its scope and retained
    exceptions. Type the displayed workspace-specific phrase to confirm. The worker then removes
-   verified workspace records and exact DavDeploy object versions and reports completion only after
-   its inventory check passes. If it reports failure, contact `support@davdeploy.tech` with the
-   request ID. Customer AWS role stacks and GitHub App installations stay in their owner accounts;
+   verified workspace records, DavDeploy-managed connection/webhook secrets and exact DavDeploy
+   object versions and reports completion only after its inventory check passes. If it reports
+   failure, contact `support@davdeploy.tech` with the request ID. Customer AWS role stacks and
+   GitHub App installations stay in their owner accounts;
    logs and database backups follow their configured retention periods. Disconnecting an account
    does not remove those customer-owned resources.
 
