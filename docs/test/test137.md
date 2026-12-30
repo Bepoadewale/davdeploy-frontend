@@ -8,10 +8,11 @@
 - The review fix keeps detected supported paths visible while AWS inventory checks continue; browser workflow coverage checks both messages together. The GitHub `verify` job runs the clean install and full verification suite on a fresh runner, and `browser-acceptance` runs separately.
 - Run [52589829036](https://github.com/Bepoadewale/davdeploy-frontend/actions/runs/52589829036) initially failed one unrelated `DeploymentActions.test.tsx` case (`hands a replaced revision over to the revision that governs`; `useAsync` received an undefined loader result). The affected job was rerun and passed; the new supported-layout workflow test passed in both attempts.
 - GitHub Actions run [52605069957](https://github.com/Bepoadewale/davdeploy-frontend/actions/runs/52605069957) passed all five checks on evidence head `36b3cde`: verify, browser-acceptance, PR evidence, secrets and Cloudflare Pages.
+- The branch is rebased on current main, which includes the merged Release 7 and Release 8 frontend changes. A fresh hosted run is required for the rebased candidate.
 
 ## Result
 
-The updated code and evidence candidate passed all five required checks. The unrelated initial test failure in `52589829036` passed on retry, and the latest complete check run `52605069957` passed on head `36b3cde`. Browser workflow coverage validates that unsupported layouts stop before AWS inventory and plan creation, supported paths remain visible during later progress, and supported results continue through the planning workflow.
+The earlier code and evidence candidate passed all five required checks in run `52605069957`. Browser workflow coverage validates that unsupported layouts stop before AWS inventory and plan creation, supported paths remain visible during later progress, and supported results continue through the planning workflow. The current-main rebase remains pending hosted verification.
 
 ## Execution boundary
 

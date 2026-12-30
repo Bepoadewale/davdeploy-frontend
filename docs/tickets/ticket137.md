@@ -9,7 +9,7 @@ Customers need clear repository compatibility feedback before DavDeploy reads AW
 
 ## Current repo state
 
-- Frontend main includes paid-readiness roadmap PR #136 at `4fdebc5`.
+- Frontend main includes paid-readiness roadmap PR #136 and merged Release 7/8 changes.
 - Release 2 frontend tasks are F3, F4, FD3 and FD4. Private repository selection already exists in the connected-repositories flow; this PR adds compatibility feedback and customer guides.
 - Paired backend PR #956 implements the compatibility response and private-source build path.
 
@@ -33,12 +33,12 @@ Customers need clear repository compatibility feedback before DavDeploy reads AW
 - [x] Unsupported repositories receive actionable guidance before AWS inventory and intent requests.
 - [x] Supported layouts remain visible during later planning progress.
 - [x] Private GitHub and supported-layout guides are added.
-- [x] Frontend CI passed on code head `33f4ed1` in run `52588109833`; evidence head `36b3cde` passed all five checks in run `52605069957`.
+- [x] Frontend CI passed on evidence head `36b3cde` in run `52605069957`; current-main rebase requires fresh hosted checks.
 - [ ] Hosted browser journey confirms authorized private selection through successful artifact build.
 
 ## Acceptance status
 
-- Implementation and customer documentation are in PR #137; all five required checks passed on evidence head `36b3cde` in run `52605069957`. Hosted acceptance is pending.
+- Implementation and customer documentation are in PR #137; prior checks passed in run `52605069957`. Current-main rebase checks and hosted private-source acceptance are pending.
 - Private source selection existed before this PR and is reused, not re-certified here.
 
 ## Tests / validation performed
