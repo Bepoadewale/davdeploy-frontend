@@ -19,6 +19,10 @@ AWS region: none
   passed formatting, lint and other verification steps but found the continuity test still expected
   the previous CTA label and the automated accessibility scan found low-contrast overview eyebrow
   and primary button colors. Those were corrected; a fresh hosted run is pending.
+- Run [52648123954](https://github.com/Bepoadewale/davdeploy-frontend/actions/runs/52648123954)
+  passed verify, PR evidence, secrets and Cloudflare Pages but found the navigation section labels
+  below the WCAG contrast threshold on the dark sidebar. Their text color is corrected; a fresh
+  hosted run is pending.
 
 ## Result
 
