@@ -11,24 +11,33 @@ describe('public product overview', () => {
         <HomePage />
       </MemoryRouter>,
     );
-    expect(screen.getByRole('heading', { name: 'DavDeploy' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: /plan an AWS deployment in your own account/i }),
+    ).toBeInTheDocument();
     expect(screen.queryByText('Write what you need. We build the path.')).not.toBeInTheDocument();
     expect(
       screen.getByRole('figure', { name: /illustrative davdeploy decision brief/i }),
     ).toBeInTheDocument();
     expect(screen.getByText('Recommended approach')).toBeInTheDocument();
     expect(screen.getByText('Four clear steps')).toBeInTheDocument();
-    expect(screen.getByText(/governed infrastructure for every cloud/i)).toBeInTheDocument();
-    expect(screen.getByText(/deploy, across any cloud/i)).toBeInTheDocument();
+    expect(screen.getByText(/AWS deployments for small software teams/i)).toBeInTheDocument();
+    expect(screen.getByText(/prepare an AWS deployment in their own account/i)).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: /founders and product teams making cloud decisions/i }),
     ).toBeInTheDocument();
     expect(screen.getByText('Customer-cloud')).toBeInTheDocument();
-    expect(screen.getByText('Multi-cloud')).toBeInTheDocument();
-    expect(screen.getByText(/choose your cloud, then start in the browser/i)).toBeInTheDocument();
-    expect(screen.queryByText(/AWS/i)).not.toBeInTheDocument();
+    expect(screen.getByText('AWS-first')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: /plan an AWS deployment in your own account/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /ask about a guided pilot/i })).toHaveAttribute(
+      'href',
+      'mailto:support@davdeploy.tech?subject=Guided%20DavDeploy%20pilot',
+    );
+    expect(screen.getByText(/connect your AWS account in the browser/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/AWS/i).length).toBeGreaterThan(0);
     expect(screen.queryByText(/customers trust/i)).not.toBeInTheDocument();
-    for (const link of screen.getAllByRole('link', { name: /open workspace/i })) {
+    for (const link of screen.getAllByRole('link', { name: /workspace sign in/i })) {
       expect(link).toHaveAttribute('href', '/overview');
     }
     expect(screen.queryByRole('link', { name: /see the product/i })).not.toBeInTheDocument();

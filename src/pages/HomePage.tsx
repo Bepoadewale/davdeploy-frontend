@@ -29,9 +29,9 @@ function CheckIcon() {
 
 export default function HomePage() {
   usePublicMetadata({
-    title: 'DavDeploy | Cloud decisions built on evidence',
+    title: 'DavDeploy | AWS deployment plans for small teams',
     description:
-      'Plan, approve, deploy, and operate the simplest viable infrastructure in your cloud, with every decision and change tied to evidence.',
+      'Prepare an AWS deployment in your own account. Review the estimated cost and exact infrastructure plan before you approve a change.',
     path: '/',
   });
 
@@ -50,18 +50,24 @@ export default function HomePage() {
       <section className="ac3-hero" aria-labelledby="hero-heading">
         <div className="ac3-hero-copy">
           <p className="ac3-kicker">
-            <span /> Governed infrastructure for every cloud
+            <span /> AWS deployments for small software teams
           </p>
           <h1 id="hero-heading" className="ac3-sr-only">
-            DavDeploy
+            Plan an AWS deployment in your own account
           </h1>
           <p className="ac3-hero-summary">
-            Describe your product in natural language. DavDeploy turns it into a cloud plan you can
-            review and deploy, across any cloud.
+            DavDeploy helps teams without a DevOps hire prepare an AWS deployment in their own
+            account. Review the estimated cost and exact plan before you approve a change.
           </p>
           <div className="ac3-actions">
-            <Link className="ac3-button ac3-button-primary" to="/overview">
-              Open workspace <ArrowIcon />
+            <a
+              className="ac3-button ac3-button-primary"
+              href="mailto:support@davdeploy.tech?subject=Guided%20DavDeploy%20pilot"
+            >
+              Ask about a guided pilot <ArrowIcon />
+            </a>
+            <Link className="ac3-button ac3-button-secondary" to="/overview">
+              Workspace sign in
             </Link>
           </div>
         </div>
@@ -113,7 +119,7 @@ export default function HomePage() {
           <strong>Evidence-led</strong>
         </div>
         <div>
-          <strong>Multi-cloud</strong>
+          <strong>AWS-first</strong>
         </div>
         <div>
           <strong>Human-approved</strong>
@@ -165,8 +171,8 @@ export default function HomePage() {
         <p className="ac3-eyebrow">Who it is for</p>
         <h2 id="audience-heading">Founders and product teams making cloud decisions.</h2>
         <p>
-          Choose your cloud, then start in the browser, automate from the command line, or bring
-          DavDeploy into your AI tools with MCP.
+          Connect your AWS account in the browser, or use the governed API from the command line and
+          AI tools.
         </p>
       </section>
 

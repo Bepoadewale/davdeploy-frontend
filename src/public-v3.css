@@ -202,6 +202,11 @@
 }
 
 .ac3-button-secondary {
+  border-color: var(--ac3-line);
+  color: var(--ac3-ink) !important;
+}
+
+.ac3-button-secondary {
   background: transparent;
   border-color: #c9c6bc;
 }
@@ -740,7 +745,20 @@
 .ac3-footer-nav {
   align-items: center;
   display: flex;
+  flex-wrap: wrap;
   gap: 24px;
+}
+
+.ac3-footer-links {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  justify-self: center;
+  max-width: 620px;
+}
+
+.ac3-footer-info-nav {
+  gap: 8px 16px;
 }
 
 .ac3-footer-nav a,
@@ -957,12 +975,24 @@
 
 .ac3-about .ac3-intro,
 .ac3-about section p,
+.ac3-about section li,
 .ac3-about-steps,
 .ac3-principles,
 .ac3-about .ac3-note,
 .ac3-about .ac3-statement {
   font-size: 1.03rem !important;
   line-height: 1.72 !important;
+}
+
+.ac3-customer-info section ul {
+  color: #747a74;
+  line-height: 1.7;
+  margin: 0 0 20px;
+  padding-left: 24px;
+}
+
+.ac3-customer-info-contact {
+  margin-top: 48px;
 }
 
 .ac3-about .ac3-statement {

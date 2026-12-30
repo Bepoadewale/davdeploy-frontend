@@ -6,6 +6,7 @@ import { AppShell } from './layout/AppShell';
 const HomePage = lazy(() => import('./pages/HomePage'));
 const TeamPage = lazy(() => import('./pages/TeamPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
+const PublicCustomerInfoPage = lazy(() => import('./pages/PublicCustomerInfoPage'));
 const BlogPage = lazy(() => import('./pages/BlogPage'));
 const BlogPostPage = lazy(() => import('./pages/BlogPostPage'));
 const BlogManagePage = lazy(() => import('./pages/BlogManagePage'));
@@ -45,6 +46,13 @@ export default function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/team" element={<TeamPage />} />
         <Route path="/about" element={<AboutPage />} />
+        <Route path="/security" element={<PublicCustomerInfoPage />} />
+        <Route path="/privacy" element={<PublicCustomerInfoPage />} />
+        <Route path="/terms" element={<PublicCustomerInfoPage />} />
+        <Route path="/pricing" element={<PublicCustomerInfoPage />} />
+        <Route path="/disconnect" element={<PublicCustomerInfoPage />} />
+        <Route path="/faq" element={<PublicCustomerInfoPage />} />
+        <Route path="/support" element={<PublicCustomerInfoPage />} />
         <Route path="/blog" element={<BlogPage />} />
         <Route path="/blog/:slug" element={<BlogPostPage />} />
         <Route path="/login" element={<LoginPage />} />
