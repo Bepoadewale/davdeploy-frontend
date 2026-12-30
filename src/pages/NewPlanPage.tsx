@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { parseEmails, tokenEmail } from '../utils/tokenEmail';
 import { useAuth } from '../auth/AuthContext';
 import { ensureRegionInventory } from '../utils/regionInventory';
-import { newIdempotencyKey } from '../api/client';
+import { ApiError, newIdempotencyKey } from '../api/client';
 import type {
   CloudConnection,
   CustomerPlanRevision,
@@ -63,6 +63,22 @@ const initialForm: FormState = {
 
 function explainPlanningFailure(reason: unknown, budget: string): PlanningFeedback {
   const technicalDetail = reason instanceof Error ? reason.message : 'Plan generation failed.';
+  if (reason instanceof ApiError && reason.code === 'organization_rate_limited') {
+    const limit =
+      reason.limitPerMinute !== undefined && reason.burstAllowance !== undefined
+        ? `Your organization can generate up to ${reason.limitPerMinute} plans per minute, with a burst allowance of ${reason.burstAllowance}. `
+        : 'Plan generation is temporarily limited for your organization. ';
+    const retry =
+      reason.retryAfterSeconds !== undefined
+        ? `Try again in about ${reason.retryAfterSeconds} ${
+            reason.retryAfterSeconds === 1 ? 'second' : 'seconds'
+          }. `
+        : 'Wait for the retry period shown by the API, then try again. ';
+    return {
+      title: 'Plan generation is temporarily limited.',
+      message: `${limit}${retry}This request did not deploy or change your AWS infrastructure.`,
+    };
+  }
   if (technicalDetail.includes('connections are coming soon')) {
     return {
       title: 'This cloud provider is coming soon.',
