@@ -420,53 +420,60 @@ export default function SettingsPage() {
                 <h3>Request history</h3>
                 {state.data.dataLifecycle.length ? (
                   <ul aria-label="Workspace data request history">
-                    {state.data.dataLifecycle.map((request) => (
-                      <li key={request.id}>
-                        {request.request_type === 'EXPORT' ? 'Data export' : 'Data deletion'}:{' '}
-                        <StatusBadge state={request.state} />{' '}
-                        {request.created_at
-                          ? serverDate(request.created_at).toLocaleString()
-                          : 'Date unavailable'}{' '}
-                        {request.request_type === 'EXPORT' && request.state === 'READY' ? (
-                          <>
-                            {' '}
-                            {request.export?.expires_at ? (
-                              <span>
-                                File available until{' '}
-                                {serverDate(request.export.expires_at).toLocaleString()}.{' '}
-                              </span>
-                            ) : null}
-                            {exportLinks[request.id] ? (
-                              <a href={exportLinks[request.id].url}>
-                                Download file (link expires{' '}
-                                {serverDate(exportLinks[request.id].expires_at).toLocaleString()})
-                              </a>
-                            ) : (
-                              <button
-                                className="button button-quiet"
-                                disabled={busy}
-                                type="button"
-                                onClick={() => void getExportDownload(request.id)}
-                              >
-                                Get download link
-                              </button>
-                            )}
-                          </>
-                        ) : null}
-                        {request.request_type === 'EXPORT' && request.state === 'FAILED' ? (
-                          <span>
-                            Export could not be prepared. Contact support with this request ID.
-                          </span>
-                        ) : null}{' '}
-                        <a
-                          href={`mailto:support@davdeploy.tech?subject=${encodeURIComponent(
-                            `${request.request_type} request ${request.id}`,
-                          )}`}
-                        >
-                          Contact support
-                        </a>
-                      </li>
-                    ))}
+                    {state.data.dataLifecycle.map((request) => {
+                      const downloadLink = exportLinks[request.id];
+                      const hasFreshDownloadLink = Boolean(
+                        downloadLink && Date.parse(downloadLink.expires_at) > Date.now(),
+                      );
+
+                      return (
+                        <li key={request.id}>
+                          {request.request_type === 'EXPORT' ? 'Data export' : 'Data deletion'}:{' '}
+                          <StatusBadge state={request.state} />{' '}
+                          {request.created_at
+                            ? serverDate(request.created_at).toLocaleString()
+                            : 'Date unavailable'}{' '}
+                          {request.request_type === 'EXPORT' && request.state === 'READY' ? (
+                            <>
+                              {' '}
+                              {request.export?.expires_at ? (
+                                <span>
+                                  File available until{' '}
+                                  {serverDate(request.export.expires_at).toLocaleString()}.{' '}
+                                </span>
+                              ) : null}
+                              {downloadLink && hasFreshDownloadLink ? (
+                                <a href={downloadLink.url}>
+                                  Download file (link expires{' '}
+                                  {serverDate(downloadLink.expires_at).toLocaleString()})
+                                </a>
+                              ) : (
+                                <button
+                                  className="button button-quiet"
+                                  disabled={busy}
+                                  type="button"
+                                  onClick={() => void getExportDownload(request.id)}
+                                >
+                                  Get download link
+                                </button>
+                              )}
+                            </>
+                          ) : null}
+                          {request.request_type === 'EXPORT' && request.state === 'FAILED' ? (
+                            <span>
+                              Export could not be prepared. Contact support with this request ID.
+                            </span>
+                          ) : null}{' '}
+                          <a
+                            href={`mailto:support@davdeploy.tech?subject=${encodeURIComponent(
+                              `${request.request_type} request ${request.id}`,
+                            )}`}
+                          >
+                            Contact support
+                          </a>
+                        </li>
+                      );
+                    })}
                   </ul>
                 ) : (
                   <p className="muted">No workspace data requests have been recorded.</p>

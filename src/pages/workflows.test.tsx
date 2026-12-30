@@ -1148,18 +1148,21 @@ describe('customer workflows', () => {
         format_version: 1,
       },
     };
+    let downloadCalls = 0;
     auth.api.request.mockImplementation((path: string) => {
       if (path.endsWith('/members') || path.endsWith('/workspace/invitations'))
         return Promise.resolve([]);
       if (path.endsWith('/usage')) return Promise.resolve({});
       if (path === '/api/v1/data-lifecycle') return Promise.resolve([request]);
       if (path === '/api/v1/support/tickets') return Promise.resolve([]);
-      if (path === '/api/v1/data-lifecycle/export-1/download')
+      if (path === '/api/v1/data-lifecycle/export-1/download') {
+        downloadCalls += 1;
         return Promise.resolve({
           request_id: 'export-1',
-          url: 'https://exports.example.test/signed',
-          expires_at: '2026-12-30T00:15:00Z',
+          url: `https://exports.example.test/signed-${downloadCalls}`,
+          expires_at: downloadCalls === 1 ? '2000-12-30T00:15:00Z' : '2099-12-30T00:15:00Z',
         });
+      }
       return Promise.reject(new Error(`Unexpected ${path}`));
     });
     const user = userEvent.setup();
@@ -1170,10 +1173,15 @@ describe('customer workflows', () => {
     );
 
     await user.click(await screen.findByRole('button', { name: 'Get download link' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Get download link' })).toBeEnabled(),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Get download link' }));
     const download = await screen.findByRole('link', { name: /Download file/ });
-    expect(download).toHaveAttribute('href', 'https://exports.example.test/signed');
+    expect(download).toHaveAttribute('href', 'https://exports.example.test/signed-2');
     expect(download).toHaveTextContent('link expires');
     expect(auth.api.request).toHaveBeenCalledWith('/api/v1/data-lifecycle/export-1/download');
+    expect(downloadCalls).toBe(2);
   });
 
   it('filters support history by status without exposing internal requester IDs', async () => {

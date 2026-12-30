@@ -34,6 +34,9 @@ AWS region: none
   Pages. Verify found one stale assertion that expected a deletion button on a developer account;
   the UI correctly restricts data requests to administrators, so the assertion now verifies the
   button is absent. A fresh run is pending.
+- Run `52641098593` passed all frontend jobs, including Verify, browser acceptance, PR evidence,
+  secrets and Cloudflare Pages. A follow-up checks that an expired export link can be refreshed;
+  those changes are pending CI.
 
 ## Result
 
