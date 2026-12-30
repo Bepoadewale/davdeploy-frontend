@@ -41,8 +41,8 @@ pilot costs, how their data is handled, and where to get help before connecting 
 
 ## Acceptance criteria
 
-| Task      | Acceptance criterion                                                                                                | Status                          |
-| --------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| Task      | Acceptance criterion                                                                                                | Status                    |
+| --------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------- |
 | F1        | Homepage names AWS and the small-team outcome without claiming multi-cloud availability.                            | Hosted acceptance passed. |
 | F11       | Public security and privacy information names real controls and does not imply certification or automatic deletion. | Hosted acceptance passed. |
 | F12       | A guided-pilot contact path explains that DavDeploy pricing is quoted in writing and AWS is billed separately.      | Hosted acceptance passed. |

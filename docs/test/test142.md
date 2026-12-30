@@ -28,3 +28,16 @@ Not applicable; no AWS or customer resources were created.
 ## Final boundary
 
 No customer account, source repository, AWS billing data, workload, cloud resource or secret was accessed or changed. Public pages do not replace customer-specific contract terms or data-processing commitments.
+
+## Result
+
+Hosted browser and CI checks passed for the candidate preview; no live customer or production certification is claimed.
+
+## Execution boundary
+
+No AWS resources, customer data, credentials or support requests were used or changed.
+
+## Known limitations
+
+- Public pilot terms do not replace a signed customer agreement or data-processing terms.
+- The preview does not prove production behavior or real customer use.
