@@ -42,15 +42,15 @@ guides in one coordinated release.
 
 ## Acceptance criteria
 
-| Task     | Acceptance criterion                                                                                        | Status                                                                                                                                              |
-| -------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| F2       | A first-time customer can complete account, repository and AWS setup with clear prerequisites and recovery. | Implemented; hosted browser acceptance passed in run 52651215050.                                                                                  |
-| F5       | Plan changes, price evidence, exclusions and exact approval are clear before approval.                      | Implemented; hosted verification and browser acceptance passed in run 52651215050.                                                                 |
-| F7       | Deployment progress and next actions match backend state without implying success early.                    | Implemented; hosted verification and browser acceptance passed in run 52651215050.                                                                 |
-| F8       | Common setup, plan and deployment failures explain safe next steps.                                         | Implemented; hosted verification and browser acceptance passed in run 52651215050.                                                                 |
-| F17      | Core journeys pass keyboard, automated accessibility, mobile and supported-browser checks.                  | Keyboard, axe WCAG 2.2 AA, mobile and browser checks passed in run 52651215050.                                                                     |
-| FD1/FD2  | Getting started and AWS connection guides match the current first-run journey.                              | Customer guides and in-app links passed PR evidence in run 52651215050.                                                                            |
-| FD9/FD10 | Deploy/update/rollback and troubleshooting guides match current UI and API behavior.                        | Customer guides and in-app links passed PR evidence in run 52651215050.                                                                            |
+| Task     | Acceptance criterion                                                                                        | Status                                                                             |
+| -------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| F2       | A first-time customer can complete account, repository and AWS setup with clear prerequisites and recovery. | Implemented; hosted browser acceptance passed in run 52651215050.                  |
+| F5       | Plan changes, price evidence, exclusions and exact approval are clear before approval.                      | Implemented; hosted verification and browser acceptance passed in run 52651215050. |
+| F7       | Deployment progress and next actions match backend state without implying success early.                    | Implemented; hosted verification and browser acceptance passed in run 52651215050. |
+| F8       | Common setup, plan and deployment failures explain safe next steps.                                         | Implemented; hosted verification and browser acceptance passed in run 52651215050. |
+| F17      | Core journeys pass keyboard, automated accessibility, mobile and supported-browser checks.                  | Keyboard, axe WCAG 2.2 AA, mobile and browser checks passed in run 52651215050.    |
+| FD1/FD2  | Getting started and AWS connection guides match the current first-run journey.                              | Customer guides and in-app links passed PR evidence in run 52651215050.            |
+| FD9/FD10 | Deploy/update/rollback and troubleshooting guides match current UI and API behavior.                        | Customer guides and in-app links passed PR evidence in run 52651215050.            |
 
 ## Acceptance status
 
