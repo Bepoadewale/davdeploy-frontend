@@ -35,7 +35,7 @@ and prepare a truthful end-to-end pilot walkthrough.
 
 | Task | Acceptance criterion                                                                                       | Status                                                                     |
 | ---- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| F13  | A customer can open support from a deployment run and submit a tenant-verified reference with the request. | Hosted browser and CI acceptance passed.                                    |
+| F13  | A customer can open support from a deployment run and submit a tenant-verified reference with the request. | Hosted browser and CI acceptance passed.                                   |
 | FD14 | The end-to-end guided pilot walkthrough is documented with actual hosted evidence and verified closeout.   | Procedure prepared; current live walkthrough evidence remains outstanding. |
 
 ## Acceptance status
