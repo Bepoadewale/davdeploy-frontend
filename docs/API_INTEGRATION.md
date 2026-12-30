@@ -40,7 +40,8 @@ The client uses existing backend routes:
   `aws-existing-role`. A permission preflight or spend limit may return `role_update`: the stack to
   update, its template URL and any `parameters` to set. `RoleUpdateInstructions` renders it;
 - spend: `GET` and `PUT /api/v1/projects/{project_id}/spend-limit`. AWS Budgets in the customer's
-  account sends the alerts; the UI only sets and shows them;
+  account sends the alerts; spend results identify their source, current-month period and retrieval
+  time. Actual project charges can include earlier revisions, and missing values stay unavailable;
 - blog: public posts and comments, plus author-only management;
 - observation: environments, audit evidence, and persisted plan execution records.
 
@@ -55,7 +56,8 @@ authority.
 - `401`: sign-in is required or expired; the UI returns to the identity flow.
 - `403`: a server permission decision; the UI explains denial and never offers a bypass.
 - `409`: stale digest/state or conflicting workflow transition; refresh the immutable record.
-- `429`: respect backend throttling; safe reads may retry once.
+- `429`: respect backend throttling or subscription quota denial; the error identifies the metric
+  and limit. Do not promise a fixed reset time for cumulative entitlements.
 - `5xx`/network/timeout: show a bounded retry for safe reads; mutations require explicit user action.
 
 Backend responses may include `X-Request-ID` or `X-Correlation-ID`. The normalized `ApiError`

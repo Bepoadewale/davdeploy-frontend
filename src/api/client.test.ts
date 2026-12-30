@@ -133,4 +133,29 @@ describe('ApiClient', () => {
       message: 'administrator required',
     });
   });
+
+  it('surfaces structured subscription quota denials as customer-readable errors', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          detail: {
+            code: 'subscription_entitlement_denied',
+            metric: 'execution_jobs',
+            used: 10,
+            limit: 10,
+            message: 'workspace execution jobs limit reached; update the subscription to continue',
+          },
+        }),
+        { status: 429 },
+      ),
+    );
+    const client = new ApiClient(() => 'token', 'https://api.example.test');
+    await expect(
+      client.request('/api/v1/cloud-execution-runs/run-1/execute'),
+    ).rejects.toMatchObject({
+      status: 429,
+      code: 'subscription_entitlement_denied',
+      message: 'workspace execution jobs limit reached; update the subscription to continue',
+    });
+  });
 });

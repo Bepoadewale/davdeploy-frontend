@@ -11,10 +11,11 @@ Complete frontend Release 6 tasks F6 and F16 from
 
 ## Current repo state
 
-- Plan details expose a modeled monthly range and cost components, but the customer experience
-  relies on expandable raw data and does not clearly lead with scope, assumptions and exclusions.
-- The spend panel can show AWS Budget actual and forecast values for the current month, but they are
-  not shown next to the estimate as a traceable comparison.
+- Plan details exposed a modeled monthly range as expandable raw data. The candidate now leads with
+  the range, included component ranges, pricing catalog, estimate date and supplied assumptions.
+- AWS Budget actual and forecast values now appear beside the full-month estimate with source and
+  current-month provenance. The display explains these are project-level charges, may include
+  earlier revisions, and are not a like-for-like comparison.
 - The backend may return no actual spend while billing data is unavailable or delayed. The UI must
   not replace this with zero or present a forecast as an actual charge.
 
@@ -37,19 +38,21 @@ Complete frontend Release 6 tasks F6 and F16 from
 
 ## Acceptance criteria
 
-| Task                 | Acceptance criterion                                                                                                               | Status                         |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| F6                   | Plan cost review clearly shows estimate coverage, assumptions, exclusions and limitations.                                         | Pending implementation and CI. |
-| F16                  | Actual AWS charges and forecasts are distinguishable from the estimate and budget limit; missing actual data is not shown as zero. | Pending implementation and CI. |
-| Backend coordination | B13/B15/BD8 sources, time window and entitlement boundaries remain authoritative in backend PR #959.                               | Backend candidate pending.     |
+| Task                 | Acceptance criterion                                                                                                               | Status                                                                 |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| F6                   | Plan cost review clearly shows estimate coverage, assumptions, exclusions and limitations.                                         | Implemented in candidate; CI pending.                                  |
+| F16                  | Actual AWS charges and forecasts are distinguishable from the estimate and budget limit; missing actual data is not shown as zero. | Implemented in candidate; CI pending.                                  |
+| Backend coordination | B13/B15/BD8 sources, time window and entitlement boundaries remain authoritative in backend PR #959.                               | Backend implementation underway; live billing comparison remains open. |
 
 ## Acceptance status
 
-Bootstrap only. Release 6 is not implemented or verified.
+Implementation is in progress. Release 6 is not yet verified or review-ready.
 
 ## Tests / validation performed
 
-- No local test suite was run for the bootstrap.
+- No local test suite was run, per the project workflow.
+- Added component and spend panel contracts for visible estimate evidence, actual/forecast provenance,
+  and unavailable actual values.
 - Full frontend GitHub Actions verification and browser acceptance are required after implementation.
 
 ## Evidence files produced

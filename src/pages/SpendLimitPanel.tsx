@@ -38,10 +38,12 @@ export function SpendLimitPanel({
   projectId,
   api,
   isAdmin,
+  estimate,
 }: {
   projectId: string;
   api: Api;
   isAdmin: boolean;
+  estimate?: unknown;
 }) {
   const state = useAsync(
     (signal) =>
@@ -98,6 +100,18 @@ export function SpendLimitPanel({
   const thresholds = percents.length
     ? `${percents.slice(0, -1).join(', ')}${percents.length > 1 ? ' and ' : ''}${percents.at(-1)} of the limit, and when spend is forecast to pass it`
     : '';
+  const estimateRecord =
+    estimate && typeof estimate === 'object' && !Array.isArray(estimate)
+      ? (estimate as Record<string, unknown>)
+      : null;
+  const estimateRange =
+    estimateRecord?.range && typeof estimateRecord.range === 'object'
+      ? (estimateRecord.range as Record<string, unknown>)
+      : estimateRecord;
+  const monthlyEstimate =
+    typeof estimateRange?.monthly_low === 'number' && typeof estimateRange.monthly_high === 'number'
+      ? `$${estimateRange.monthly_low}–$${estimateRange.monthly_high} a month`
+      : null;
 
   // The limit is optional: if it cannot be read, the plan page shows nothing in its place.
   if (state.error) return null;
@@ -178,16 +192,46 @@ export function SpendLimitPanel({
                   <p className="muted">{detail.budget.last_error}</p>
                 ) : null}
                 {detail.spend ? (
-                  <dl className="spend-figures">
-                    <div>
-                      <dt>Spent this month</dt>
-                      <dd>{dollars(detail.spend.actual_usd)}</dd>
-                    </div>
-                    <div>
-                      <dt>Forecast for the month</dt>
-                      <dd>{dollars(detail.spend.forecast_usd)}</dd>
-                    </div>
-                  </dl>
+                  <>
+                    <dl className="spend-figures">
+                      {monthlyEstimate ? (
+                        <div>
+                          <dt>Plan estimate for a full month</dt>
+                          <dd>{monthlyEstimate}</dd>
+                        </div>
+                      ) : null}
+                      <div>
+                        <dt>AWS project charges so far this month</dt>
+                        <dd>{dollars(detail.spend.actual_usd)}</dd>
+                      </div>
+                      <div>
+                        <dt>AWS forecast for this month</dt>
+                        <dd>{dollars(detail.spend.forecast_usd)}</dd>
+                      </div>
+                    </dl>
+                    <p className="muted spend-provenance">
+                      Source: {detail.spend.source ?? 'AWS Budgets calculated spend'}; period:{' '}
+                      {detail.spend.period === 'current_month'
+                        ? 'current month'
+                        : (detail.spend.period ?? 'not provided')}
+                      {detail.spend.retrieved_at
+                        ? `; read by DavDeploy ${new Date(detail.spend.retrieved_at).toLocaleString()}`
+                        : ''}
+                      . AWS billing data may arrive late. Project charges can include resources from
+                      earlier revisions, so this is not an exact bill for this plan.
+                    </p>
+                    {detail.spend.actual_usd == null ? (
+                      <p className="muted">
+                        AWS has not reported usable current-month charges yet. DavDeploy shows the
+                        amount as unavailable instead of treating it as $0.
+                      </p>
+                    ) : null}
+                  </>
+                ) : detail.budget.state === 'ACTIVE' ? (
+                  <p className="muted">
+                    AWS has not reported usable current-month charges yet. DavDeploy shows the
+                    amount as unavailable instead of treating it as $0.
+                  </p>
                 ) : null}
                 {detail.budget.state === 'ROLE_UPDATE_REQUIRED' && detail.budget.role_update ? (
                   <RoleUpdateInstructions update={detail.budget.role_update} />
