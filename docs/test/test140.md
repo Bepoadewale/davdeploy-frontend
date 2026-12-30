@@ -15,6 +15,10 @@ AWS region: none
   found a Prettier version mismatch, ambiguous test text, an administrator fixture in a developer
   test, and onboarding text with insufficient color contrast. Those findings are fixed in the
   current candidate; a fresh hosted run is pending.
+- Run [52646352652](https://github.com/Bepoadewale/davdeploy-frontend/actions/runs/52646352652)
+  passed formatting, lint and other verification steps but found the continuity test still expected
+  the previous CTA label and the automated accessibility scan found low-contrast overview eyebrow
+  and primary button colors. Those were corrected; a fresh hosted run is pending.
 
 ## Result
 
