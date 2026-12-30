@@ -187,8 +187,8 @@ describe('customer workflows', () => {
       'Your organization can generate up to 5 plans per minute, with a burst allowance of 2. Try again in about 12 seconds. This request did not deploy or change your AWS infrastructure.',
     );
     expect(
-      auth.api.request.mock.calls.filter(([path, options]) =>
-        path.endsWith('/plans') && options?.method === 'POST',
+      auth.api.request.mock.calls.filter(
+        ([path, options]) => path.endsWith('/plans') && options?.method === 'POST',
       ),
     ).toHaveLength(1);
   });

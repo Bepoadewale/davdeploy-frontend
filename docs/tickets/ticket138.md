@@ -31,13 +31,13 @@ and explain the safe retry window where a plan request is made.
 
 ## Planned work and acceptance criteria
 
-| Criterion | Status |
-|---|---|
-| Preserve the backend error code, `Retry-After`, and validated retry/limit metadata in `ApiError`. | In progress |
-| Explain that the organization limit is five requests per minute plus a two-request burst and show when retry is available. | In progress |
-| Make clear that throttling did not start or deploy a workload; do not retry automatically. | In progress |
-| Cover structured 429 parsing and accessible plan-action feedback in GitHub CI. | Pending |
-| Certify the browser against the deployed API without approving or applying a customer plan. | Pending backend deployment |
+| Criterion                                                                                                                  | Status                     |
+| -------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| Preserve the backend error code, `Retry-After`, and validated retry/limit metadata in `ApiError`.                          | In progress                |
+| Explain that the organization limit is five requests per minute plus a two-request burst and show when retry is available. | In progress                |
+| Make clear that throttling did not start or deploy a workload; do not retry automatically.                                 | In progress                |
+| Cover structured 429 parsing and accessible plan-action feedback in GitHub CI.                                             | Pending                    |
+| Certify the browser against the deployed API without approving or applying a customer plan.                                | Pending backend deployment |
 
 ## Validation and evidence
 
