@@ -23,10 +23,14 @@ AWS region: none
   passed verify, PR evidence, secrets and Cloudflare Pages but found the navigation section labels
   below the WCAG contrast threshold on the dark sidebar. Their text color is corrected; a fresh
   hosted run is pending.
+- Candidate commit [`8dbe42e`](https://github.com/Bepoadewale/davdeploy-frontend/commit/8dbe42e33a2ea722f0bc13800cafb2ac865f7e00)
+  passed verify, browser acceptance, PR evidence, secrets and Cloudflare Pages in
+  [run 52651215050](https://github.com/Bepoadewale/davdeploy-frontend/actions/runs/52651215050).
 
 ## Result
 
-- Release 5 implementation is committed; acceptance is not yet verified.
+- Release 5 frontend acceptance passed on the candidate commit. This is not live AWS deployment
+  evidence; that remains outside this frontend release.
 
 ## Execution boundary
 
@@ -34,5 +38,4 @@ No customer account, repository, deployment or cloud resource was accessed or ch
 
 ## Known limitations
 
-- Add the exact CI run URL, job outcomes and any failed-run corrections before PR #140 is marked
-  review-ready.
+- No outstanding frontend CI failures are known for this candidate.

@@ -44,19 +44,18 @@ guides in one coordinated release.
 
 | Task     | Acceptance criterion                                                                                        | Status                                                                                                                                              |
 | -------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| F2       | A first-time customer can complete account, repository and AWS setup with clear prerequisites and recovery. | Implemented; backend-driven first-plan checklist and browser flow added; CI pending.                                                                |
-| F5       | Plan changes, price evidence, exclusions and exact approval are clear before approval.                      | Current plan review remains immutable and exact-plan scoped; onboarding and help now explain estimate vs. bill and approval vs. deploy; CI pending. |
-| F7       | Deployment progress and next actions match backend state without implying success early.                    | Existing run-state UI is documented with recorded progress and health evidence; CI pending.                                                         |
-| F8       | Common setup, plan and deployment failures explain safe next steps.                                         | Help and troubleshooting explain permission, setup, retry and recovery paths; CI pending.                                                           |
-| F17      | Core journeys pass keyboard, automated accessibility, mobile and supported-browser checks.                  | Added keyboard, axe WCAG 2.2 AA and mobile browser assertions; CI pending.                                                                          |
-| FD1/FD2  | Getting started and AWS connection guides match the current first-run journey.                              | Drafted customer guides and linked them from in-app help; CI pending.                                                                               |
-| FD9/FD10 | Deploy/update/rollback and troubleshooting guides match current UI and API behavior.                        | Drafted guides; explicitly documents that one-click rollback is unavailable and requires a new reviewed plan; CI pending.                           |
+| F2       | A first-time customer can complete account, repository and AWS setup with clear prerequisites and recovery. | Implemented; hosted browser acceptance passed in run 52651215050.                                                                                  |
+| F5       | Plan changes, price evidence, exclusions and exact approval are clear before approval.                      | Implemented; hosted verification and browser acceptance passed in run 52651215050.                                                                 |
+| F7       | Deployment progress and next actions match backend state without implying success early.                    | Implemented; hosted verification and browser acceptance passed in run 52651215050.                                                                 |
+| F8       | Common setup, plan and deployment failures explain safe next steps.                                         | Implemented; hosted verification and browser acceptance passed in run 52651215050.                                                                 |
+| F17      | Core journeys pass keyboard, automated accessibility, mobile and supported-browser checks.                  | Keyboard, axe WCAG 2.2 AA, mobile and browser checks passed in run 52651215050.                                                                     |
+| FD1/FD2  | Getting started and AWS connection guides match the current first-run journey.                              | Customer guides and in-app links passed PR evidence in run 52651215050.                                                                            |
+| FD9/FD10 | Deploy/update/rollback and troubleshooting guides match current UI and API behavior.                        | Customer guides and in-app links passed PR evidence in run 52651215050.                                                                            |
 
 ## Acceptance status
 
-Implementation is in the candidate; no acceptance claim is made until hosted frontend CI and browser
-checks pass. A live AWS deployment walkthrough is outside this frontend release and remains a
-separate hosted-certification gate.
+Frontend acceptance passed in hosted run 52651215050. A live AWS deployment walkthrough is outside
+this frontend release and remains a separate hosted-certification gate.
 
 ## Tests / validation performed
 
