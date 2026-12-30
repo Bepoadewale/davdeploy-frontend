@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import type {
   ApiCredentialSummary,
@@ -13,9 +14,12 @@ import { StatusBadge } from '../components/StatusBadge';
 import { ProductVisual } from '../components/ProductVisual';
 import { useAsync } from '../hooks/useAsync';
 import { serverDate } from '../utils/serverTime';
+import { readSupportDeploymentReference } from './supportReference';
 
 export default function SettingsPage() {
   const { api, profile } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const deploymentReference = readSupportDeploymentReference(searchParams);
   const admin = profile?.user.role === 'administrator';
   const supportManager =
     profile?.user.role === 'administrator' || profile?.user.role === 'operator';
@@ -180,7 +184,11 @@ export default function SettingsPage() {
       const ticket = await api.request<SupportTicket>('/api/v1/support/tickets', {
         method: 'POST',
         retrySafe: false,
-        body: { subject: supportSubject, body: supportBody },
+        body: {
+          subject: supportSubject,
+          body: supportBody,
+          ...(deploymentReference ? { deployment_reference: deploymentReference } : {}),
+        },
       });
       setMessage(
         `Support request recorded as ${ticket.state.toLowerCase()}. Use email support for urgent follow-up.`,
@@ -188,6 +196,7 @@ export default function SettingsPage() {
       setSupportSubject('');
       setSupportBody('');
       state.reload();
+      if (deploymentReference) setSearchParams({}, { replace: true });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Support request failed.');
     } finally {
@@ -464,13 +473,20 @@ export default function SettingsPage() {
                 </button>
               </div>
             </section>
-            <section className="panel">
+            <section className="panel" id="support-requests">
               <p className="eyebrow">Support</p>
               <h2>Support requests</h2>
               <p className="muted">
                 Record a workspace-scoped request here, or email support for access and incident
                 help. Never include passwords, one-time codes, keys, or cloud credentials.
               </p>
+              {deploymentReference ? (
+                <p className="muted" role="status">
+                  Deployment run reference attached:{' '}
+                  <code>{deploymentReference.id.slice(0, 8)}</code>. DavDeploy checks that it
+                  belongs to this workspace.
+                </p>
+              ) : null}
               <form onSubmit={(event) => void support(event)}>
                 <label>
                   Subject

@@ -24,6 +24,7 @@ import {
 } from './novaLifecycle';
 
 import { checkPermissions, PERMISSION_CHECK_RUNNING } from './permissionCheck';
+import { supportReferenceHref } from './supportReference';
 type Api = ReturnType<typeof useAuth>['api'];
 
 const POLL_MS = 10_000;
@@ -409,6 +410,14 @@ export function DeploymentActions({
     <section className="deployment-actions" aria-labelledby="deployment-actions-title">
       <h4 id="deployment-actions-title">Next action</h4>
       {feedback}
+      {operation ? (
+        <Link
+          className="button button-quiet"
+          to={supportReferenceHref({ kind: 'generated_plan_apply_run', id: operation.id })}
+        >
+          Get help with this deployment run
+        </Link>
+      ) : null}
       {body}
     </section>
   );

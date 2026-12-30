@@ -364,6 +364,11 @@ export interface SupportTicket {
   created_at?: string;
 }
 
+export interface SupportDeploymentReference {
+  kind: 'cloud_execution_run' | 'generated_plan_apply_run';
+  id: string;
+}
+
 export interface BlogPost {
   id: string;
   slug: string;
