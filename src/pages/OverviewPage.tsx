@@ -26,9 +26,10 @@ export default function OverviewPage() {
         // A failed review queue must not hide the rest of the workspace.
         administrator
           ? api
-              .request<
-                CustomerPlanRevision[]
-              >('/api/v1/admin/customer-plan-revisions?state=SUBMITTED', { signal })
+              .request<CustomerPlanRevision[]>(
+                '/api/v1/admin/customer-plan-revisions?state=SUBMITTED',
+                { signal },
+              )
               .catch((error: unknown) => {
                 if (signal.aborted) throw error;
                 return null;
