@@ -1,26 +1,30 @@
 # test142 — frontend Release 7
 
 Date: 2026-12-30
-Execution type: Hosted GitHub Actions; no local test suite
+Execution type: Hosted GitHub Actions and Cloudflare Pages preview
 Customer repository: none
-AWS account: none accessed
+Commit: d83cf1a5 (candidate validated in hosted run 52658102383)
+AWS account: none
+AWS region: none
+
+## Resources created
+
+- None in AWS or any customer account.
 
 ## Commands executed
 
-- No local tests or browser suites were run.
-- `git diff --check` passed before the candidate push.
-- Hosted frontend verify, browser acceptance, PR evidence and static deployment checks are pending.
+- Hosted frontend CI run [52658102383](https://github.com/Bepoadewale/davdeploy-frontend/actions/runs/52658102383): verification, browser acceptance, secrets and PR evidence all passed; browser acceptance reported 19 passed and 1 skipped.
+- Cloudflare Pages preview check passed for the candidate.
+- No local test or browser suite was run.
 
-## Result
+## Observed result
 
-AWS-first positioning and public customer trust/pilot pages are implemented. Hosted verification is pending.
+AWS-specific positioning and public customer trust/pilot pages passed hosted verification. The preview is not production certification and does not establish live customer usage.
 
-## Execution boundary
+## Teardown
 
-No customer account, source repository, AWS billing data, workload, cloud resource or secret was accessed or changed.
+Not applicable; no AWS or customer resources were created.
 
-## Known limitations
+## Final boundary
 
-- DavDeploy has no self-service checkout or public fixed subscription price; guided pilot fees are agreed in writing.
-- Public pages do not replace customer-specific legal terms or data-processing commitments.
-- Update this file with exact hosted check outcomes before PR #142 is marked ready for review.
+No customer account, source repository, AWS billing data, workload, cloud resource or secret was accessed or changed. Public pages do not replace customer-specific contract terms or data-processing commitments.

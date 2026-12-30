@@ -43,16 +43,18 @@ pilot costs, how their data is handled, and where to get help before connecting 
 
 | Task      | Acceptance criterion                                                                                                | Status                          |
 | --------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| F1        | Homepage names AWS and the small-team outcome without claiming multi-cloud availability.                            | Implemented; hosted CI pending. |
-| F11       | Public security and privacy information names real controls and does not imply certification or automatic deletion. | Implemented; hosted CI pending. |
-| F12       | A guided-pilot contact path explains that DavDeploy pricing is quoted in writing and AWS is billed separately.      | Implemented; hosted CI pending. |
-| FD5–FD8   | Security/ownership, privacy, pilot terms and pricing information are public and consistent with backend behavior.   | Implemented; hosted CI pending. |
-| FD11–FD13 | Disconnect, FAQ and support expectations are accessible before account connection.                                  | Implemented; hosted CI pending. |
+| F1        | Homepage names AWS and the small-team outcome without claiming multi-cloud availability.                            | Hosted acceptance passed. |
+| F11       | Public security and privacy information names real controls and does not imply certification or automatic deletion. | Hosted acceptance passed. |
+| F12       | A guided-pilot contact path explains that DavDeploy pricing is quoted in writing and AWS is billed separately.      | Hosted acceptance passed. |
+| FD5–FD8   | Security/ownership, privacy, pilot terms and pricing information are public and consistent with backend behavior.   | Hosted acceptance passed. |
+| FD11–FD13 | Disconnect, FAQ and support expectations are accessible before account connection.                                  | Hosted acceptance passed. |
 
 ## Acceptance status
 
-The user-facing implementation is in the candidate. Hosted browser and CI acceptance are pending;
-the pages must not be called live-certified until those checks pass.
+The user-facing implementation passed hosted browser and CI checks in run
+[52658102383](https://github.com/Bepoadewale/davdeploy-frontend/actions/runs/52658102383). This
+validates the preview build and browser checks; it does not claim production certification or live
+customer usage.
 
 ## Tests / validation performed
 
