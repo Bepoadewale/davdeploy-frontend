@@ -126,7 +126,111 @@ test('local fixture sign-in reaches the first-plan workspace state', async ({ pa
   await signInToFixtureWorkspace(page, 'Developer');
 
   await expect(page.getByRole('heading', { name: 'Start with a clear cloud plan.' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Read the guide' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Start setup' })).toHaveAttribute(
+    'href',
+    '/plans/new',
+  );
+  await expect(page.getByRole('list', { name: 'First deployment setup' })).toBeVisible();
+  await expect(page.getByText('Connect your AWS account', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'AWS connection steps' })).toHaveAttribute(
+    'href',
+    '/connections',
+  );
+
+  const startSetup = page.getByRole('link', { name: 'Start setup' });
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  });
+  let reachedByKeyboard = false;
+  for (let index = 0; index < 60; index += 1) {
+    await page.keyboard.press('Tab');
+    if (await startSetup.evaluate((element) => element === document.activeElement)) {
+      reachedByKeyboard = true;
+      break;
+    }
+  }
+  expect(reachedByKeyboard).toBe(true);
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/plans\/new$/);
+});
+
+test('first-plan guide marks AWS verification only from backend connection state', async ({
+  page,
+}) => {
+  await page.route('http://api.fixture/api/v1/me', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        ...profile,
+        user: { ...profile.user, role: 'developer' },
+      }),
+    }),
+  );
+  await page.route('http://api.fixture/api/v1/dashboard', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        workspace: profile.workspace,
+        projects: [],
+        plans: [],
+        cloud_connections: [
+          {
+            id: 'connection-verified',
+            display_name: 'Customer AWS account',
+            provider: 'aws',
+            setup_state: 'VERIFIED',
+          },
+        ],
+      }),
+    }),
+  );
+  await signInToFixtureWorkspace(page, 'Developer');
+
+  await expect(page.getByText('AWS account verified')).toBeVisible();
+  await expect(page.getByText(/plan and deploy roles are reviewed separately/i)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'View', exact: true })).toHaveAttribute(
+    'href',
+    '/connections',
+  );
+});
+
+test('first-plan onboarding meets automated WCAG 2.2 AA checks', async ({ page }) => {
+  await signInToFixtureWorkspace(page, 'Developer');
+  await page.addScriptTag({
+    path: new URL('../node_modules/axe-core/axe.min.js', import.meta.url).pathname,
+  });
+  const violations = await page.evaluate(async () => {
+    const axe = (
+      window as unknown as {
+        axe?: {
+          run: (
+            context: Document,
+            options: { runOnly: { type: 'tag'; values: string[] } },
+          ) => Promise<{
+            violations: Array<{
+              id: string;
+              impact: string | null;
+              help: string;
+              nodes: Array<{ target: string[]; failureSummary: string | null }>;
+            }>;
+          }>;
+        };
+      }
+    ).axe;
+    if (!axe) throw new Error('axe-core did not load in the browser.');
+    const result = await axe.run(document, {
+      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+    });
+    return result.violations.map(({ id, impact, help, nodes }) => ({
+      id,
+      impact,
+      help,
+      nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })),
+    }));
+  });
+  expect(violations).toEqual([]);
 });
 
 test('AWS connection setup offers one bounded stack and never administrator access', async ({
