@@ -69,6 +69,6 @@ the pages must not be called live-certified until those checks pass.
 - Public information does not claim a fixed DavDeploy subscription price, legal certification, a deletion SLA, automatic budget enforcement or a general support SLA.
 - Paid-pilot contractual terms, scope and customer-specific data commitments are confirmed in writing before paid work begins.
 
-## Follow-up
+## Follow-up work
 
 - If pilot-specific pricing, retention, response-time or contractual commitments change, update the public pages and this guide in the same reviewed change.
