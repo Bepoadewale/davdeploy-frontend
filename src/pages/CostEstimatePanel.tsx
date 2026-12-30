@@ -73,7 +73,7 @@ export function CostEstimatePanel({ value }: { value: unknown }) {
             {components.map((item, index) => (
               <li key={`${String(item.category ?? 'component')}-${index}`}>
                 <strong>
-                  {typeof item.category === 'string' ? item.category : 'AWS component'} —{' '}
+                  {typeof item.category === 'string' ? item.category : 'AWS component'}:{' '}
                   {monthlyRange(item.monthly_low, item.monthly_high, currency)}
                 </strong>
                 {typeof item.reason === 'string' ? <span>{item.reason}</span> : null}

@@ -30,7 +30,7 @@ describe('cost estimate panel', () => {
 
     expect(screen.getByRole('heading', { name: '$65–$180 a month' })).toBeInTheDocument();
     expect(screen.getByText(/aws-v1-fixture-2026-10-minimum-infrastructure/)).toBeInTheDocument();
-    expect(screen.getByText(/Application runtime — \$40–\$100 a month/)).toBeInTheDocument();
+    expect(screen.getByText(/Application runtime: \$40–\$100 a month/)).toBeInTheDocument();
     expect(screen.getByText('Does not include data transfer')).toBeInTheDocument();
     expect(screen.getByText(/not an actual AWS bill/i)).toBeInTheDocument();
   });

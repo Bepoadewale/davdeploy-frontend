@@ -25,11 +25,15 @@ AWS region: none
   passed browser acceptance, PR evidence, secrets and Cloudflare Pages. Verification found two
   stale UI assertions: the spend panel correctly shows two unavailable AWS amounts, and the plan
   view currently has five detail disclosures. The assertions now match those rendered states.
+- Run [52653925774](https://github.com/Bepoadewale/davdeploy-frontend/actions/runs/52653925774)
+  passed browser acceptance and PR evidence; verification found the cost panel's em dash violated
+  the static-site source-copy contract. The cost component now uses a colon; fresh hosted CI is
+  pending.
 
 ## Result
 
-Frontend F6/F16 implementation is present; the latest hosted verification found two stale test
-assertions, now corrected in the candidate. A fresh hosted run is pending. Live actual-charge
+Frontend F6/F16 implementation is present; the latest hosted verification found one source-copy
+contract issue, now corrected in the candidate. A fresh hosted run is pending. Live actual-charge
 comparison is not claimed.
 
 ## Execution boundary
