@@ -227,7 +227,9 @@ export default function SettingsPage() {
         setDeleteConfirmationPhrase('');
         setMessage('Review the deletion scope and confirm it below. No data has been deleted yet.');
       } else {
-        setMessage('Export request recorded. It will be prepared automatically; check its status below.');
+        setMessage(
+          'Export request recorded. It will be prepared automatically; check its status below.',
+        );
       }
       state.reload();
     } catch (reason) {
@@ -253,7 +255,9 @@ export default function SettingsPage() {
       );
       setDeleteConfirmation(null);
       setDeleteConfirmationPhrase('');
-      setMessage('Deletion confirmed. DavDeploy will verify the recorded data inventory before reporting completion.');
+      setMessage(
+        'Deletion confirmed. DavDeploy will verify the recorded data inventory before reporting completion.',
+      );
       state.reload();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Deletion confirmation failed.');
@@ -456,8 +460,9 @@ export default function SettingsPage() {
                       workspace objects. DavDeploy keeps only an anonymised completion record.
                     </p>
                     <p>
-                      Customer AWS resources and GitHub App installations are not removed. CloudWatch
-                      logs and database backups follow their configured retention periods.
+                      Customer AWS resources and GitHub App installations are not removed.
+                      CloudWatch logs and database backups follow their configured retention
+                      periods.
                     </p>
                     <label htmlFor="delete-confirmation-phrase">
                       Type <code>{deleteConfirmation.confirmation_phrase}</code> to confirm
@@ -544,7 +549,8 @@ export default function SettingsPage() {
                             <span>
                               DavDeploy removed {request.deletion.rows_deleted} workspace records
                               and verified deletion of {request.deletion.object_versions_deleted}{' '}
-                              stored object versions. Retained items: {request.deletion.retained_exceptions.join(' ')}{' '}
+                              stored object versions. Retained items:{' '}
+                              {request.deletion.retained_exceptions.join(' ')}{' '}
                             </span>
                           ) : null}{' '}
                           {request.request_type === 'DELETE' && request.state === 'FAILED' ? (

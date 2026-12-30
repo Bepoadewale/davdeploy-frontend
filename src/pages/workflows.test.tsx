@@ -1113,12 +1113,14 @@ describe('customer workflows', () => {
         if (path.endsWith('/usage')) return Promise.resolve({});
         if (path === '/api/v1/data-lifecycle' && !options?.method) return Promise.resolve(requests);
         if (path === '/api/v1/data-lifecycle' && options?.method === 'POST') {
-          requests = [{
-            id: 'request-1',
-            request_type: 'DELETE',
-            state: 'AWAITING_CONFIRMATION',
-            confirmation_phrase: 'DELETE Example workspace',
-          }];
+          requests = [
+            {
+              id: 'request-1',
+              request_type: 'DELETE',
+              state: 'AWAITING_CONFIRMATION',
+              confirmation_phrase: 'DELETE Example workspace',
+            },
+          ];
           return Promise.resolve(requests[0]);
         }
         if (path.endsWith('/confirm-delete') && options?.method === 'POST') {
@@ -1139,10 +1141,15 @@ describe('customer workflows', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Review the deletion scope');
     expect(await screen.findByText(/Data deletion:/)).toBeInTheDocument();
     expect(screen.getByText('AWAITING_CONFIRMATION')).toBeInTheDocument();
-    expect(screen.getByText(/Customer AWS resources and GitHub App installations are not removed/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Customer AWS resources and GitHub App installations are not removed/),
+    ).toBeInTheDocument();
     const confirm = screen.getByRole('button', { name: 'Confirm workspace deletion' });
     expect(confirm).toBeDisabled();
-    await user.type(screen.getByLabelText(/Type DELETE Example workspace to confirm/), 'DELETE Example workspace');
+    await user.type(
+      screen.getByLabelText(/Type DELETE Example workspace to confirm/),
+      'DELETE Example workspace',
+    );
     await user.click(confirm);
     await waitFor(() =>
       expect(auth.api.request).toHaveBeenCalledWith(
