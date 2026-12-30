@@ -9,10 +9,12 @@ AWS region: none
 
 ## Commands executed
 
-- Prettier 3.6.2 formatting applied to the changed source and Markdown files.
+- Prettier 3.9.10 formatting applied to the changed source and Markdown files.
 - No local unit or browser test suite was run, as required for this project work.
-- GitHub Actions verification, browser acceptance, WCAG scan, PR evidence and Cloudflare Pages
-  checks are pending on the candidate commit.
+- Candidate run [52645024337](https://github.com/Bepoadewale/davdeploy-frontend/actions/runs/52645024337)
+  found a Prettier version mismatch, ambiguous test text, an administrator fixture in a developer
+  test, and onboarding text with insufficient color contrast. Those findings are fixed in the
+  current candidate; a fresh hosted run is pending.
 
 ## Result
 

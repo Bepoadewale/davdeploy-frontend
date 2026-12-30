@@ -289,7 +289,7 @@
 }
 
 .workspace-first-plan .eyebrow {
-  color: var(--workspace-orange-dark);
+  color: #913d1a;
 }
 
 .workspace-first-plan h1 {
@@ -309,7 +309,7 @@
 .workspace-first-plan .button-primary {
   min-height: 44px;
   padding-inline: 18px;
-  background: var(--workspace-orange);
+  background: #913d1a;
   border-radius: 9px;
 }
 
@@ -336,7 +336,7 @@
   place-items: center;
   width: 24px;
   height: 24px;
-  color: var(--workspace-orange-dark);
+  color: #913d1a;
   background: #fff0e6;
   border-radius: 50%;
   font-size: 11px;
@@ -355,13 +355,13 @@
 .workspace-first-plan li small {
   display: block;
   margin-top: 4px;
-  color: #656960;
+  color: #55574f;
   font-size: 12px;
   line-height: 1.5;
 }
 
 .workspace-first-plan li > a {
-  color: var(--workspace-green);
+  color: #14523f;
   font-size: 12px;
   font-weight: 700;
   text-decoration: underline;
@@ -370,12 +370,12 @@
 
 .workspace-first-plan-help {
   margin: 18px 0 0;
-  color: #73776e;
+  color: #55574f;
   font-size: 12px;
 }
 
 .workspace-first-plan-help a {
-  color: var(--workspace-green);
+  color: #14523f;
   font-weight: 700;
 }
 

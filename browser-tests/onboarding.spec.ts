@@ -131,7 +131,7 @@ test('local fixture sign-in reaches the first-plan workspace state', async ({ pa
     '/plans/new',
   );
   await expect(page.getByRole('list', { name: 'First deployment setup' })).toBeVisible();
-  await expect(page.getByText('Connect your AWS account')).toBeVisible();
+  await expect(page.getByText('Connect your AWS account', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'AWS connection steps' })).toHaveAttribute(
     'href',
     '/connections',
@@ -157,6 +157,16 @@ test('local fixture sign-in reaches the first-plan workspace state', async ({ pa
 test('first-plan guide marks AWS verification only from backend connection state', async ({
   page,
 }) => {
+  await page.route('http://api.fixture/api/v1/me', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        ...profile,
+        user: { ...profile.user, role: 'developer' },
+      }),
+    }),
+  );
   await page.route('http://api.fixture/api/v1/dashboard', (route) =>
     route.fulfill({
       status: 200,
@@ -203,7 +213,7 @@ test('first-plan onboarding meets automated WCAG 2.2 AA checks', async ({ page }
               id: string;
               impact: string | null;
               help: string;
-              nodes: unknown[];
+              nodes: Array<{ target: string[]; failureSummary: string | null }>;
             }>;
           }>;
         };
@@ -217,7 +227,7 @@ test('first-plan onboarding meets automated WCAG 2.2 AA checks', async ({ page }
       id,
       impact,
       help,
-      nodes: nodes.length,
+      nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })),
     }));
   });
   expect(violations).toEqual([]);
