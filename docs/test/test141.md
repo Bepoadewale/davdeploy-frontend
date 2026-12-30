@@ -3,7 +3,7 @@
 Date: 2026-12-30
 Execution type: GitHub Actions CI planned; no local test suite
 Customer repository: none
-Code commit: `6dbbf07` (`feat: show cost evidence beside AWS spend`)
+Code commit: `a11a557` (rebased candidate on current main)
 AWS account: none accessed
 AWS region: none
 
@@ -29,12 +29,12 @@ AWS region: none
   passed browser acceptance and PR evidence; verification found the cost panel's em dash violated
   the static-site source-copy contract. The cost component now uses a colon; fresh hosted CI is
   pending.
+- Hosted run [52663811312](https://github.com/Bepoadewale/davdeploy-frontend/actions/runs/52663811312)
+  passed verification, browser acceptance, secrets and PR evidence after rebasing on current main.
 
 ## Result
 
-Frontend F6/F16 implementation is present; the latest hosted verification found one source-copy
-contract issue, now corrected in the candidate. A fresh hosted run is pending. Live actual-charge
-comparison is not claimed.
+Frontend F6/F16 implementation passed hosted verification and browser acceptance in run 52663811312. Live actual-charge comparison is not claimed; B13 remains partial in backend PR #959.
 
 ## Execution boundary
 
@@ -42,6 +42,6 @@ No customer account, AWS billing data, workload or cloud resource was accessed o
 
 ## Known limitations
 
-- Update this record with the exact hosted CI run, job results and any corrected failures before PR
-  #141 is marked review-ready.
+- No representative live estimate-to-charge comparison has been demonstrated; B13 remains an
+  external billing-evidence gate.
 - Live AWS comparison evidence is not part of this bootstrap and is not claimed.

@@ -40,13 +40,15 @@ Complete frontend Release 6 tasks F6 and F16 from
 
 | Task                 | Acceptance criterion                                                                                                               | Status                                                                 |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| F6                   | Plan cost review clearly shows estimate coverage, assumptions, exclusions and limitations.                                         | Implemented in candidate; CI pending.                                  |
-| F16                  | Actual AWS charges and forecasts are distinguishable from the estimate and budget limit; missing actual data is not shown as zero. | Implemented in candidate; CI pending.                                  |
+| F6                   | Plan cost review clearly shows estimate coverage, assumptions, exclusions and limitations.                                         | Hosted verification passed.                                            |
+| F16                  | Actual AWS charges and forecasts are distinguishable from the estimate and budget limit; missing actual data is not shown as zero. | Hosted verification and browser acceptance passed.                     |
 | Backend coordination | B13/B15/BD8 sources, time window and entitlement boundaries remain authoritative in backend PR #959.                               | Backend implementation underway; live billing comparison remains open. |
 
 ## Acceptance status
 
-Implementation is in progress. Release 6 is not yet verified or review-ready.
+F6/F16 passed hosted verification after rebasing on current main in run
+[52663811312](https://github.com/Bepoadewale/davdeploy-frontend/actions/runs/52663811312). B13 is
+still open until actual charges are traceable to a representative estimate and billing period.
 
 ## Tests / validation performed
 
