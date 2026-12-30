@@ -40,12 +40,15 @@ AWS region: none
 - Run `52641768911` passed browser acceptance, PR evidence, secrets and Cloudflare Pages. Verify
   rejected `Date.now()` during render as impure; the UI now always offers a deliberate fresh-link
   action, and the expiry-refresh test covers that path without render-time clock reads.
+- Run `52642376856` passed Verify, browser acceptance, PR evidence, secrets and Cloudflare Pages on
+  the export-link refresh candidate.
 
 ## Result
 
-- Full frontend CI and browser acceptance passed on the current PR head after the failed-job rerun.
-- The code adds validated teardown survivor display, data request history, and truthful pending
-  language.
+- Full frontend CI and browser acceptance passed on the current PR head, including export link
+  refresh behavior.
+- The code adds validated teardown survivor display, data request history and truthful pending
+  language. Hosted behavior still awaits backend deployment.
 
 ## Execution boundary
 
