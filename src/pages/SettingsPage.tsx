@@ -456,6 +456,9 @@ export default function SettingsPage() {
                   <div className="panel" aria-labelledby="delete-confirmation-heading">
                     <h3 id="delete-confirmation-heading">Review workspace deletion</h3>
                     <p>
+                      Request status: <StatusBadge state={deleteConfirmation.state} />
+                    </p>
+                    <p>
                       This removes workspace members, invitations, API credentials, projects, source
                       connections, plans, deployment history, support requests, DavDeploy-managed
                       connection and webhook secrets, and stored workspace objects. DavDeploy keeps
