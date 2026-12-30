@@ -22,10 +22,13 @@ you do not strand a live workload:
    signed link expires after 15 minutes; the export is limited to 25 MiB and 50,000 records, and the
    stored file becomes eligible for cleanup after seven days. If the request fails or the file has
    expired, contact `support@davdeploy.tech`.
-6. A deletion request in **Settings → Workspace data** remains pending review. It does not remove
-   workspace records, DavDeploy-managed artifacts, AWS role stacks, or the GitHub App installation
-   until support confirms the scope and processing. Do not treat disconnecting an account or
-   submitting a request as a deletion receipt.
+6. A deletion request in **Settings → Workspace data** first shows its scope and retained
+   exceptions. Type the displayed workspace-specific phrase to confirm. The worker then removes
+   verified workspace records and exact DavDeploy object versions and reports completion only after
+   its inventory check passes. If it reports failure, contact `support@davdeploy.tech` with the
+   request ID. Customer AWS role stacks and GitHub App installations stay in their owner accounts;
+   logs and database backups follow their configured retention periods. Disconnecting an account
+   does not remove those customer-owned resources.
 
 The Connections page explains the AWS and GitHub access boundary next to each account. A successful
 metadata disconnect is not proof that customer-owned AWS roles or the GitHub installation were

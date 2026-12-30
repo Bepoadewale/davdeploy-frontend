@@ -39,14 +39,14 @@ PR #958.
 | Task        | Acceptance criterion                                                                                           | Status                                                                                                                                                                                                                                                |
 | ----------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | F10         | Incomplete teardown lists backend-validated survivors; retained/discarded snapshots remain accurate.           | Implemented; frontend CI passed; hosted rendering pending.                                                                                                                                                                                            |
-| F15         | Administrators can request exports/deletion, track status and download a verified ready export.                | Request history and truthful pending/failed language are implemented; `READY` exports display size/hash metadata and can request or refresh a 15-minute link. Frontend CI passes; backend #958 deployment and hosted API verification remain pending. |
+| F15         | Administrators can request exports/deletion, track status and download a verified ready export.                | Request history, export links, typed workspace-deletion confirmation, and truthful completion/failure states are implemented. Fresh frontend CI, backend #958 deployment and hosted API verification remain pending. |
 | B11 support | Customer offboarding docs explain AWS role-stack and GitHub app removal plus workspace export/deletion status. | Documented; live removal verification pending.                                                                                                                                                                                                        |
 
 ## Acceptance status
 
-Frontend CI validates the request history and download-link refresh path. Hosted customer behavior
-has not been certified. Deletion remains pending review, and customer-owned access is not removed by
-the UI.
+Earlier frontend CI validates request history and download-link refresh. The current candidate adds
+the two-step deletion flow; fresh CI and hosted customer behavior have not been certified. Customer-
+owned access is not removed by the UI.
 
 ## Tests / validation performed
 

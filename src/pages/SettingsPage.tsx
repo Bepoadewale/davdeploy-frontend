@@ -53,6 +53,8 @@ export default function SettingsPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [exportLinks, setExportLinks] = useState<Record<string, DataLifecycleDownloadLink>>({});
+  const [deleteConfirmation, setDeleteConfirmation] = useState<DataLifecycleRequest | null>(null);
+  const [deleteConfirmationPhrase, setDeleteConfirmationPhrase] = useState('');
   const [supportState, setSupportState] = useState('');
   const supportTickets = useMemo(
     () =>
@@ -215,19 +217,46 @@ export default function SettingsPage() {
     setError(null);
     setMessage(null);
     try {
-      await api.request<DataLifecycleRequest>('/api/v1/data-lifecycle', {
+      const request = await api.request<DataLifecycleRequest>('/api/v1/data-lifecycle', {
         method: 'POST',
         retrySafe: false,
         body: { request_type: requestType },
       });
-      setMessage(
-        requestType === 'EXPORT'
-          ? 'Export request recorded. It will be prepared automatically; check its status below.'
-          : 'Deletion request recorded. No workspace data has been deleted yet; check its status below.',
-      );
+      if (requestType === 'DELETE') {
+        setDeleteConfirmation(request);
+        setDeleteConfirmationPhrase('');
+        setMessage('Review the deletion scope and confirm it below. No data has been deleted yet.');
+      } else {
+        setMessage('Export request recorded. It will be prepared automatically; check its status below.');
+      }
       state.reload();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Data request failed.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function confirmDataLifecycleDelete() {
+    if (!deleteConfirmation) return;
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      await api.request<DataLifecycleRequest>(
+        `/api/v1/data-lifecycle/${encodeURIComponent(deleteConfirmation.id)}/confirm-delete`,
+        {
+          method: 'POST',
+          retrySafe: false,
+          body: { confirmation_phrase: deleteConfirmationPhrase },
+        },
+      );
+      setDeleteConfirmation(null);
+      setDeleteConfirmationPhrase('');
+      setMessage('Deletion confirmed. DavDeploy will verify the recorded data inventory before reporting completion.');
+      state.reload();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Deletion confirmation failed.');
     } finally {
       setBusy(false);
     }
@@ -396,8 +425,9 @@ export default function SettingsPage() {
                 <p>
                   Export files are stored privately and become eligible for cleanup after seven
                   days; cleanup can take longer. Each download link expires after 15 minutes.
-                  Exports are limited to 25 MiB and 50,000 records. Deletion requests remain pending
-                  review; no workspace data is deleted until the request is processed.
+                  Exports are limited to 25 MiB and 50,000 records. Deletion requires a separate
+                  typed confirmation and is reported complete only after the recorded inventory is
+                  checked. Customer AWS resources and GitHub App installations stay in your account.
                 </p>
                 <div className="button-row">
                   <button
@@ -417,6 +447,54 @@ export default function SettingsPage() {
                     Request data deletion
                   </button>
                 </div>
+                {deleteConfirmation ? (
+                  <div className="panel" aria-labelledby="delete-confirmation-heading">
+                    <h3 id="delete-confirmation-heading">Review workspace deletion</h3>
+                    <p>
+                      This removes workspace members, invitations, API credentials, projects, source
+                      connections, plans, deployment history, support requests and stored DavDeploy
+                      workspace objects. DavDeploy keeps only an anonymised completion record.
+                    </p>
+                    <p>
+                      Customer AWS resources and GitHub App installations are not removed. CloudWatch
+                      logs and database backups follow their configured retention periods.
+                    </p>
+                    <label htmlFor="delete-confirmation-phrase">
+                      Type <code>{deleteConfirmation.confirmation_phrase}</code> to confirm
+                    </label>
+                    <input
+                      id="delete-confirmation-phrase"
+                      autoComplete="off"
+                      value={deleteConfirmationPhrase}
+                      onChange={(event) => setDeleteConfirmationPhrase(event.target.value)}
+                    />
+                    <div className="button-row">
+                      <button
+                        className="button button-danger"
+                        disabled={
+                          busy ||
+                          !deleteConfirmation.confirmation_phrase ||
+                          deleteConfirmationPhrase !== deleteConfirmation.confirmation_phrase
+                        }
+                        onClick={() => void confirmDataLifecycleDelete()}
+                        type="button"
+                      >
+                        Confirm workspace deletion
+                      </button>
+                      <button
+                        className="button button-quiet"
+                        disabled={busy}
+                        onClick={() => {
+                          setDeleteConfirmation(null);
+                          setDeleteConfirmationPhrase('');
+                        }}
+                        type="button"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
                 <h3>Request history</h3>
                 {state.data.dataLifecycle.length ? (
                   <ul aria-label="Workspace data request history">
@@ -459,6 +537,36 @@ export default function SettingsPage() {
                             <span>
                               Export could not be prepared. Contact support with this request ID.
                             </span>
+                          ) : null}{' '}
+                          {request.request_type === 'DELETE' &&
+                          request.state === 'COMPLETED' &&
+                          request.deletion ? (
+                            <span>
+                              DavDeploy removed {request.deletion.rows_deleted} workspace records
+                              and verified deletion of {request.deletion.object_versions_deleted}{' '}
+                              stored object versions. Retained items: {request.deletion.retained_exceptions.join(' ')}{' '}
+                            </span>
+                          ) : null}{' '}
+                          {request.request_type === 'DELETE' && request.state === 'FAILED' ? (
+                            <span>
+                              DavDeploy could not verify the deletion inventory. No completion is
+                              claimed; contact support with this request ID.
+                            </span>
+                          ) : null}{' '}
+                          {request.request_type === 'DELETE' &&
+                          request.state === 'AWAITING_CONFIRMATION' &&
+                          request.confirmation_phrase ? (
+                            <button
+                              className="button button-quiet"
+                              disabled={busy}
+                              type="button"
+                              onClick={() => {
+                                setDeleteConfirmation(request);
+                                setDeleteConfirmationPhrase('');
+                              }}
+                            >
+                              Review and confirm deletion
+                            </button>
                           ) : null}{' '}
                           <a
                             href={`mailto:support@davdeploy.tech?subject=${encodeURIComponent(

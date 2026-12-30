@@ -42,17 +42,17 @@ AWS region: none
   action, and the expiry-refresh test covers that path without render-time clock reads.
 - Run `52642376856` passed Verify, browser acceptance, PR evidence, secrets and Cloudflare Pages on
   the export-link refresh candidate.
-- The offboarding guide now explains export readiness, size/link/retention limits and the still
-  pending deletion workflow.
+- The offboarding guide explains export readiness, size/link/retention limits, typed deletion
+  confirmation, verified completion and retained exceptions.
 - Run `52643699495` passed Verify, browser acceptance, PR evidence, secrets and Cloudflare Pages on
   head `70199016` after the documentation update.
 
 ## Result
 
-- Full frontend CI and browser acceptance passed on the current PR head, including export link
-  refresh behavior.
-- The code adds validated teardown survivor display, data request history and truthful pending
-  language. Hosted behavior still awaits backend deployment.
+- Earlier full frontend CI and browser acceptance passed, including export link refresh behavior.
+- This candidate now requires a typed phrase before it confirms deletion, shows ownership/retention
+  exceptions, and reports completion only from the backend's verified response. Fresh CI is
+  pending; hosted behavior still awaits backend deployment.
 
 ## Execution boundary
 
@@ -61,9 +61,9 @@ repository, or production workspace was accessed.
 
 ## Known limitations
 
-- Backend PR #958 must merge and deploy before the new request-history route and teardown result can
-  be verified in the browser.
-- The product records export/deletion requests but does not yet process them or deliver a file.
+- Backend PR #958 must merge and deploy before request history, deletion confirmation and teardown
+  results can be verified in the browser.
+- No customer deletion request has been confirmed or processed by this frontend candidate.
 - Customer-owned AWS roles and GitHub App access must be removed in their owner consoles.
 - Release 4 candidate run `52639957805` passed browser acceptance, PR evidence, secrets scan, and
   Cloudflare Pages. Verify failed only because Prettier needed formatting in `SettingsPage.tsx` and

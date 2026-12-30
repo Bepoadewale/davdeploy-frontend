@@ -378,6 +378,13 @@ export interface DataLifecycleRequest {
   state: 'REQUESTED' | 'PROCESSING' | 'READY' | 'FAILED' | 'COMPLETED' | 'REJECTED' | string;
   created_at?: string | null;
   failure_code?: string | null;
+  confirmation_phrase?: string | null;
+  deletion?: {
+    completed_at: string;
+    rows_deleted: number;
+    object_versions_deleted: number;
+    retained_exceptions: string[];
+  } | null;
   export?: {
     sha256: string;
     byte_count: number;

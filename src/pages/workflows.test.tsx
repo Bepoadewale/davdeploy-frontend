@@ -1098,9 +1098,14 @@ describe('customer workflows', () => {
     );
   });
 
-  it('records a deletion request and shows that processing is still pending', async () => {
+  it('requires an explicit typed confirmation before a deletion request is processed', async () => {
     auth.profile.user.role = 'administrator';
-    let requests: Array<{ id: string; request_type: 'EXPORT' | 'DELETE'; state: string }> = [];
+    let requests: Array<{
+      id: string;
+      request_type: 'EXPORT' | 'DELETE';
+      state: string;
+      confirmation_phrase?: string;
+    }> = [];
     auth.api.request.mockImplementation(
       (path: string, options?: { method?: string; body?: unknown }) => {
         if (path.endsWith('/members') || path.endsWith('/workspace/invitations'))
@@ -1108,8 +1113,16 @@ describe('customer workflows', () => {
         if (path.endsWith('/usage')) return Promise.resolve({});
         if (path === '/api/v1/data-lifecycle' && !options?.method) return Promise.resolve(requests);
         if (path === '/api/v1/data-lifecycle' && options?.method === 'POST') {
-          requests = [{ id: 'request-1', request_type: 'DELETE', state: 'REQUESTED' }];
+          requests = [{
+            id: 'request-1',
+            request_type: 'DELETE',
+            state: 'AWAITING_CONFIRMATION',
+            confirmation_phrase: 'DELETE Example workspace',
+          }];
           return Promise.resolve(requests[0]);
+        }
+        if (path.endsWith('/confirm-delete') && options?.method === 'POST') {
+          return Promise.resolve({ id: 'request-1', request_type: 'DELETE', state: 'CONFIRMED' });
         }
         if (path === '/api/v1/support/tickets') return Promise.resolve([]);
         return Promise.reject(new Error(`Unexpected ${path}`));
@@ -1123,11 +1136,23 @@ describe('customer workflows', () => {
     );
 
     await user.click(await screen.findByRole('button', { name: 'Request data deletion' }));
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'No workspace data has been deleted yet',
-    );
+    expect(await screen.findByRole('status')).toHaveTextContent('Review the deletion scope');
     expect(await screen.findByText(/Data deletion:/)).toBeInTheDocument();
-    expect(screen.getByText('REQUESTED')).toBeInTheDocument();
+    expect(screen.getByText('AWAITING_CONFIRMATION')).toBeInTheDocument();
+    expect(screen.getByText(/Customer AWS resources and GitHub App installations are not removed/)).toBeInTheDocument();
+    const confirm = screen.getByRole('button', { name: 'Confirm workspace deletion' });
+    expect(confirm).toBeDisabled();
+    await user.type(screen.getByLabelText(/Type DELETE Example workspace to confirm/), 'DELETE Example workspace');
+    await user.click(confirm);
+    await waitFor(() =>
+      expect(auth.api.request).toHaveBeenCalledWith(
+        '/api/v1/data-lifecycle/request-1/confirm-delete',
+        expect.objectContaining({
+          method: 'POST',
+          body: { confirmation_phrase: 'DELETE Example workspace' },
+        }),
+      ),
+    );
     expect(screen.getByRole('link', { name: 'Contact support' })).toHaveAttribute(
       'href',
       'mailto:support@davdeploy.tech?subject=DELETE%20request%20request-1',
