@@ -246,7 +246,10 @@
   margin-bottom: 32px;
 }
 
-.workspace-overview-heading .eyebrow,
+.workspace-overview-heading .eyebrow {
+  color: #913d1a;
+}
+
 .workspace-overview .section-heading .eyebrow {
   color: var(--workspace-orange-dark);
 }
@@ -269,7 +272,7 @@
   gap: 7px;
   min-height: 44px;
   padding-inline: 17px;
-  background: var(--workspace-orange);
+  background: #913d1a;
   border-radius: 9px;
 }
 

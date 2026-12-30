@@ -214,7 +214,7 @@ describe('application routes', () => {
     expect(
       await screen.findByRole('heading', { name: /start with a clear cloud plan/i }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Create a plan' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Start setup' })).toBeInTheDocument();
     expect(screen.queryByText('Plans requiring a decision')).not.toBeInTheDocument();
     expect(screen.queryByText('Cloud work in progress')).not.toBeInTheDocument();
     expect(screen.queryByText('Latest recorded changes')).not.toBeInTheDocument();
