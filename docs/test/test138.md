@@ -3,7 +3,7 @@
 Date: 2026-12-29
 Execution type: GitHub Actions CI; no local tests
 Customer repository: none; DavDeploy browser only
-Commit: e1a801d
+Commit: current-main rebase (fresh hosted run pending)
 AWS account: none accessed
 AWS region: none
 
@@ -23,12 +23,15 @@ No AWS resources were created by this frontend PR or its CI.
   in this commit; the complete rerun is pending.
 - Frontend GitHub Actions run `52616196111` passed verification, browser
   acceptance, secrets and PR-evidence checks on commit `e1a801d`.
+- Backend Release 3 #957 and frontend Release 2 #137 are merged. The R3-only
+  commits have been rebased onto current `main`; fresh hosted verification is pending.
 - No local tests were run, following the owner's CI-first instruction.
 
 ## Result
 
 Run `52616196111` passed verification, browser acceptance, secrets and
-PR-evidence checks. Hosted certification remains pending backend deployment.
+PR-evidence checks on the previous candidate. The current-main rebase requires
+a fresh hosted run. Hosted certification remains pending.
 
 ## Execution boundary
 
@@ -37,8 +40,7 @@ destroyed.
 
 ## Hosted acceptance
 
-Pending backend Release 3 deployment. Use the existing authorized test
-organization only. Verify the structured 429 guidance only if the safe hosted
+Use the existing authorized test organization only. Verify the structured 429 guidance only if the safe hosted
 test can avoid starting any workload; never approve or apply a customer plan.
 
 ## Teardown
@@ -47,6 +49,6 @@ No resources were created, so no teardown was needed.
 
 ## Known limitations
 
-- Hosted response rendering is not certified until backend #957 is deployed.
+- Hosted response rendering is not certified on the deployed frontend/backend pair.
 - This evidence does not certify AWS permissions, customer workload apply,
   deployment health, rollback, or teardown.

@@ -16,9 +16,9 @@ and explain the safe retry window where a plan request is made.
   requests per minute with a two-request burst allowance.
 - Backend HTTP 429 responses include `organization_rate_limited`, the retry
   delay, limit values, and a `Retry-After` header.
-- PR #137 (Release 2) is the base branch for this stacked PR and must merge
-  first. Backend #957 must pass CI and deploy before hosted browser
-  certification.
+- Frontend Release 2 #137 and backend Release 3 #957 are merged. This branch
+  contains only Release 3 changes and is rebased onto current `main`; fresh
+  hosted verification and deployed browser certification remain open.
 - At the PR base, `ApiClient` flattened object-valued FastAPI `detail` and
   discarded throttle metadata; this PR implements structured parsing.
 
@@ -53,14 +53,15 @@ infrastructure. GitHub CI covers response parsing and accessible feedback.
 
 Implementation and regression coverage passed GitHub Actions verification,
 browser acceptance and PR-evidence checks in run `52616196111` on commit
-`e1a801d`. Hosted certification awaits backend #957 deployment.
+`e1a801d`. Current-main CI and deployed response rendering remain pending.
 
 ## Tests / validation performed
 
 - No local tests were run, following the owner's CI-first instruction.
 - GitHub Actions run `52616196111` passed verification, browser acceptance,
   secrets and PR-evidence checks on commit `e1a801d`.
-- Hosted certification is recorded only after backend #957 is deployed.
+- The R3-only branch is rebased after #137 merged; current-main hosted checks
+  are pending.
 
 ## Evidence files produced
 
@@ -76,6 +77,5 @@ browser acceptance and PR-evidence checks in run `52616196111` on commit
 
 ## Follow-up work
 
-- Merge #137 first, then retarget this stacked PR to `main`.
-- After backend #957 deploys, verify the displayed throttle response with the
+- Verify the displayed throttle response with the
   authorized test organization and record hosted evidence.
