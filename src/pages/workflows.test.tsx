@@ -49,6 +49,10 @@ const verifiedAwsConnection = {
 describe('customer workflows', () => {
   it('completes the supported repository-to-review planning contract', async () => {
     auth.profile.user.role = 'developer';
+    let releaseInventory: (() => void) | undefined;
+    const inventoryReady = new Promise<unknown>((resolve) => {
+      releaseInventory = () => resolve([{ region: 'us-east-1' }]);
+    });
     auth.api.request.mockImplementation((path: string) => {
       if (path === '/api/v1/github/connection')
         return Promise.resolve({
@@ -67,8 +71,16 @@ describe('customer workflows', () => {
       if (path.endsWith('/branches')) return Promise.resolve({ branches: ['main'] });
       if (path === '/api/v1/projects')
         return Promise.resolve({ id: 'project-1', name: 'project-1' });
-      if (path.endsWith('/repository-discovery')) return Promise.resolve({ evidence: [] });
-      if (path.endsWith('/inventory-snapshots')) return Promise.resolve([{ region: 'us-east-1' }]);
+      if (path.endsWith('/repository-discovery'))
+        return Promise.resolve({
+          compatibility: {
+            status: 'SUPPORTED_LAYOUT_FOUND',
+            supported_paths: ['Dockerfile'],
+            limitations: [],
+          },
+          evidence: [],
+        });
+      if (path.endsWith('/inventory-snapshots')) return inventoryReady;
       if (path === '/api/v1/intents') return Promise.resolve({ id: 'intent-1' });
       if (path === '/api/v1/intents/intent-1/plans')
         return Promise.resolve({
@@ -92,6 +104,9 @@ describe('customer workflows', () => {
     await user.type(screen.getByRole('textbox', { name: 'Project name' }), 'Support API');
     await user.type(screen.getByRole('textbox', { name: 'AWS account ID' }), '123456789012');
     await user.click(screen.getByRole('button', { name: /analyze and create plan/i }));
+    expect(await screen.findByText('Supported application layout: Dockerfile.')).toBeVisible();
+    expect(screen.getByText('Discovering us-east-1 in your AWS account…')).toBeVisible();
+    releaseInventory?.();
     expect(await screen.findByText('Review opened')).toBeInTheDocument();
     expect(auth.api.request).toHaveBeenCalledWith(
       '/api/v1/projects',
@@ -210,7 +225,11 @@ describe('customer workflows', () => {
           branches: ['main'],
         });
       if (path === '/api/v1/projects') return Promise.resolve({ id: 'project-1' });
-      if (path.endsWith('/repository-discovery')) return Promise.resolve({ evidence: [] });
+      if (path.endsWith('/repository-discovery'))
+        return Promise.resolve({
+          compatibility: { status: 'SUPPORTED_LAYOUT_FOUND', limitations: [] },
+          evidence: [],
+        });
       if (path.endsWith('/inventory-snapshots')) return Promise.resolve([{ region: 'us-east-1' }]);
       if (path === '/api/v1/intents') return Promise.resolve({ id: 'intent-1' });
       if (path.endsWith('/plans'))
@@ -255,7 +274,11 @@ describe('customer workflows', () => {
           branches: ['main'],
         });
       if (path === '/api/v1/projects') return Promise.resolve({ id: 'project-1' });
-      if (path.endsWith('/repository-discovery')) return Promise.resolve({ evidence: [] });
+      if (path.endsWith('/repository-discovery'))
+        return Promise.resolve({
+          compatibility: { status: 'SUPPORTED_LAYOUT_FOUND', limitations: [] },
+          evidence: [],
+        });
       if (path.endsWith('/inventory-snapshots')) return Promise.resolve([{ region: 'us-east-1' }]);
       if (path === '/api/v1/intents')
         return Promise.reject(
@@ -312,7 +335,11 @@ describe('customer workflows', () => {
         });
       if (path === '/api/v1/projects')
         return Promise.resolve({ id: 'public-project', name: 'public-project' });
-      if (path.endsWith('/repository-discovery')) return Promise.resolve({ evidence: [] });
+      if (path.endsWith('/repository-discovery'))
+        return Promise.resolve({
+          compatibility: { status: 'SUPPORTED_LAYOUT_FOUND', limitations: [] },
+          evidence: [],
+        });
       if (path.endsWith('/inventory-snapshots')) return Promise.resolve([{ region: 'us-east-1' }]);
       if (path === '/api/v1/intents') return Promise.resolve({ id: 'public-intent' });
       if (path === '/api/v1/intents/public-intent/plans')
@@ -357,6 +384,60 @@ describe('customer workflows', () => {
         }),
       }),
     );
+  });
+
+  it('stops on an unsupported repository layout before any customer AWS reads', async () => {
+    auth.profile.user.role = 'administrator';
+    auth.api.request.mockImplementation((path: string) => {
+      if (path === '/api/v1/github/connection')
+        return Promise.resolve({ execution: 'SIMULATED', installations: [] });
+      if (path === '/api/v1/cloud-connections') return Promise.resolve([verifiedAwsConnection]);
+      if (path.startsWith('/api/v1/github/public-repository?'))
+        return Promise.resolve({
+          full_name: 'example/unsupported',
+          html_url: 'https://github.com/example/unsupported',
+          default_branch: 'main',
+          branches: ['main'],
+          execution: 'EXECUTED_PUBLIC_READ_ONLY',
+        });
+      if (path === '/api/v1/projects')
+        return Promise.resolve({ id: 'unsupported-project', name: 'unsupported-project' });
+      if (path.endsWith('/repository-discovery'))
+        return Promise.resolve({
+          compatibility: {
+            status: 'UNSUPPORTED_LAYOUT',
+            limitations: [
+              'Use a root Dockerfile, index.py, index.html, or package.json with a build script.',
+            ],
+          },
+          evidence: [],
+        });
+      return Promise.reject(new Error(`Unexpected ${path}`));
+    });
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <Routes>
+          <Route path="/" element={<NewPlanPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Public GitHub URL' }));
+    await user.type(
+      screen.getByRole('textbox', { name: 'Public GitHub repository' }),
+      'https://github.com/example/unsupported',
+    );
+    await user.click(screen.getByRole('button', { name: 'Check repository' }));
+    await user.type(screen.getByRole('textbox', { name: 'Project name' }), 'Unsupported App');
+    await user.type(screen.getByRole('textbox', { name: 'AWS account ID' }), '123456789012');
+    await user.click(screen.getByRole('button', { name: /analyze and create plan/i }));
+
+    expect(await screen.findByText('This repository layout is not supported yet.')).toBeVisible();
+    expect(
+      auth.api.request.mock.calls.some(([path]) => path.includes('/inventory-snapshots')),
+    ).toBe(false);
+    expect(auth.api.request.mock.calls.some(([path]) => path.endsWith('/intents'))).toBe(false);
   });
 
   it('submits an exact-digest administrator approval and reports backend success', async () => {
