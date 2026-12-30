@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../api/client';
 
 const auth = vi.hoisted(() => ({
   profile: {
@@ -132,6 +133,68 @@ describe('customer workflows', () => {
         }),
       }),
     );
+  });
+
+  it('explains organization plan limits and retry timing when planning is throttled', async () => {
+    auth.profile.user.role = 'developer';
+    auth.api.request.mockImplementation((path: string) => {
+      if (path === '/api/v1/github/connection')
+        return Promise.resolve({
+          execution: 'SIMULATED',
+          installations: [{ id: 'install-1', account_login: 'demo', account_type: 'Organization' }],
+        });
+      if (path === '/api/v1/cloud-connections') return Promise.resolve([verifiedAwsConnection]);
+      if (path.endsWith('/repositories'))
+        return Promise.resolve([
+          {
+            full_name: 'example/support-api',
+            html_url: 'https://github.com/example/support-api',
+            default_branch: 'main',
+          },
+        ]);
+      if (path.endsWith('/branches')) return Promise.resolve({ branches: ['main'] });
+      if (path === '/api/v1/projects') return Promise.resolve({ id: 'project-1' });
+      if (path.endsWith('/repository-discovery'))
+        return Promise.resolve({
+          compatibility: { status: 'SUPPORTED_LAYOUT_FOUND', limitations: [] },
+          evidence: [],
+        });
+      if (path.endsWith('/inventory-snapshots')) return Promise.resolve([{ region: 'us-east-1' }]);
+      if (path === '/api/v1/intents') return Promise.resolve({ id: 'intent-1' });
+      if (path === '/api/v1/intents/intent-1/plans')
+        return Promise.reject(
+          new ApiError('Plan generation is temporarily limited for this organization.', {
+            status: 429,
+            code: 'organization_rate_limited',
+            retryAfterSeconds: 12,
+            limitPerMinute: 5,
+            burstAllowance: 2,
+          }),
+        );
+      return Promise.reject(new Error(`Unexpected ${path}`));
+    });
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <Routes>
+          <Route path="/" element={<NewPlanPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await screen.findByRole('option', { name: 'example/support-api' });
+    await user.type(screen.getByRole('textbox', { name: 'Project name' }), 'Support API');
+    await user.type(screen.getByRole('textbox', { name: 'AWS account ID' }), '123456789012');
+    await user.click(screen.getByRole('button', { name: /analyze and create plan/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Your organization can generate up to 5 plans per minute, with a burst allowance of 2. Try again in about 12 seconds. This request did not deploy or change your AWS infrastructure.',
+    );
+    expect(
+      auth.api.request.mock.calls.filter(
+        ([path, options]) => path.endsWith('/plans') && options?.method === 'POST',
+      ),
+    ).toHaveLength(1);
   });
 
   it('collects visible customer-friendly material requirements', async () => {
