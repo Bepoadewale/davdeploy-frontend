@@ -1,6 +1,6 @@
 # test139 — frontend Release 4
 
-Date: 2026-12-29
+Date: 2026-12-30
 Execution type: GitHub Actions CI only; no local test suite
 Customer repository: none
 Code commit: bdb8974
@@ -43,7 +43,9 @@ AWS region: none
 - Run `52642376856` passed Verify, browser acceptance, PR evidence, secrets and Cloudflare Pages on
   the export-link refresh candidate.
 - The offboarding guide now explains export readiness, size/link/retention limits and the still
-  pending deletion workflow; this documentation update needs a fresh evidence run.
+  pending deletion workflow.
+- Run `52643699495` passed Verify, browser acceptance, PR evidence, secrets and Cloudflare Pages on
+  head `70199016` after the documentation update.
 
 ## Result
 
