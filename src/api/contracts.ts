@@ -283,12 +283,7 @@ export interface GeneratedPlanPricing {
 
 export interface PermissionPreflight {
   status:
-    | 'PASSED'
-    | 'REQUIRED'
-    | 'ROLE_UPDATE_REQUIRED'
-    | 'PERMISSION_GAP'
-    | 'UNVERIFIABLE'
-    | string;
+    'PASSED' | 'REQUIRED' | 'ROLE_UPDATE_REQUIRED' | 'PERMISSION_GAP' | 'UNVERIFIABLE' | string;
   blocker: string | null;
   role_profile_version?: string;
   access_policy_version?: string;
@@ -409,20 +404,11 @@ export interface SpendLimit {
   budget?: {
     name: string;
     state:
-      | 'WAITING_FOR_DEPLOYMENT'
-      | 'ACTIVE'
-      | 'ROLE_UPDATE_REQUIRED'
-      | 'FAILED'
-      | 'REMOVED'
-      | string;
+      'WAITING_FOR_DEPLOYMENT' | 'ACTIVE' | 'ROLE_UPDATE_REQUIRED' | 'FAILED' | 'REMOVED' | string;
     account_id: string | null;
     connection_id: string | null;
     cost_tag_state:
-      | 'UNKNOWN'
-      | 'ACTIVE'
-      | 'WAITING_FOR_FIRST_USE'
-      | 'NEEDS_MANAGEMENT_ACCOUNT'
-      | string;
+      'UNKNOWN' | 'ACTIVE' | 'WAITING_FOR_FIRST_USE' | 'NEEDS_MANAGEMENT_ACCOUNT' | string;
     last_error: string | null;
     synced_at: string | null;
     role_update?: RoleUpdate | null;
