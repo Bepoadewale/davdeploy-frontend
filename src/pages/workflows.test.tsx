@@ -1173,10 +1173,8 @@ describe('customer workflows', () => {
     );
 
     await user.click(await screen.findByRole('button', { name: 'Get download link' }));
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Get download link' })).toBeEnabled(),
-    );
-    await user.click(await screen.findByRole('button', { name: 'Get download link' }));
+    await screen.findByRole('link', { name: /Download file/ });
+    await user.click(await screen.findByRole('button', { name: 'Get a fresh download link' }));
     const download = await screen.findByRole('link', { name: /Download file/ });
     expect(download).toHaveAttribute('href', 'https://exports.example.test/signed-2');
     expect(download).toHaveTextContent('link expires');

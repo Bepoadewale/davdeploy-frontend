@@ -37,6 +37,9 @@ AWS region: none
 - Run `52641098593` passed all frontend jobs, including Verify, browser acceptance, PR evidence,
   secrets and Cloudflare Pages. A follow-up checks that an expired export link can be refreshed;
   those changes are pending CI.
+- Run `52641768911` passed browser acceptance, PR evidence, secrets and Cloudflare Pages. Verify
+  rejected `Date.now()` during render as impure; the UI now always offers a deliberate fresh-link
+  action, and the expiry-refresh test covers that path without render-time clock reads.
 
 ## Result
 

@@ -422,9 +422,6 @@ export default function SettingsPage() {
                   <ul aria-label="Workspace data request history">
                     {state.data.dataLifecycle.map((request) => {
                       const downloadLink = exportLinks[request.id];
-                      const hasFreshDownloadLink = Boolean(
-                        downloadLink && Date.parse(downloadLink.expires_at) > Date.now(),
-                      );
 
                       return (
                         <li key={request.id}>
@@ -442,21 +439,20 @@ export default function SettingsPage() {
                                   {serverDate(request.export.expires_at).toLocaleString()}.{' '}
                                 </span>
                               ) : null}
-                              {downloadLink && hasFreshDownloadLink ? (
+                              {downloadLink ? (
                                 <a href={downloadLink.url}>
                                   Download file (link expires{' '}
                                   {serverDate(downloadLink.expires_at).toLocaleString()})
                                 </a>
-                              ) : (
-                                <button
-                                  className="button button-quiet"
-                                  disabled={busy}
-                                  type="button"
-                                  onClick={() => void getExportDownload(request.id)}
-                                >
-                                  Get download link
-                                </button>
-                              )}
+                              ) : null}
+                              <button
+                                className="button button-quiet"
+                                disabled={busy}
+                                type="button"
+                                onClick={() => void getExportDownload(request.id)}
+                              >
+                                {downloadLink ? 'Get a fresh download link' : 'Get download link'}
+                              </button>
                             </>
                           ) : null}
                           {request.request_type === 'EXPORT' && request.state === 'FAILED' ? (
