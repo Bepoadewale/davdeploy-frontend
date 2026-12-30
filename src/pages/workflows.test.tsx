@@ -1067,6 +1067,7 @@ describe('customer workflows', () => {
       if (path.endsWith('/members')) return Promise.resolve([]);
       if (path.endsWith('/workspace/invitations')) return Promise.resolve([]);
       if (path.endsWith('/usage')) return Promise.resolve({});
+      if (path === '/api/v1/data-lifecycle') return Promise.resolve([]);
       if (path === '/api/v1/support/tickets' && !options?.method)
         return Promise.resolve([
           {
@@ -1097,12 +1098,129 @@ describe('customer workflows', () => {
     );
   });
 
+  it('requires an explicit typed confirmation before a deletion request is processed', async () => {
+    auth.profile.user.role = 'administrator';
+    let requests: Array<{
+      id: string;
+      request_type: 'EXPORT' | 'DELETE';
+      state: string;
+      confirmation_phrase?: string;
+    }> = [];
+    auth.api.request.mockImplementation(
+      (path: string, options?: { method?: string; body?: unknown }) => {
+        if (path.endsWith('/members') || path.endsWith('/workspace/invitations'))
+          return Promise.resolve([]);
+        if (path.endsWith('/usage')) return Promise.resolve({});
+        if (path === '/api/v1/data-lifecycle' && !options?.method) return Promise.resolve(requests);
+        if (path === '/api/v1/data-lifecycle' && options?.method === 'POST') {
+          requests = [
+            {
+              id: 'request-1',
+              request_type: 'DELETE',
+              state: 'AWAITING_CONFIRMATION',
+              confirmation_phrase: 'DELETE Example workspace',
+            },
+          ];
+          return Promise.resolve(requests[0]);
+        }
+        if (path.endsWith('/confirm-delete') && options?.method === 'POST') {
+          return Promise.resolve({ id: 'request-1', request_type: 'DELETE', state: 'CONFIRMED' });
+        }
+        if (path === '/api/v1/support/tickets') return Promise.resolve([]);
+        return Promise.reject(new Error(`Unexpected ${path}`));
+      },
+    );
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <SettingsPage />
+      </MemoryRouter>,
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Request data deletion' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Review the deletion scope');
+    expect(await screen.findByText(/Data deletion:/)).toBeInTheDocument();
+    expect(screen.getAllByText('AWAITING CONFIRMATION').length).toBeGreaterThan(0);
+    expect(
+      screen.getByText(/Customer AWS resources and GitHub App installations are not removed/),
+    ).toBeInTheDocument();
+    const confirm = screen.getByRole('button', { name: 'Confirm workspace deletion' });
+    expect(confirm).toBeDisabled();
+    await user.type(
+      screen.getByLabelText(/Type DELETE Example workspace to confirm/),
+      'DELETE Example workspace',
+    );
+    await user.click(confirm);
+    await waitFor(() =>
+      expect(auth.api.request).toHaveBeenCalledWith(
+        '/api/v1/data-lifecycle/request-1/confirm-delete',
+        expect.objectContaining({
+          method: 'POST',
+          body: { confirmation_phrase: 'DELETE Example workspace' },
+        }),
+      ),
+    );
+    expect(screen.getByRole('link', { name: 'Contact support' })).toHaveAttribute(
+      'href',
+      'mailto:support@davdeploy.tech?subject=DELETE%20request%20request-1',
+    );
+  });
+
+  it('creates an authenticated short-lived link for a ready workspace export', async () => {
+    auth.profile.user.role = 'administrator';
+    const request = {
+      id: 'export-1',
+      request_type: 'EXPORT' as const,
+      state: 'READY',
+      created_at: '2026-12-30T00:00:00Z',
+      export: {
+        sha256: 'a'.repeat(64),
+        byte_count: 1024,
+        expires_at: '2027-01-06T00:00:00Z',
+        format_version: 1,
+      },
+    };
+    let downloadCalls = 0;
+    auth.api.request.mockImplementation((path: string) => {
+      if (path.endsWith('/members') || path.endsWith('/workspace/invitations'))
+        return Promise.resolve([]);
+      if (path.endsWith('/usage')) return Promise.resolve({});
+      if (path === '/api/v1/data-lifecycle') return Promise.resolve([request]);
+      if (path === '/api/v1/support/tickets') return Promise.resolve([]);
+      if (path === '/api/v1/data-lifecycle/export-1/download') {
+        downloadCalls += 1;
+        return Promise.resolve({
+          request_id: 'export-1',
+          url: `https://exports.example.test/signed-${downloadCalls}`,
+          expires_at: downloadCalls === 1 ? '2000-12-30T00:15:00Z' : '2099-12-30T00:15:00Z',
+        });
+      }
+      return Promise.reject(new Error(`Unexpected ${path}`));
+    });
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <SettingsPage />
+      </MemoryRouter>,
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Get download link' }));
+    await screen.findByRole('link', { name: /Download file/ });
+    await user.click(await screen.findByRole('button', { name: 'Get a fresh download link' }));
+    const download = await screen.findByRole('link', { name: /Download file/ });
+    expect(download).toHaveAttribute('href', 'https://exports.example.test/signed-2');
+    expect(download).toHaveTextContent('link expires');
+    expect(auth.api.request).toHaveBeenCalledWith('/api/v1/data-lifecycle/export-1/download');
+    expect(downloadCalls).toBe(2);
+  });
+
   it('filters support history by status without exposing internal requester IDs', async () => {
     auth.profile.user.role = 'administrator';
     auth.api.request.mockImplementation((path: string) => {
       if (path.endsWith('/members') || path.endsWith('/workspace/invitations'))
         return Promise.resolve([]);
       if (path.endsWith('/usage')) return Promise.resolve({});
+      if (path === '/api/v1/data-lifecycle') return Promise.resolve([]);
       if (path === '/api/v1/support/tickets')
         return Promise.resolve([
           {
@@ -1160,7 +1278,9 @@ describe('customer workflows', () => {
     expect(screen.queryByLabelText(/card number/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/private-beta/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/billing-ready/i)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /request deletion/i })).toBeDisabled();
+    expect(
+      screen.queryByRole('button', { name: /request data deletion/i }),
+    ).not.toBeInTheDocument();
   });
 
   it('lets an administrator change another member role and revoke a credential', async () => {
@@ -1178,6 +1298,7 @@ describe('customer workflows', () => {
           ]);
         if (path === '/api/v1/workspace/invitations') return Promise.resolve([]);
         if (path.endsWith('/usage')) return Promise.resolve({});
+        if (path === '/api/v1/data-lifecycle') return Promise.resolve([]);
         if (path === '/api/v1/support/tickets') return Promise.resolve([]);
         if (path === '/api/v1/workspace/members/teammate')
           return Promise.resolve({ subject: 'teammate', role: 'operator' });
@@ -1272,6 +1393,7 @@ describe('customer workflows', () => {
           },
         ]);
       if (path.endsWith('/usage')) return Promise.resolve({});
+      if (path === '/api/v1/data-lifecycle') return Promise.resolve([]);
       if (path === '/api/v1/support/tickets') return Promise.resolve([]);
       if (path.endsWith('/resend') || path.endsWith('/cancel')) return Promise.resolve({});
       return Promise.reject(new Error(`Unexpected ${path}`));

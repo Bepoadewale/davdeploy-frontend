@@ -481,6 +481,39 @@ describe('deploy and teardown actions on an approved revision', () => {
     expect(screen.queryByRole('button', { name: 'Plan teardown' })).not.toBeInTheDocument();
   });
 
+  it('shows each verified teardown survivor and its state', async () => {
+    mockApi({
+      plans: [planRun({ id: 'run-3', plan_mode: 'destroy', artifact_id: 'artifact-3' })],
+      applies: [
+        applyRun({
+          id: 'apply-3',
+          plan_mode: 'destroy',
+          artifact_id: 'artifact-3',
+          state: 'TEARDOWN_INCOMPLETE',
+          teardown_outcome: {
+            status: 'TEARDOWN_INCOMPLETE',
+            checked: 6,
+            survivors: [
+              { kind: 'security_group', name: 'sg-1234abcd', code: 'STILL_PRESENT' },
+              { kind: 'rds_cluster', name: 'davdeploy-demo-db', code: 'UNVERIFIED' },
+            ],
+            retained: [],
+            discarded: [],
+          },
+        }),
+        applyRun(),
+      ],
+    });
+    renderPlan();
+    expect(
+      await screen.findByRole('region', { name: 'Resources remaining after teardown' }),
+    ).toBeVisible();
+    expect(screen.getByText('sg-1234abcd')).toBeVisible();
+    expect(screen.getByText(/security group: still present/i)).toBeVisible();
+    expect(screen.getByText(/davdeploy-demo-db/)).toBeVisible();
+    expect(screen.getByText(/rds cluster: unverified/i)).toBeVisible();
+  });
+
   it('retries a deployment whose dispatch never started', async () => {
     mockApi({
       plans: [planRun()],

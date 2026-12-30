@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import type {
   ApiCredentialSummary,
+  DataLifecycleDownloadLink,
+  DataLifecycleRequest,
   SupportTicket,
   UsageSummary,
   WorkspaceInvitation,
@@ -36,6 +38,9 @@ export default function SettingsPage() {
             .catch(() => null)
         : [],
       usage: await api.request<UsageSummary>('/api/v1/usage', { signal }),
+      dataLifecycle: admin
+        ? await api.request<DataLifecycleRequest[]>('/api/v1/data-lifecycle', { signal })
+        : [],
       supportTickets: await api.request<SupportTicket[]>('/api/v1/support/tickets', { signal }),
     }),
     [admin, api],
@@ -47,6 +52,9 @@ export default function SettingsPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [exportLinks, setExportLinks] = useState<Record<string, DataLifecycleDownloadLink>>({});
+  const [deleteConfirmation, setDeleteConfirmation] = useState<DataLifecycleRequest | null>(null);
+  const [deleteConfirmationPhrase, setDeleteConfirmationPhrase] = useState('');
   const [supportState, setSupportState] = useState('');
   const supportTickets = useMemo(
     () =>
@@ -204,6 +212,76 @@ export default function SettingsPage() {
     }
   }
 
+  async function requestDataLifecycle(requestType: DataLifecycleRequest['request_type']) {
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const request = await api.request<DataLifecycleRequest>('/api/v1/data-lifecycle', {
+        method: 'POST',
+        retrySafe: false,
+        body: { request_type: requestType },
+      });
+      if (requestType === 'DELETE') {
+        setDeleteConfirmation(request);
+        setDeleteConfirmationPhrase('');
+        setMessage('Review the deletion scope and confirm it below. No data has been deleted yet.');
+      } else {
+        setMessage(
+          'Export request recorded. It will be prepared automatically; check its status below.',
+        );
+      }
+      state.reload();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Data request failed.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function confirmDataLifecycleDelete() {
+    if (!deleteConfirmation) return;
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      await api.request<DataLifecycleRequest>(
+        `/api/v1/data-lifecycle/${encodeURIComponent(deleteConfirmation.id)}/confirm-delete`,
+        {
+          method: 'POST',
+          retrySafe: false,
+          body: { confirmation_phrase: deleteConfirmationPhrase },
+        },
+      );
+      setDeleteConfirmation(null);
+      setDeleteConfirmationPhrase('');
+      setMessage(
+        'Deletion confirmed. DavDeploy will verify the recorded data inventory before reporting completion.',
+      );
+      state.reload();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Deletion confirmation failed.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function getExportDownload(requestId: string) {
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const link = await api.request<DataLifecycleDownloadLink>(
+        `/api/v1/data-lifecycle/${encodeURIComponent(requestId)}/download`,
+      );
+      setExportLinks((current) => ({ ...current, [requestId]: link }));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Download link could not be created.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function updateSupportTicket(ticketId: string, stateValue: string) {
     await action(
       () =>
@@ -344,6 +422,182 @@ export default function SettingsPage() {
               <h2>Metered product activity</h2>
               <ReadableData value={state.data.usage} />
             </section>
+            {admin ? (
+              <section className="panel" aria-labelledby="data-lifecycle-heading">
+                <p className="eyebrow">Workspace data</p>
+                <h2 id="data-lifecycle-heading">Export or delete workspace data</h2>
+                <p>
+                  Export files are stored privately and become eligible for cleanup after seven
+                  days; cleanup can take longer. Each download link expires after 15 minutes.
+                  Exports are limited to 25 MiB and 50,000 records. Deletion requires a separate
+                  typed confirmation and is reported complete only after workspace records,
+                  DavDeploy-managed secrets and stored objects are checked. Customer AWS resources
+                  and GitHub App installations stay in your account.
+                </p>
+                <div className="button-row">
+                  <button
+                    className="button button-secondary"
+                    disabled={busy}
+                    onClick={() => void requestDataLifecycle('EXPORT')}
+                    type="button"
+                  >
+                    Request data export
+                  </button>
+                  <button
+                    className="button button-secondary"
+                    disabled={busy}
+                    onClick={() => void requestDataLifecycle('DELETE')}
+                    type="button"
+                  >
+                    Request data deletion
+                  </button>
+                </div>
+                {deleteConfirmation ? (
+                  <div className="panel" aria-labelledby="delete-confirmation-heading">
+                    <h3 id="delete-confirmation-heading">Review workspace deletion</h3>
+                    <p>
+                      Request status: <StatusBadge state={deleteConfirmation.state} />
+                    </p>
+                    <p>
+                      This removes workspace members, invitations, API credentials, projects, source
+                      connections, plans, deployment history, support requests, DavDeploy-managed
+                      connection and webhook secrets, and stored workspace objects. DavDeploy keeps
+                      only an anonymised completion record.
+                    </p>
+                    <p>
+                      Customer AWS resources and GitHub App installations are not removed.
+                      CloudWatch logs and database backups follow their configured retention
+                      periods.
+                    </p>
+                    <label htmlFor="delete-confirmation-phrase">
+                      Type <code>{deleteConfirmation.confirmation_phrase}</code> to confirm
+                    </label>
+                    <input
+                      id="delete-confirmation-phrase"
+                      autoComplete="off"
+                      value={deleteConfirmationPhrase}
+                      onChange={(event) => setDeleteConfirmationPhrase(event.target.value)}
+                    />
+                    <div className="button-row">
+                      <button
+                        className="button button-danger"
+                        disabled={
+                          busy ||
+                          !deleteConfirmation.confirmation_phrase ||
+                          deleteConfirmationPhrase !== deleteConfirmation.confirmation_phrase
+                        }
+                        onClick={() => void confirmDataLifecycleDelete()}
+                        type="button"
+                      >
+                        Confirm workspace deletion
+                      </button>
+                      <button
+                        className="button button-quiet"
+                        disabled={busy}
+                        onClick={() => {
+                          setDeleteConfirmation(null);
+                          setDeleteConfirmationPhrase('');
+                        }}
+                        type="button"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+                <h3>Request history</h3>
+                {state.data.dataLifecycle.length ? (
+                  <ul aria-label="Workspace data request history">
+                    {state.data.dataLifecycle.map((request) => {
+                      const downloadLink = exportLinks[request.id];
+
+                      return (
+                        <li key={request.id}>
+                          {request.request_type === 'EXPORT' ? 'Data export' : 'Data deletion'}:{' '}
+                          <StatusBadge state={request.state} />{' '}
+                          {request.created_at
+                            ? serverDate(request.created_at).toLocaleString()
+                            : 'Date unavailable'}{' '}
+                          {request.request_type === 'EXPORT' && request.state === 'READY' ? (
+                            <>
+                              {' '}
+                              {request.export?.expires_at ? (
+                                <span>
+                                  File available until{' '}
+                                  {serverDate(request.export.expires_at).toLocaleString()}.{' '}
+                                </span>
+                              ) : null}
+                              {downloadLink ? (
+                                <a href={downloadLink.url}>
+                                  Download file (link expires{' '}
+                                  {serverDate(downloadLink.expires_at).toLocaleString()})
+                                </a>
+                              ) : null}
+                              <button
+                                className="button button-quiet"
+                                disabled={busy}
+                                type="button"
+                                onClick={() => void getExportDownload(request.id)}
+                              >
+                                {downloadLink ? 'Get a fresh download link' : 'Get download link'}
+                              </button>
+                            </>
+                          ) : null}
+                          {request.request_type === 'EXPORT' && request.state === 'FAILED' ? (
+                            <span>
+                              Export could not be prepared. Contact support with this request ID.
+                            </span>
+                          ) : null}{' '}
+                          {request.request_type === 'DELETE' &&
+                          request.state === 'COMPLETED' &&
+                          request.deletion ? (
+                            <span>
+                              DavDeploy removed {request.deletion.rows_deleted} workspace records
+                              {request.deletion.secrets_deleted === undefined
+                                ? '. Managed secret cleanup count is unavailable. '
+                                : ` and ${request.deletion.secrets_deleted} managed secrets. `}
+                              DavDeploy verified deletion of{' '}
+                              {request.deletion.object_versions_deleted} stored object versions.
+                              Retained items: {request.deletion.retained_exceptions.join(' ')}{' '}
+                            </span>
+                          ) : null}{' '}
+                          {request.request_type === 'DELETE' && request.state === 'FAILED' ? (
+                            <span>
+                              DavDeploy could not verify the deletion inventory. No completion is
+                              claimed; contact support with this request ID.
+                            </span>
+                          ) : null}{' '}
+                          {request.request_type === 'DELETE' &&
+                          request.state === 'AWAITING_CONFIRMATION' &&
+                          request.confirmation_phrase ? (
+                            <button
+                              className="button button-quiet"
+                              disabled={busy}
+                              type="button"
+                              onClick={() => {
+                                setDeleteConfirmation(request);
+                                setDeleteConfirmationPhrase('');
+                              }}
+                            >
+                              Review and confirm deletion
+                            </button>
+                          ) : null}{' '}
+                          <a
+                            href={`mailto:support@davdeploy.tech?subject=${encodeURIComponent(
+                              `${request.request_type} request ${request.id}`,
+                            )}`}
+                          >
+                            Contact support
+                          </a>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p className="muted">No workspace data requests have been recorded.</p>
+                )}
+              </section>
+            ) : null}
             <section className="panel">
               <p className="eyebrow">Developer access</p>
               <h2>Scoped API credential</h2>
@@ -422,56 +676,6 @@ export default function SettingsPage() {
                 DavDeploy requires an authenticator app with your password. Set it up during your
                 first password sign-in, then use a fresh code from the app each time you sign in.
               </p>
-            </section>
-            <section className="panel">
-              <p className="eyebrow">Privacy</p>
-              <h2>Data lifecycle requests</h2>
-              <p className="muted">
-                Export and deletion are controlled workflows, not immediate browser-side operations.
-              </p>
-              <div className="button-row">
-                <button
-                  className="button button-secondary"
-                  disabled={busy}
-                  type="button"
-                  onClick={() =>
-                    void action(
-                      () =>
-                        api.request('/api/v1/data-lifecycle', {
-                          method: 'POST',
-                          retrySafe: false,
-                          body: { request_type: 'EXPORT' },
-                        }),
-                      'Export request queued for operator review.',
-                    )
-                  }
-                >
-                  Request export
-                </button>
-                <button
-                  className="button button-danger"
-                  disabled={busy || !admin}
-                  type="button"
-                  onClick={() => {
-                    if (
-                      window.confirm(
-                        'Request workspace data deletion? The backend still controls approval and retention.',
-                      )
-                    )
-                      void action(
-                        () =>
-                          api.request('/api/v1/data-lifecycle', {
-                            method: 'POST',
-                            retrySafe: false,
-                            body: { request_type: 'DELETE' },
-                          }),
-                        'Deletion request queued for operator review.',
-                      );
-                  }}
-                >
-                  Request deletion
-                </button>
-              </div>
             </section>
             <section className="panel" id="support-requests">
               <p className="eyebrow">Support</p>

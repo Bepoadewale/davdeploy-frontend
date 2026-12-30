@@ -102,7 +102,9 @@ export default function ConnectionsPage() {
     setError(null);
     try {
       await api.request(`/api/v1/cloud-connections/${id}`, { method: 'DELETE', retrySafe: false });
-      setMessage('Connection metadata disconnected.');
+      setMessage(
+        'DavDeploy no longer has this connection record. The AWS role stack still exists until you remove it in CloudFormation.',
+      );
       state.reload();
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Disconnect failed.');
@@ -506,6 +508,12 @@ export default function ConnectionsPage() {
                       >
                         Disconnect
                       </button>
+                      <p className="muted">
+                        Disconnecting removes DavDeploy’s connection record only. Tear down active
+                        deployments first, then remove the customer role stack from AWS
+                        CloudFormation to revoke IAM access. GitHub repository access is removed
+                        separately by uninstalling the DavDeploy app in GitHub.
+                      </p>
                     </article>
                   ))}
                 </div>
