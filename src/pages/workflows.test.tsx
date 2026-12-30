@@ -139,7 +139,10 @@ describe('customer workflows', () => {
     auth.profile.user.role = 'developer';
     auth.api.request.mockImplementation((path: string) => {
       if (path === '/api/v1/github/connection')
-        return Promise.resolve({ execution: 'SIMULATED', installations: [] });
+        return Promise.resolve({
+          execution: 'SIMULATED',
+          installations: [{ id: 'install-1', account_login: 'demo', account_type: 'Organization' }],
+        });
       if (path === '/api/v1/cloud-connections') return Promise.resolve([verifiedAwsConnection]);
       if (path.endsWith('/repositories'))
         return Promise.resolve([
