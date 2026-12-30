@@ -49,12 +49,17 @@ pilot costs, how their data is handled, and where to get help before connecting 
 | FD5–FD8   | Security/ownership, privacy, pilot terms and pricing information are public and consistent with backend behavior.   | Implemented; hosted CI pending. |
 | FD11–FD13 | Disconnect, FAQ and support expectations are accessible before account connection.                                  | Implemented; hosted CI pending. |
 
-## Tests / validation
+## Acceptance status
+
+The user-facing implementation is in the candidate. Hosted browser and CI acceptance are pending;
+the pages must not be called live-certified until those checks pass.
+
+## Tests / validation performed
 
 - No local test or browser suite was run, following the project's hosted-verification workflow.
 - GitHub Actions frontend verification, browser acceptance and PR-evidence checks are required.
 
-## Evidence
+## Evidence files produced
 
 - [`docs/test/test142.md`](../test/test142.md) records the hosted candidate results.
 

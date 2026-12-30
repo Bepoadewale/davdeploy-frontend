@@ -5,7 +5,7 @@ Execution type: Hosted GitHub Actions; no local test suite
 Customer repository: none
 AWS account: none accessed
 
-## Commands / validation
+## Commands executed
 
 - No local tests or browser suites were run.
 - `git diff --check` passed before the candidate push.
