@@ -1140,7 +1140,7 @@ describe('customer workflows', () => {
     await user.click(await screen.findByRole('button', { name: 'Request data deletion' }));
     expect(await screen.findByRole('status')).toHaveTextContent('Review the deletion scope');
     expect(await screen.findByText(/Data deletion:/)).toBeInTheDocument();
-    expect(screen.getByText('AWAITING_CONFIRMATION')).toBeInTheDocument();
+    expect(screen.getByText('AWAITING CONFIRMATION')).toBeInTheDocument();
     expect(
       screen.getByText(/Customer AWS resources and GitHub App installations are not removed/),
     ).toBeInTheDocument();
