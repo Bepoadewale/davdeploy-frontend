@@ -182,6 +182,7 @@ describe('customer workflows', () => {
       </MemoryRouter>,
     );
 
+    await screen.findByRole('option', { name: 'example/support-api' });
     await user.type(screen.getByRole('textbox', { name: 'Project name' }), 'Support API');
     await user.type(screen.getByRole('textbox', { name: 'AWS account ID' }), '123456789012');
     await user.click(screen.getByRole('button', { name: /analyze and create plan/i }));
