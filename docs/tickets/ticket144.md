@@ -35,14 +35,14 @@ Complete frontend task F14 by showing organization plan-generation limits and a 
 ## Acceptance status
 
 - Implementation and browser regression coverage are included in this candidate.
-- GitHub Actions checks are pending; no local test suite was run.
+- GitHub Actions passed on candidate `03e0c62`; no local test suite was run.
 - Hosted API rendering has not been certified.
 
 ## Tests / validation performed
 
 - `git diff --check` passed before push.
 - No local test suite was run, following the repository's CI-first workflow.
-- Hosted verification and browser acceptance will be recorded in `docs/test/test144.md` after CI reaches a terminal result.
+- Hosted verification and browser acceptance are recorded in `docs/test/test144.md`.
 
 ## Evidence files produced
 

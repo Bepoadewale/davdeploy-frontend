@@ -1,23 +1,18 @@
-# Ticket #138 — Release 3: usage limits and safe retries
+# Ticket #138 — Historical Release 3 throttling attempt
 
 ## Goal
 
-Complete frontend task F14 from
-[`docs/PAID_CUSTOMER_READINESS.md`](../PAID_CUSTOMER_READINESS.md), paired with
-backend DavDeploy PR #957. Preserve the backend's organization throttle details
-and explain the safe retry window where a plan request is made.
+This was the original frontend attempt for task F14, paired with backend PR
+#957. PR #138 was closed before its code reached `main`. The successor is
+frontend PR #144, which starts from current `main` and covers the actual
+new-plan workflow.
 
 ## Current state
 
-- Backend Release 3 implements a shared durable organization bucket: five
-  requests per minute with a two-request burst allowance.
-- Backend HTTP 429 responses include `organization_rate_limited`, the retry
-  delay, limit values, and a `Retry-After` header.
-- PR #137 (Release 2) is the base branch for this stacked PR and must merge
-  first. Backend #957 must pass CI and deploy before hosted browser
-  certification.
-- The browser currently turns object-valued FastAPI `detail` into an
-  unhelpful message and discards the throttle metadata.
+- Backend PR #957 is merged and provides organization-scoped limit metadata.
+- Frontend PR #138 passed hosted CI but was closed without merging.
+- Current implementation and acceptance status are tracked in PR #144 and
+  [`docs/tickets/ticket144.md`](ticket144.md).
 
 ## References
 
@@ -31,32 +26,28 @@ and explain the safe retry window where a plan request is made.
 
 ## Planned work and acceptance criteria
 
-| Criterion                                                                                                                  | Status                     |
-| -------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| Preserve the backend error code, `Retry-After`, and validated retry/limit metadata in `ApiError`.                          | In progress                |
-| Explain that the organization limit is five requests per minute plus a two-request burst and show when retry is available. | In progress                |
-| Make clear that throttling did not start or deploy a workload; do not retry automatically.                                 | In progress                |
-| Cover structured 429 parsing and accessible plan-action feedback in GitHub CI.                                             | Pending                    |
-| Certify the browser against the deployed API without approving or applying a customer plan.                                | Pending backend deployment |
+| Criterion                                                                                         | Status                         |
+| ------------------------------------------------------------------------------------------------- | ------------------------------ |
+| Preserve the backend error code, `Retry-After`, and validated retry/limit metadata in `ApiError`. | Passed on the closed candidate |
+| Explain the limit and retry guidance on deployment actions.                                       | Passed on the closed candidate |
+| Cover structured 429 parsing and deployment action feedback in GitHub CI.                         | Passed on the closed candidate |
+| Explain throttling on the new-plan workflow.                                                      | Follow-up in PR #144           |
+| Certify the browser against the deployed API without approving or applying a customer plan.       | Still unverified               |
 
 ## Validation and evidence
 
-- No local tests will be run, following the owner's CI-first instruction.
-- Required evidence is the frontend GitHub Actions verification and browser
-  acceptance run. Hosted certification is recorded only after backend #957 is
-  deployed.
-- See [`docs/test/test138.md`](../test/test138.md).
+- Historical hosted results are recorded in [`docs/test/test138.md`](../test/test138.md).
+- Current work and CI are recorded in [`docs/test/test144.md`](../test/test144.md).
 
 ## Boundaries
 
 - The browser displays server-owned policy values; it does not enforce the
   limit or authorize organization membership.
 - A throttled request is a plan-generation response, not a deployment result.
-- No automatic replay is added for HTTP 429, and no customer plan is approved,
-  applied, or destroyed by this change.
+- No customer plan was approved, applied, or destroyed by this attempt.
 
 ## Follow-up
 
-- Merge #137 first, then retarget this stacked PR to `main`.
-- After backend #957 deploys, verify the displayed throttle response with the
-  authorized test organization and record hosted evidence.
+- Keep #138 closed; continue with #144.
+- After backend #957 is deployed, verify the throttled new-plan response with
+  the authorized test organization and record hosted evidence.

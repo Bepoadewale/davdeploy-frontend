@@ -1,4 +1,4 @@
-# Test evidence — PR #138
+# Historical test evidence — closed PR #138
 
 ## Execution boundary
 
@@ -7,15 +7,14 @@ destroyed.
 
 ## GitHub Actions
 
-The runnable change must pass the frontend CI verification and browser
-acceptance checks on GitHub Actions. Record the final commit, run ID, and
-terminal result here before merge.
+- Frontend GitHub Actions run [52616893645](https://github.com/Bepoadewale/davdeploy-frontend/actions/runs/52616893645) passed verification, browser acceptance, secrets and PR evidence on head `cab099b`.
+- The Cloudflare Pages preview for that head passed.
+- PR #138 was then closed without merging. Its current-main replacement is PR #144.
 
 ## Hosted acceptance
 
-Pending backend Release 3 deployment. Use the existing authorized test
-organization only. Verify the structured 429 guidance only if the safe hosted
-test can avoid starting any workload; never approve or apply a customer plan.
+The deployed response was not verified. PR #144 retains this as an open
+acceptance gate and adds feedback to the actual new-plan workflow.
 
 ## Limitations
 
