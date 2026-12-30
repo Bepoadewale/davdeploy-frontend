@@ -98,7 +98,7 @@ describe('spend limit panel', () => {
         estimate={{ range: { monthly_low: 20, monthly_high: 40 } }}
       />,
     );
-    expect(await screen.findByText('Not reported yet')).toBeInTheDocument();
+    expect(await screen.findAllByText('Not reported yet')).toHaveLength(2);
     expect(screen.getByText(/unavailable instead of treating it as \$0/i)).toBeInTheDocument();
   });
 

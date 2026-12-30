@@ -21,10 +21,15 @@ AWS region: none
   passed browser acceptance, PR evidence, secrets and Cloudflare Pages; verification stopped at ESLint
   because `CostEstimatePanel.tsx` had an unused type alias. That alias is removed; a fresh hosted
   run is pending.
+- Run [52652805499](https://github.com/Bepoadewale/davdeploy-frontend/actions/runs/52652805499)
+  passed browser acceptance, PR evidence, secrets and Cloudflare Pages. Verification found two
+  stale UI assertions: the spend panel correctly shows two unavailable AWS amounts, and the plan
+  view currently has five detail disclosures. The assertions now match those rendered states.
 
 ## Result
 
-Frontend F6/F16 implementation is present but hosted verification is pending. Live actual-charge
+Frontend F6/F16 implementation is present; the latest hosted verification found two stale test
+assertions, now corrected in the candidate. A fresh hosted run is pending. Live actual-charge
 comparison is not claimed.
 
 ## Execution boundary
