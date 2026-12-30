@@ -324,8 +324,9 @@
 
 .workspace-first-plan li {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
+  grid-template-columns: 28px minmax(0, 1fr) auto;
   gap: 12px;
+  align-items: start;
   padding: 19px 0;
   border-bottom: 1px solid #e6e2d9;
 }
@@ -351,9 +352,24 @@
   font-size: 13px;
 }
 
+.workspace-first-plan li small {
+  display: block;
+  margin-top: 4px;
+  color: #656960;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.workspace-first-plan li > a {
+  color: var(--workspace-green);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .workspace-first-plan-help {
-  grid-column: 1 / -1;
-  margin: -20px 0 0;
+  margin: 18px 0 0;
   color: #73776e;
   font-size: 12px;
 }
@@ -581,6 +597,16 @@
 
   .workspace-readiness-panel {
     min-height: auto;
+  }
+}
+
+@media (max-width: 520px) {
+  .workspace-first-plan li {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+
+  .workspace-first-plan li > a {
+    grid-column: 2;
   }
 }
 

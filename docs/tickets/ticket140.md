@@ -30,30 +30,33 @@ guides in one coordinated release.
 
 ## Work planned for the PR
 
-- Review current first-run and AWS connection journey; make setup state, prerequisites and next
-  actions explicit.
-- Improve plan approval, deployment progress and failure/recovery messages using backend states
-  and evidence only.
-- Validate keyboard access, mobile layouts, supported browsers and automated accessibility on core
-  journeys; add screenshots/evidence where the existing workflow supports them.
-- Reconcile setup, AWS connection, deploy/update/rollback and troubleshooting guides with current
-  UI and API behavior.
+- The workspace now keeps a first-plan guide visible until a plan exists, including when an AWS
+  connection or project already exists. The AWS-ready label is derived only from `VERIFIED` backend
+  state and clarifies that plan and deploy roles are checked separately.
+- The first-plan copy separates proposal, exact-plan approval and deployment; the guide links to
+  account setup and in-app help.
+- Help content explains plan-specific permission denial, scoped role updates and safe next actions.
+- Added customer guides for first setup, AWS connection, deploy/update/recovery and troubleshooting.
+- Browser acceptance now covers first-run navigation, backend-derived connection state, keyboard
+  activation, automated WCAG 2.2 AA checks and the existing desktop/mobile projects.
 
 ## Acceptance criteria
 
-| Task | Acceptance criterion | Status |
-|---|---|---|
-| F2 | A first-time customer can complete account, repository and AWS setup with clear prerequisites and recovery. | Pending implementation and CI. |
-| F5 | Plan changes, price evidence, exclusions and exact approval are clear before approval. | Pending implementation and CI. |
-| F7 | Deployment progress and next actions match backend state without implying success early. | Pending implementation and CI. |
-| F8 | Common setup, plan and deployment failures explain safe next steps. | Pending implementation and CI. |
-| F17 | Core journeys pass keyboard, automated accessibility, mobile and supported-browser checks. | Pending implementation and CI. |
-| FD1/FD2 | Getting started and AWS connection guides match the current first-run journey. | Pending documentation review. |
-| FD9/FD10 | Deploy/update/rollback and troubleshooting guides match current UI and API behavior. | Pending documentation review. |
+| Task     | Acceptance criterion                                                                                        | Status                                                                                                                                              |
+| -------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F2       | A first-time customer can complete account, repository and AWS setup with clear prerequisites and recovery. | Implemented; backend-driven first-plan checklist and browser flow added; CI pending.                                                                |
+| F5       | Plan changes, price evidence, exclusions and exact approval are clear before approval.                      | Current plan review remains immutable and exact-plan scoped; onboarding and help now explain estimate vs. bill and approval vs. deploy; CI pending. |
+| F7       | Deployment progress and next actions match backend state without implying success early.                    | Existing run-state UI is documented with recorded progress and health evidence; CI pending.                                                         |
+| F8       | Common setup, plan and deployment failures explain safe next steps.                                         | Help and troubleshooting explain permission, setup, retry and recovery paths; CI pending.                                                           |
+| F17      | Core journeys pass keyboard, automated accessibility, mobile and supported-browser checks.                  | Added keyboard, axe WCAG 2.2 AA and mobile browser assertions; CI pending.                                                                          |
+| FD1/FD2  | Getting started and AWS connection guides match the current first-run journey.                              | Drafted customer guides and linked them from in-app help; CI pending.                                                                               |
+| FD9/FD10 | Deploy/update/rollback and troubleshooting guides match current UI and API behavior.                        | Drafted guides; explicitly documents that one-click rollback is unavailable and requires a new reviewed plan; CI pending.                           |
 
 ## Acceptance status
 
-Bootstrap only. Release 5 is not implemented or verified.
+Implementation is in the candidate; no acceptance claim is made until hosted frontend CI and browser
+checks pass. A live AWS deployment walkthrough is outside this frontend release and remains a
+separate hosted-certification gate.
 
 ## Tests / validation performed
 

@@ -26,10 +26,9 @@ export default function OverviewPage() {
         // A failed review queue must not hide the rest of the workspace.
         administrator
           ? api
-              .request<CustomerPlanRevision[]>(
-                '/api/v1/admin/customer-plan-revisions?state=SUBMITTED',
-                { signal },
-              )
+              .request<
+                CustomerPlanRevision[]
+              >('/api/v1/admin/customer-plan-revisions?state=SUBMITTED', { signal })
               .catch((error: unknown) => {
                 if (signal.aborted) throw error;
                 return null;
@@ -57,6 +56,14 @@ export default function OverviewPage() {
     !state.data.dashboard.cloud_connections.length &&
     state.data.queue !== null &&
     !state.data.queue.length;
+  const showFirstPlanGuide =
+    state.data != null &&
+    state.data.dashboard.plans.length === 0 &&
+    (emptyWorkspace || !administrator);
+  const hasVerifiedAwsConnection =
+    state.data?.dashboard.cloud_connections.some(
+      (connection) => connection.setup_state === 'VERIFIED',
+    ) ?? false;
 
   return (
     <div className="page workspace-overview">
@@ -77,42 +84,58 @@ export default function OverviewPage() {
         label="workspace overview"
       >
         {state.data ? (
-          emptyWorkspace ? (
+          showFirstPlanGuide ? (
             <section className="panel workspace-first-plan">
               <div>
-                <p className="eyebrow">Welcome to DavDeploy</p>
+                <p className="eyebrow">Your first deployment</p>
                 <h1>Start with a clear cloud plan.</h1>
                 <p>
-                  Add the context for your next workload. DavDeploy helps you review the plan before
-                  anything changes.
+                  Choose a repository and describe what it should do. Connect your AWS account when
+                  prompted, then review the exact plan and estimate. Approval alone does not deploy
+                  anything.
                 </p>
                 <Link className="button button-primary" to="/plans/new">
-                  Create a plan
+                  Start setup
                 </Link>
+                <p className="workspace-first-plan-help">
+                  Need help? <Link to="/help">Read the in-app guide</Link> or review the{' '}
+                  <Link to="/connections">AWS connection steps</Link>.
+                </p>
               </div>
-              <ol aria-label="Your first plan">
+              <ol aria-label="First deployment setup">
                 <li>
                   <span>1</span>
                   <div>
-                    <b>Choose a repository</b>
+                    <b>Choose your repository and describe the workload</b>
+                    <small>Public repositories work without a GitHub installation.</small>
                   </div>
                 </li>
                 <li>
-                  <span>2</span>
+                  <span aria-hidden="true">{hasVerifiedAwsConnection ? '✓' : '2'}</span>
                   <div>
-                    <b>Connect your cloud account</b>
+                    <b>
+                      {hasVerifiedAwsConnection
+                        ? 'AWS account verified'
+                        : 'Connect your AWS account'}
+                    </b>
+                    <small>
+                      {hasVerifiedAwsConnection
+                        ? 'Check the role status on Connections; plan and deploy roles are reviewed separately.'
+                        : 'DavDeploy opens AWS for your review and never asks for cloud credentials.'}
+                    </small>
                   </div>
+                  <Link to="/connections">{hasVerifiedAwsConnection ? 'View' : 'Connect'}</Link>
                 </li>
                 <li>
                   <span>3</span>
                   <div>
-                    <b>Review the next action</b>
+                    <b>Review before anything changes</b>
+                    <small>
+                      See resources, estimate, assumptions and the exact approval record.
+                    </small>
                   </div>
                 </li>
               </ol>
-              <p className="workspace-first-plan-help">
-                Need help? <Link to="/help">Read the guide</Link>
-              </p>
             </section>
           ) : (
             <>
