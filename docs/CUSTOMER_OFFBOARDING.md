@@ -17,10 +17,15 @@ you do not strand a live workload:
 4. In the customer GitHub organization, uninstall the DavDeploy app from **Settings → GitHub
    Apps → Installed GitHub Apps**. Restrict the app to only the repositories it needs before
    uninstalling if you are keeping it for another workspace.
-5. If you need an export or deletion of DavDeploy workspace records, submit the request in
-   **Settings → Workspace data** and contact `support@davdeploy.tech`. The request remains pending
-   until support confirms processing. The current product records the request but does not itself
-   generate a downloadable export or automatically delete workspace data.
+5. To export DavDeploy workspace records, submit an export request in **Settings → Workspace data**.
+   After the backend release is deployed, wait for `READY`, then use **Get download link**. The
+   signed link expires after 15 minutes; the export is limited to 25 MiB and 50,000 records, and the
+   stored file becomes eligible for cleanup after seven days. If the request fails or the file has
+   expired, contact `support@davdeploy.tech`.
+6. A deletion request in **Settings → Workspace data** remains pending review. It does not remove
+   workspace records, DavDeploy-managed artifacts, AWS role stacks, or the GitHub App installation
+   until support confirms the scope and processing. Do not treat disconnecting an account or
+   submitting a request as a deletion receipt.
 
 The Connections page explains the AWS and GitHub access boundary next to each account. A successful
 metadata disconnect is not proof that customer-owned AWS roles or the GitHub installation were

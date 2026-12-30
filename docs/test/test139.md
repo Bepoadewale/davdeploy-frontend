@@ -42,6 +42,8 @@ AWS region: none
   action, and the expiry-refresh test covers that path without render-time clock reads.
 - Run `52642376856` passed Verify, browser acceptance, PR evidence, secrets and Cloudflare Pages on
   the export-link refresh candidate.
+- The offboarding guide now explains export readiness, size/link/retention limits and the still
+  pending deletion workflow; this documentation update needs a fresh evidence run.
 
 ## Result
 
