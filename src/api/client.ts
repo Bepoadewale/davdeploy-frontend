@@ -145,8 +145,14 @@ export class ApiClient {
           const detailMessage = detail?.message;
           const bodyMessage = error.message;
           if (typeof detailMessage === 'string') message = detailMessage;
-          else if (typeof bodyMessage === 'string') message = bodyMessage;
           else if (typeof error.detail === 'string') message = error.detail;
+          else if (Array.isArray(error.detail)) {
+            message =
+              error.detail
+                .map((item) => (isRecord(item) ? item.msg : undefined))
+                .filter((item): item is string => typeof item === 'string')
+                .join('; ') || (typeof bodyMessage === 'string' ? bodyMessage : message);
+          } else if (typeof bodyMessage === 'string') message = bodyMessage;
 
           if (typeof detail?.code === 'string') code = detail.code;
           else if (typeof error.code === 'string') code = error.code;

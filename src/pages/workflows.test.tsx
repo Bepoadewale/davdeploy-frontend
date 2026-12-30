@@ -578,7 +578,7 @@ describe('customer workflows', () => {
       'details',
     );
     expect(applicationDetails).not.toHaveAttribute('open');
-    expect(screen.getAllByText('Read details')).toHaveLength(6);
+    expect(screen.getAllByText('Read details')).toHaveLength(5);
     await user.click(screen.getAllByText('Read details')[0]);
     expect(applicationDetails).toHaveAttribute('open');
     expect(screen.getByText('example/support-api')).toBeVisible();

@@ -51,15 +51,55 @@ describe('spend limit panel', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('shows the limit, who AWS emails, and this month as AWS reports it', async () => {
-    const api = apiWith(() => limit({}, { actual_usd: '12.35', forecast_usd: '38.10' }));
-    render(<SpendLimitPanel projectId="project-1" api={api} isAdmin={false} />);
+    const api = apiWith(() =>
+      limit(
+        {},
+        {
+          actual_usd: '12.35',
+          forecast_usd: '38.10',
+          source: 'AWS Budgets calculated spend',
+          period: 'current_month',
+          retrieved_at: '2026-12-30T10:00:00Z',
+        },
+      ),
+    );
+    render(
+      <SpendLimitPanel
+        projectId="project-1"
+        api={api}
+        isAdmin={false}
+        estimate={{ range: { monthly_low: 65, monthly_high: 180 } }}
+      />,
+    );
     expect(await screen.findByRole('heading', { name: '$300 a month' })).toBeInTheDocument();
     expect(screen.getByText('owner@example.com, team@example.com')).toBeInTheDocument();
     expect(screen.getByText(/50%, 75%, 90% and 100% of the limit/)).toBeInTheDocument();
     expect(screen.getByText('$12.35')).toBeInTheDocument();
     expect(screen.getByText('$38.10')).toBeInTheDocument();
+    expect(screen.getByText('Plan estimate for a full month')).toBeInTheDocument();
+    expect(screen.getByText('$65–$180 a month')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Source: AWS Budgets calculated spend; period: current month/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/not an exact bill for this plan/i)).toBeInTheDocument();
     // Only an administrator changes the limit.
     expect(screen.queryByRole('button', { name: 'Change' })).not.toBeInTheDocument();
+  });
+
+  it('keeps missing AWS actuals unavailable instead of displaying zero', async () => {
+    const api = apiWith(() =>
+      limit({}, { actual_usd: null, forecast_usd: null, period: 'current_month' }),
+    );
+    render(
+      <SpendLimitPanel
+        projectId="project-1"
+        api={api}
+        isAdmin={false}
+        estimate={{ range: { monthly_low: 20, monthly_high: 40 } }}
+      />,
+    );
+    expect(await screen.findAllByText('Not reported yet')).toHaveLength(2);
+    expect(screen.getByText(/unavailable instead of treating it as \$0/i)).toBeInTheDocument();
   });
 
   it('lets an administrator set a limit and the addresses AWS emails', async () => {

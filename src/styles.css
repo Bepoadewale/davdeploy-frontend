@@ -1660,6 +1660,43 @@ label > small {
   grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
+.cost-estimate-panel {
+  padding: 20px;
+}
+.cost-estimate-panel .eyebrow {
+  margin: 0 0 6px;
+}
+.cost-estimate-panel h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.cost-estimate-panel h3 {
+  margin: 16px 0 8px;
+  font-size: 14px;
+}
+.cost-estimate-provenance,
+.spend-provenance {
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.cost-estimate-components ul,
+.cost-estimate-assumptions ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+}
+.cost-estimate-components li strong,
+.cost-estimate-components li span {
+  display: block;
+}
+.cost-estimate-components li span,
+.cost-estimate-assumptions li,
+.cost-estimate-assumptions p {
+  color: var(--muted);
+  font-size: 13px;
+}
 .plan-detail {
   padding: 0;
 }

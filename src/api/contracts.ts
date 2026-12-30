@@ -458,7 +458,13 @@ export interface SpendLimit {
     synced_at: string | null;
     role_update?: RoleUpdate | null;
   };
-  spend?: { actual_usd: string | null; forecast_usd: string | null } | null;
+  spend?: {
+    actual_usd: string | null;
+    forecast_usd: string | null;
+    source?: string;
+    period?: string;
+    retrieved_at?: string;
+  } | null;
   updated_at?: string | null;
 }
 

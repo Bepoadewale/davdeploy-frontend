@@ -19,6 +19,7 @@ import { AppSettingsPanel } from './AppSettingsPanel';
 import { OperationsPanel } from './OperationsPanel';
 import { PushDeployPanel } from './PushDeployPanel';
 import { SpendLimitPanel } from './SpendLimitPanel';
+import { CostEstimatePanel } from './CostEstimatePanel';
 import { CustomDomainPanel } from './CustomDomainPanel';
 import { DeploymentActions } from './DeploymentActions';
 import {
@@ -228,12 +229,7 @@ export default function PlanPage() {
                 summary="Repository, workload, and constraints used for this plan."
                 value={review.content.application_analysis}
               />
-              <PlanDetail
-                eyebrow="Cost"
-                title="Estimated range and assumptions"
-                summary="A planning estimate, not an AWS bill."
-                value={review.content.cost_estimate}
-              />
+              <CostEstimatePanel value={review.content.cost_estimate} />
               <PlanDetail
                 eyebrow="Security"
                 title="Controls in the plan"
@@ -376,7 +372,12 @@ export default function PlanPage() {
                   <OperationsPanel projectId={review.project_id} api={api} />
                 ) : null}
                 {review.project_id ? (
-                  <SpendLimitPanel projectId={review.project_id} api={api} isAdmin={admin} />
+                  <SpendLimitPanel
+                    projectId={review.project_id}
+                    api={api}
+                    isAdmin={admin}
+                    estimate={review.content.cost_estimate}
+                  />
                 ) : null}
                 {review.project_id ? (
                   <PushDeployPanel projectId={review.project_id} api={api} isAdmin={admin} />
