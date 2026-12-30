@@ -35,14 +35,15 @@ and prepare a truthful end-to-end pilot walkthrough.
 
 | Task | Acceptance criterion                                                                                       | Status                                                                     |
 | ---- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| F13  | A customer can open support from a deployment run and submit a tenant-verified reference with the request. | Implemented; hosted CI pending.                                            |
+| F13  | A customer can open support from a deployment run and submit a tenant-verified reference with the request. | Hosted browser and CI acceptance passed.                                    |
 | FD14 | The end-to-end guided pilot walkthrough is documented with actual hosted evidence and verified closeout.   | Procedure prepared; current live walkthrough evidence remains outstanding. |
 
 ## Acceptance status
 
-The contextual UI and run-sheet are in the candidate. Hosted CI is pending. FD14 remains incomplete
-until a current hosted customer workload is deployed, health-checked, and torn down with verified
-evidence.
+The contextual UI passed hosted browser and CI checks in run
+[52658741487](https://github.com/Bepoadewale/davdeploy-frontend/actions/runs/52658741487). FD14
+remains incomplete until a current hosted customer workload is deployed, health-checked, and torn
+down with verified evidence.
 
 ## Tests / validation performed
 

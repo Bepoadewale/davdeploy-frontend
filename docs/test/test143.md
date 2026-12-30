@@ -1,25 +1,30 @@
 # test143 — frontend Release 8
 
 Date: 2026-12-30
-Execution type: Hosted GitHub Actions; no local test suite
+Execution type: Hosted GitHub Actions and Cloudflare Pages preview
 Customer repository: none
-AWS account: none accessed
+Commit: bc3155d (candidate validated in hosted run 52658741487)
+AWS account: none
+AWS region: none
+
+## Resources created
+
+- None in AWS or any customer account.
 
 ## Commands executed
 
-- No local tests or browser suites were run.
-- `git diff --check` passed on the staged candidate before push.
-- Hosted verify, browser acceptance and PR-evidence checks are pending.
+- Hosted frontend CI run [52658741487](https://github.com/Bepoadewale/davdeploy-frontend/actions/runs/52658741487): browser acceptance, verification, secrets and PR evidence all passed.
+- Cloudflare Pages preview check passed for the candidate.
+- No local test or browser suite was run.
 
-## Result
+## Observed result
 
-Contextual support navigation and the paid-pilot operator walkthrough are in the candidate. A live hosted deployment walkthrough is not claimed.
+Contextual deployment support navigation passed hosted browser and CI checks. The pilot walkthrough is an operator procedure; it is not evidence of a current customer deployment.
 
-## Execution boundary
+## Teardown
 
-No cloud resources, customer accounts, repositories, billing data or credentials were accessed or changed.
+Not applicable; no AWS or customer resources were created.
 
-## Known limitations
+## Final boundary
 
-- FD14 still needs a real current hosted deployment, health check, cost comparison and verified teardown record.
-- Update this evidence after CI and any later hosted pilot; do not mark FD14 complete from documentation alone.
+No cloud resources, customer accounts, repositories, billing data or credentials were accessed or changed. FD14 remains open until a current hosted workload is health-checked and torn down with verified evidence.
