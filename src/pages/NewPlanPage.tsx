@@ -135,10 +135,13 @@ export default function NewPlanPage() {
   const [compatibilitySummary, setCompatibilitySummary] = useState('');
   const [error, setError] = useState<PlanningFeedback | null>(null);
   const state = useAsync(
-    async (signal) => ({
-      github: await api.request<GitHubConnection>('/api/v1/github/connection', { signal }),
-      cloud: await api.request<CloudConnection[]>('/api/v1/cloud-connections', { signal }),
-    }),
+    async (signal) => {
+      const [github, cloud] = await Promise.all([
+        api.request<GitHubConnection>('/api/v1/github/connection', { signal }),
+        api.request<CloudConnection[]>('/api/v1/cloud-connections', { signal }),
+      ]);
+      return { github, cloud };
+    },
     [api],
   );
   const installation = state.data?.github.installations[0];

@@ -581,6 +581,51 @@ describe('authenticated connected-route acceptance', () => {
     expect(screen.getByText('2 shown · 2 loaded')).toBeInTheDocument();
   });
 
+  it('loads a large workspace in pages without flooding the API', async () => {
+    let running = 0;
+    let peak = 0;
+    const asked = new Set<string>();
+    state.api.request.mockImplementation(async (path: string) => {
+      if (path === '/api/v1/dashboard')
+        return {
+          workspace: { id: 'workspace-1', name: 'Acme' },
+          projects: Array.from({ length: 12 }, (_, index) => ({
+            id: `p${index}`,
+            name: `Project ${index}`,
+          })),
+          cloud_connections: [],
+          plans: [],
+        };
+      const id = path.split('/')[4];
+      asked.add(id);
+      running += 1;
+      peak = Math.max(peak, running);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      running -= 1;
+      if (!path.includes('customer-plan-revisions')) return { items: [] };
+      return {
+        project_id: id,
+        next_cursor: null,
+        items: [{ id: `r-${id}`, title: `Plan ${id}`, revision: 1, state: 'APPROVED' }],
+      };
+    });
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <HistoryPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('Plan p9')).toBeInTheDocument();
+    expect(asked.size).toBe(10);
+    await user.click(screen.getByRole('button', { name: 'Show more projects (2 left)' }));
+    expect(await screen.findByText('Plan p11')).toBeInTheDocument();
+    expect(screen.getByText('Plan p0')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Show more projects/ })).not.toBeInTheDocument();
+    // Three projects at once, three requests each.
+    expect(peak).toBeLessThanOrEqual(9);
+  });
+
   it('explains the remaining customer-owned AWS access before disconnecting metadata', async () => {
     state.api.request.mockImplementation((path: string) => {
       if (path === '/api/v1/github/connection')

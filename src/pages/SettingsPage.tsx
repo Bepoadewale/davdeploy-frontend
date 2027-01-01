@@ -26,23 +26,26 @@ export default function SettingsPage() {
   const supportManager =
     profile?.user.role === 'administrator' || profile?.user.role === 'operator';
   const state = useAsync(
-    async (signal) => ({
-      members: await api.request<WorkspaceMember[]>('/api/v1/workspace/members', { signal }),
-      invitations: admin
-        ? await api.request<WorkspaceInvitation[]>('/api/v1/workspace/invitations', { signal })
-        : [],
-      // A failed list must not hide the rest of the settings page.
-      credentials: admin
-        ? await api
-            .request<ApiCredentialSummary[]>('/api/v1/api-credentials', { signal })
-            .catch(() => null)
-        : [],
-      usage: await api.request<UsageSummary>('/api/v1/usage', { signal }),
-      dataLifecycle: admin
-        ? await api.request<DataLifecycleRequest[]>('/api/v1/data-lifecycle', { signal })
-        : [],
-      supportTickets: await api.request<SupportTicket[]>('/api/v1/support/tickets', { signal }),
-    }),
+    async (signal) => {
+      // Each call is a round trip, so they run together rather than one after another.
+      const [members, invitations, credentials, usage, dataLifecycle, supportTickets] =
+        await Promise.all([
+          api.request<WorkspaceMember[]>('/api/v1/workspace/members', { signal }),
+          admin
+            ? api.request<WorkspaceInvitation[]>('/api/v1/workspace/invitations', { signal })
+            : [],
+          // A failed list must not hide the rest of the settings page.
+          admin
+            ? api
+                .request<ApiCredentialSummary[]>('/api/v1/api-credentials', { signal })
+                .catch(() => null)
+            : [],
+          api.request<UsageSummary>('/api/v1/usage', { signal }),
+          admin ? api.request<DataLifecycleRequest[]>('/api/v1/data-lifecycle', { signal }) : [],
+          api.request<SupportTicket[]>('/api/v1/support/tickets', { signal }),
+        ]);
+      return { members, invitations, credentials, usage, dataLifecycle, supportTickets };
+    },
     [admin, api],
   );
   const [email, setEmail] = useState('');
