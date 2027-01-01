@@ -31,6 +31,7 @@ describe('authenticated connected-route acceptance', () => {
           execution: 'LIVE_READ_ONLY',
           installations: [{ id: 'install-1', account_login: 'acme', account_type: 'Organization' }],
           install_url: 'https://github.com/apps/davdeploy/installations/new',
+          authorize_url: 'https://github.com/login/oauth/authorize?client_id=Iv1.x&state=s',
         });
       }
       if (path === '/api/v1/cloud-connections' && !options?.method) return Promise.resolve([]);
@@ -52,9 +53,13 @@ describe('authenticated connected-route acceptance', () => {
     expect(await screen.findByText('acme')).toBeInTheDocument();
     expect(document.querySelector('.connection-stack')).toBeInTheDocument();
     expect(document.querySelector('.two-column')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open GitHub authorization' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Install the GitHub app' })).toHaveAttribute(
       'href',
       'https://github.com/apps/davdeploy/installations/new',
+    );
+    expect(screen.getByRole('link', { name: 'Refresh repository access' })).toHaveAttribute(
+      'href',
+      'https://github.com/login/oauth/authorize?client_id=Iv1.x&state=s',
     );
 
     expect(screen.queryByRole('combobox', { name: 'Cloud provider' })).not.toBeInTheDocument();
