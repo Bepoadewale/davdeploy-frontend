@@ -30,9 +30,9 @@ describe('public product overview', () => {
     expect(
       screen.getByRole('heading', { name: /plan an AWS deployment in your own account/i }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /ask about a guided pilot/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /start your free trial/i })).toHaveAttribute(
       'href',
-      'mailto:support@davdeploy.tech?subject=Guided%20DavDeploy%20pilot',
+      '/login?mode=create-account',
     );
     expect(screen.getByText(/connect your AWS account in the browser/i)).toBeInTheDocument();
     expect(screen.getAllByText(/AWS/i).length).toBeGreaterThan(0);

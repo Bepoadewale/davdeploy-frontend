@@ -4339,3 +4339,23 @@ label > small {
   margin: 12px 0 0;
   padding-left: 18px;
 }
+
+.status-list {
+  list-style: none;
+  padding: 0;
+}
+.status-list li {
+  padding: 0.5rem 0;
+}
+.status-list li[data-state='operational'] span {
+  color: #1f7a45;
+  font-weight: 600;
+}
+.status-list li[data-state='unavailable'] span {
+  color: #b42318;
+  font-weight: 600;
+}
+.ac3-customer-info-updated {
+  font-size: 0.9rem;
+  opacity: 0.75;
+}

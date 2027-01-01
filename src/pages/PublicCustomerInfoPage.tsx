@@ -7,123 +7,253 @@ type CustomerInfo = {
   title: string;
   description: string;
   intro: string;
+  updated?: string;
   sections: { heading: string; text: string; bullets?: string[] }[];
 };
 
 const supportEmail = 'support@davdeploy.tech';
+const updated = '1 January 2027';
 
 const pages: Record<string, CustomerInfo> = {
   security: {
     title: 'Security and trust',
     description: 'How DavDeploy separates source access, AWS permissions and deployment approval.',
     intro:
-      'DavDeploy prepares a reviewed AWS plan for a customer-owned account. The service is in a guided pilot stage; this page describes implemented boundaries and does not claim an independent security certification.',
+      'DavDeploy prepares a reviewed AWS plan for an AWS account you own. This page describes the controls that are in place today. DavDeploy does not hold an independent security certification.',
     sections: [
       {
         heading: 'Your account and approval',
-        text: 'DavDeploy uses a customer-installed AWS connection role. The plan role checks proposed changes; the separate deploy role applies only after an authorized workspace member approves the exact saved plan. A model cannot approve or execute a change.',
+        text: 'You connect AWS by installing a DavDeploy role stack in your own account. The plan role checks proposed changes; the separate deploy role applies only after an authorized workspace member approves the exact saved plan. A model cannot approve or run a change.',
         bullets: [
-          'The application and its AWS workload resources run in your AWS account.',
-          'Estimated monthly cost is shown separately from AWS charges; an estimate is not a bill or a hard spend cap.',
-          'AWS budget alerts notify you but do not automatically stop resources.',
+          'Your application and its AWS resources run in your AWS account.',
+          'The estimated monthly cost is shown before approval. It is an estimate, not a bill or a hard spend cap.',
+          'AWS budget alerts notify you but do not stop resources.',
         ],
       },
       {
         heading: 'Repository access',
-        text: 'Private GitHub access uses the configured GitHub App and a short-lived, repository-scoped contents-read token. The selected source commit is pinned for the plan and checked again by the builder. DavDeploy does not ask for a pasted GitHub token or AWS access key.',
+        text: 'Private repositories are read through the DavDeploy GitHub App, installed on your GitHub account. A workspace sees only the repositories that the GitHub user who connected it can reach, and each build uses a short-lived, read-only token limited to one repository. The source commit is pinned for the plan and checked again by the builder. DavDeploy never asks for a GitHub token or AWS access key.',
       },
       {
-        heading: 'Limits and contact',
-        text: 'DavDeploy supports AWS and a defined set of repository layouts. It does not claim SOC 2, ISO 27001 or other independent certification. Ask about current security controls and pilot scope before connecting a production repository.',
+        heading: 'Sign-in and workspaces',
+        text: 'Sign-in uses Amazon Cognito with email verification and an authenticator app (TOTP). Each workspace’s projects, plans, connections and records are isolated from every other workspace.',
+      },
+      {
+        heading: 'Reporting a vulnerability',
+        text: `Email ${supportEmail} with the subject “Security report”. Describe the issue and the affected workspace and time, without sending exploit payloads or other people’s data. We acknowledge reports within two business days.`,
       },
     ],
   },
   privacy: {
-    title: 'Privacy notice',
-    description: 'What DavDeploy processes to operate a workspace and prepare deployments.',
+    title: 'Privacy Policy',
+    updated,
+    description:
+      'What personal data DavDeploy collects, why, where it is processed and your rights.',
     intro:
-      'DavDeploy is onboarding pilot customers by agreement. This summary describes the product data flow; the written pilot terms will identify the applicable retention and processing commitments.',
+      'This policy explains how DavDeploy (“we”, “us”) handles personal data when you visit davdeploy.tech, create a workspace, or use the service. For data inside the AWS resources you deploy, you are the controller and DavDeploy does not access it.',
     sections: [
       {
-        heading: 'Information used',
-        text: 'The service processes sign-in and workspace membership details, project and repository references, the commit selected for a plan, workload descriptions, bounded repository analysis, proposed plans, approvals, usage records and support requests.',
+        heading: 'Data we collect',
+        text: 'We collect only what is needed to run the service:',
         bullets: [
-          'A planning request can send your workload description, selected source reference and bounded repository context to the configured model service.',
-          'A build reads the pinned source commit through the authorized GitHub App. Short-lived source tokens are not stored as durable run evidence.',
-          'Do not submit passwords, keys, access tokens, production records or other secrets in prompts, manifests or support requests.',
+          'Account data: email address, sign-in identifiers, authenticator enrolment state, workspace name, members and roles.',
+          'Service data: projects, repository names and selected branches and commits, bounded repository analysis (manifest files such as package.json or a Dockerfile), workload descriptions you enter, plans, cost estimates, approvals, deployment and teardown records, and audit events.',
+          'Connection data: your AWS account ID and the role ARNs of the stack you install, and the IDs of your GitHub App installations. We do not store AWS keys or GitHub tokens.',
+          'Usage and technical data: request logs, IP address, browser type and error reports, kept for security and reliability.',
+          'Support data: messages you send to support.',
         ],
       },
       {
-        heading: 'Where it is processed',
-        text: 'The hosted control plane stores workspace and decision records. GitHub provides repository access, Amazon Cognito provides hosted sign-in, AWS provides model and cloud services, and Cloudflare Pages serves the browser application. AWS workload resources and application data are created in your AWS account.',
+        heading: 'How we use it',
+        text: 'To provide and secure the service (performance of our contract with you), to prevent abuse and keep records of approvals and changes (legitimate interests), to send service and security emails, and to meet legal obligations. We do not sell personal data, and we do not use your repository content or prompts to train models.',
       },
       {
-        heading: 'Requests and retention',
-        text: 'Workspace export and deletion requests are recorded for operator processing. A submitted request is not proof that deletion has completed, and DavDeploy does not claim an automatic purge. Contact support before connecting a repository if you need a retention schedule or deletion commitment for your pilot.',
+        heading: 'Model processing',
+        text: 'To draft a plan, your workload description and bounded repository context are sent to Amazon Bedrock in the AWS us-east-1 region. Under AWS’s terms, Bedrock does not store prompts or use them to train models.',
+      },
+      {
+        heading: 'Where it is processed',
+        text: 'Service data is stored in AWS in the United States (us-east-1). The providers that process data for us are listed on the Subprocessors page. Where data leaves the UK or EEA, we rely on the providers’ standard contractual clauses or equivalent safeguards.',
+      },
+      {
+        heading: 'Retention',
+        text: 'Account and service data are kept while your workspace is open. After you close a workspace, we delete its data within 30 days, except records we must keep for security, fraud prevention or legal reasons, which we keep for up to 12 months. Backups roll off within 7 days of that.',
+      },
+      {
+        heading: 'Your rights',
+        text: `Depending on where you live, you may have the right to access, correct, export or delete your personal data, to object to or restrict its processing, and to complain to your data protection authority. Email ${supportEmail} from your account’s address; we reply within 30 days.`,
+      },
+      {
+        heading: 'Cookies',
+        text: 'We use only cookies needed for sign-in and session security. We do not use advertising or cross-site tracking cookies.',
+      },
+      {
+        heading: 'Changes',
+        text: 'We will post changes here and, for material changes, email workspace administrators before they take effect.',
       },
     ],
   },
   terms: {
-    title: 'Pilot terms and service boundaries',
-    description: 'The current scope and customer responsibilities for a DavDeploy pilot.',
+    title: 'Terms of Service',
+    updated,
+    description: 'The agreement between you and DavDeploy for using the service.',
     intro:
-      'DavDeploy currently offers a guided pilot by written agreement. This page summarizes the product boundary; the pilot order and applicable contractual terms are provided before paid work begins.',
+      'These terms govern your use of DavDeploy. By creating a workspace you agree to them on behalf of yourself or the organization you represent. If you do not agree, do not use the service.',
     sections: [
       {
-        heading: 'Supported service',
-        text: 'The current product prepares and governs AWS infrastructure for supported GitHub repository layouts. A pilot has an agreed workload, repository, AWS region, price and support contact. Availability and scope are confirmed before onboarding.',
+        heading: '1. The service',
+        text: 'DavDeploy analyses a GitHub repository you connect, drafts infrastructure plans for your own AWS account, estimates their cost, and applies a plan only after an authorized member of your workspace approves it. Supported application layouts, regions and features are described in the product and may change.',
       },
       {
-        heading: 'Your responsibilities',
-        text: 'You own the AWS account, review each exact infrastructure plan, decide whether to approve it, and pay AWS directly for resources, data transfer and related services. Keep credentials and production secrets out of repository descriptions and support messages.',
+        heading: '2. Your account',
+        text: 'You must be at least 18 and able to form a binding contract. Keep your sign-in and authenticator secure, and make sure workspace members are authorized by you. You are responsible for activity in your workspace.',
       },
       {
-        heading: 'Cost and lifecycle',
-        text: 'DavDeploy estimates infrastructure cost before approval, but AWS bills actual usage and may include charges the estimate excludes. AWS budget notifications are alerts, not a spending lock. Before teardown, review any resources or final database backup you choose to retain.',
+        heading: '3. Your AWS account and costs',
+        text: 'You own the AWS account you connect and are solely responsible for every charge AWS bills for resources, data transfer and other services, including charges caused by approved plans. Cost estimates and budget alerts are aids, not guarantees or caps. Review each plan before approving it.',
       },
       {
-        heading: 'No unsupported promises',
-        text: 'A plan approval is not a health guarantee. Automatic deployment on every source push, automatic spend shutdown, and independent security certification are not promised by these pilot pages. The written pilot terms govern any purchased service.',
+        heading: '4. Your content',
+        text: 'You keep all rights in your repositories, descriptions and applications (“Your Content”). You grant us a limited licence to process Your Content only to provide the service. You confirm you have the right to connect each repository and AWS account.',
+      },
+      {
+        heading: '5. Acceptable use',
+        text: 'You must follow the Acceptable Use Policy. We may suspend a workspace that breaches it or that puts the service, other customers or third parties at risk, telling you why where we lawfully can.',
+      },
+      {
+        heading: '6. Trial, fees and payment',
+        text: 'A new workspace starts with a free trial with the limits shown on the Pricing page. Paid plans are billed monthly in advance at the published price, plus applicable taxes, and renew until cancelled. Fees are not refundable except where the law requires. We may change prices with 30 days’ notice; the change applies from your next billing period.',
+      },
+      {
+        heading: '7. Cancellation and termination',
+        text: 'You may cancel at any time; your plan stays active to the end of the paid period. Either party may end these terms if the other materially breaches them and does not fix the breach within 15 days of notice. Before closing a workspace, tear down resources you no longer want: resources in your AWS account remain yours, and AWS keeps billing for them.',
+      },
+      {
+        heading: '8. Availability and changes',
+        text: 'We aim to keep the service available but do not promise uninterrupted operation, and no service-level credits apply unless agreed in writing. We may change or discontinue features, and we will give 30 days’ notice before removing a feature you rely on in a paid plan.',
+      },
+      {
+        heading: '9. Disclaimers',
+        text: 'Except as stated in these terms, the service is provided “as is”. We do not warrant that plans are free of errors, that deployments will meet your requirements, or that cost estimates will match your AWS bill. Nothing in these terms excludes a warranty or right that cannot be excluded by law.',
+      },
+      {
+        heading: '10. Limitation of liability',
+        text: 'To the extent permitted by law, neither party is liable for indirect or consequential loss, or for loss of profits, revenue or data. Our total liability under these terms in any 12 months is limited to the fees you paid us in that period, or US$100 if greater. These limits do not apply to liability that cannot be limited by law.',
+      },
+      {
+        heading: '11. Indemnity',
+        text: 'You will defend and indemnify us against third-party claims arising from Your Content, your applications, or your breach of the Acceptable Use Policy.',
+      },
+      {
+        heading: '12. General',
+        text: 'We may update these terms; material changes are emailed to workspace administrators at least 30 days before they apply. These terms, the Privacy Policy and the Acceptable Use Policy are the whole agreement between us about the service. If a provision is unenforceable, the rest continues to apply.',
+      },
+      {
+        heading: 'Contact',
+        text: `Questions about these terms: ${supportEmail}.`,
+      },
+    ],
+  },
+  'acceptable-use': {
+    title: 'Acceptable Use Policy',
+    updated,
+    description: 'What you may not do with DavDeploy.',
+    intro:
+      'DavDeploy runs builds and deployments for many customers. To keep the service safe and fair, you may not use it, or let anyone else use it, to do any of the following.',
+    sections: [
+      {
+        heading: 'Prohibited use',
+        text: 'Do not:',
+        bullets: [
+          'Build or deploy malware, phishing, spam, or software that attacks, scans or overloads systems you are not authorized to test.',
+          'Mine cryptocurrency, or run workloads unrelated to building and deploying your application, in DavDeploy’s build environment.',
+          'Deploy content or services that are illegal, infringe others’ rights, or exploit or harm minors.',
+          'Connect a repository or AWS account you are not authorized to use, or try to reach another workspace’s data.',
+          'Probe, scan or test the security of DavDeploy itself, except under our vulnerability reporting process.',
+          'Get around usage limits or trial rules, for example by opening many workspaces, or resell the service without our written agreement.',
+          'Put secrets, passwords or regulated personal data into workload descriptions, prompts or support messages.',
+        ],
+      },
+      {
+        heading: 'Enforcement',
+        text: 'We may cancel builds, limit usage, or suspend or close workspaces that break this policy, and we may report illegal activity to the authorities. Where we can, we tell you first and give you a chance to fix the problem.',
+      },
+      {
+        heading: 'Reporting abuse',
+        text: `Report abuse to ${supportEmail} with the subject “Abuse report”.`,
+      },
+    ],
+  },
+  subprocessors: {
+    title: 'Subprocessors',
+    updated,
+    description: 'The third-party providers that process customer data for DavDeploy.',
+    intro:
+      'These providers process customer data on our behalf to run DavDeploy. We give 30 days’ notice on this page before adding a subprocessor.',
+    sections: [
+      {
+        heading: 'Amazon Web Services (United States, us-east-1)',
+        text: 'Hosting of the control plane: API, database, build and deployment jobs, sign-in (Amazon Cognito), secrets storage, logs and monitoring. Plan drafting uses Amazon Bedrock (Amazon Nova models) in the same region.',
+      },
+      {
+        heading: 'Cloudflare (global)',
+        text: 'Website delivery (Cloudflare Pages), DNS, TLS, and the edge proxy in front of the API; inbound email routing for davdeploy.tech.',
+      },
+      {
+        heading: 'GitHub (United States)',
+        text: 'Repository access through the DavDeploy GitHub App that you install, and the installation events GitHub sends us.',
+      },
+      {
+        heading: 'Resend (United States)',
+        text: 'Delivery of sign-in codes, invitations and service emails.',
       },
     ],
   },
   pricing: {
-    title: 'Pricing and guided pilot',
-    description: 'How DavDeploy pilot pricing and separate AWS infrastructure charges work.',
+    title: 'Pricing',
+    description: 'DavDeploy plans and prices, and how AWS charges work.',
     intro:
-      'DavDeploy does not offer self-service checkout or publish a fixed subscription price today. Pilot availability, workload scope, support and DavDeploy fees are agreed in writing before paid work starts.',
+      'Start with a free 14-day trial; no card needed. DavDeploy fees cover planning, review and deployment. AWS bills you directly for the resources you approve.',
     sections: [
       {
-        heading: 'Two separate costs',
-        text: 'DavDeploy will provide a written quote for the agreed pilot. AWS bills you directly for the infrastructure that you approve and use. You keep the AWS account and can inspect those charges in AWS Billing.',
+        heading: 'Free trial: US$0 for 14 days',
+        text: 'Every new workspace. Includes 25 plans, 25 repository analyses and 10 deployment jobs (packaging, deploy or teardown runs).',
       },
       {
-        heading: 'Estimate before approval',
-        text: 'Each supported plan shows an estimated monthly range, its pricing source and known assumptions or exclusions where available. It is a planning estimate, not an invoice, guarantee or hard cap. Usage, region, data transfer and AWS billing timing can change the actual charge.',
+        heading: 'Starter: US$49 per workspace per month',
+        text: 'For one team shipping a few services. Each month: 100 plans, 100 repository analyses and 40 deployment jobs, with email support answered within two business days.',
       },
       {
-        heading: 'Ask about a pilot',
-        text: 'Email support with your application type, repository visibility and target AWS region. Do not include credentials or secrets. DavDeploy will confirm fit, scope, fees and customer responsibilities before requesting access.',
+        heading: 'Team: US$149 per workspace per month',
+        text: 'For teams deploying often. Each month: 400 plans, 400 repository analyses and 150 deployment jobs, with email support answered within one business day.',
+      },
+      {
+        heading: 'Upgrading',
+        text: `A workspace administrator emails ${supportEmail} with the workspace name and plan. We send an invoice, and the plan starts when it is paid. Prices exclude taxes. Cancel at any time; the plan runs to the end of the paid month.`,
+      },
+      {
+        heading: 'AWS charges are separate',
+        text: 'AWS bills the resources, data transfer and services your approved plans use, to your own AWS account. Each plan shows an estimated monthly range before you approve it. It is an estimate, not an invoice or a cap.',
       },
     ],
   },
   disconnect: {
-    title: 'Disconnect and close a pilot',
-    description: 'How to stop access and request export or deletion of DavDeploy workspace data.',
+    title: 'Disconnect and close a workspace',
+    description: 'How to stop access and export or delete your DavDeploy data.',
     intro:
-      'Close out running AWS resources before removing access. Disconnecting an account or source repository does not by itself prove that workload resources or control-plane records have been deleted.',
+      'Tear down running AWS resources before removing access. Disconnecting an account or repository does not by itself delete resources or records.',
     sections: [
       {
         heading: 'Before disconnecting',
-        text: 'Use the workspace lifecycle controls to tear down resources you no longer need. Review the teardown result, any surviving resources and any final database snapshot you chose to keep. AWS charges continue for resources that remain in your account.',
+        text: 'Use the workspace’s teardown controls for resources you no longer need. Review the teardown result, any resources that remain and any final database snapshot you chose to keep. AWS keeps billing for resources left in your account.',
       },
       {
         heading: 'Remove access',
-        text: 'Remove the DavDeploy GitHub App installation for the repositories you no longer want to share. To revoke AWS access, remove the DavDeploy connection role stack after checking that no active deployment or teardown depends on it. Contact support if the workspace no longer lets you complete those steps.',
+        text: 'Uninstall the DavDeploy GitHub App, or remove repositories from it, in your GitHub settings; DavDeploy loses access immediately. To revoke AWS access, delete the DavDeploy connection role stack once no deployment or teardown depends on it.',
       },
       {
-        heading: 'Export or deletion request',
-        text: 'Submit a workspace data export or deletion request through the available account controls or email support. Requests are recorded for operator processing; wait for written confirmation before treating a request as complete.',
+        heading: 'Export or delete your data',
+        text: `Request an export or deletion from your workspace settings, or email ${supportEmail}. We complete deletion within 30 days, as described in the Privacy Policy, and confirm in writing.`,
       },
     ],
   },
@@ -131,51 +261,55 @@ const pages: Record<string, CustomerInfo> = {
     title: 'Frequently asked questions',
     description: 'Answers about supported applications, approvals, AWS access and cost.',
     intro:
-      'DavDeploy is designed for small software teams that need their application infrastructure in their own AWS account and do not have a dedicated DevOps engineer.',
+      'DavDeploy is for small software teams that want their application in their own AWS account and do not have a dedicated DevOps engineer.',
     sections: [
       {
         heading: 'Which cloud does it support?',
-        text: 'AWS is the currently supported cloud. Other providers are not available for customer deployments today.',
+        text: 'AWS. Other providers are not available for deployments today.',
       },
       {
         heading: 'Does DavDeploy need my cloud keys?',
-        text: 'No. You connect an AWS account through a role stack you install in your account. DavDeploy checks the role permissions and requests approval before applying a saved plan.',
+        text: 'No. You connect an AWS account by installing a role stack in that account. DavDeploy checks the role’s permissions and asks for approval before applying a saved plan.',
       },
       {
         heading: 'Can AI deploy without me?',
-        text: 'No. The model proposes a plan. Deterministic checks validate it, and an authorized workspace member approves the exact plan before an apply.',
+        text: 'No. The model proposes a plan, deterministic checks validate it, and an authorized workspace member approves the exact plan before it is applied.',
       },
       {
         heading: 'Why not use a hosted app platform?',
-        text: 'If a managed platform meets your needs, it may be simpler. DavDeploy is for teams that need the workload in their own AWS account and want an approval and cost review before changes.',
+        text: 'If a managed platform meets your needs, it may be simpler. DavDeploy is for teams that need the workload in their own AWS account, with a cost and approval review before every change.',
       },
       {
         heading: 'What applications work?',
-        text: 'Supported repository inputs include a root Dockerfile, a supported Python Lambda entry point, a root static index.html, or a root package.json with a build script. Nested monorepos and other runtimes are not supported on this path.',
+        text: 'Repositories with a root Dockerfile, a supported Python Lambda entry point, a root static index.html, or a root package.json with a build script. Nested monorepos and other runtimes are not supported yet.',
       },
       {
         heading: 'Will a budget alert stop AWS resources?',
-        text: 'No. AWS budget notifications alert you; they do not stop or suspend a workload. The estimate also is not a guaranteed cap on the AWS bill.',
+        text: 'No. AWS budget notifications alert you; they do not stop a workload. The estimate is not a cap on your AWS bill either.',
+      },
+      {
+        heading: 'How much does it cost?',
+        text: 'A 14-day free trial, then US$49 or US$149 per workspace per month. See Pricing. AWS charges are billed by AWS.',
       },
     ],
   },
   support: {
     title: 'Support',
-    description: 'How to contact DavDeploy during a guided pilot and what to include.',
+    description: 'How to contact DavDeploy and what to include.',
     intro:
-      'DavDeploy pilots are operator-assisted. Email is the current support channel; response times are agreed for each pilot and no general service-level commitment is published.',
+      'Email is the support channel. Trial and Starter workspaces get a reply within two business days, and Team workspaces within one. No general service-level commitment is published. Current service health is on the Status page.',
     sections: [
       {
         heading: 'Contact',
-        text: `Email ${supportEmail} with the workspace name, project, approximate time and the visible run or plan reference. Include the step you were on and the message shown so support can find the right evidence.`,
+        text: `Email ${supportEmail} with the workspace name, project, approximate time and the run or plan reference shown. Include the step you were on and the message shown so we can find the right records.`,
       },
       {
         heading: 'Protect your account',
-        text: 'Never email passwords, TOTP codes, AWS access keys, private keys, GitHub tokens, database passwords or production customer data. DavDeploy support will not ask you to send those values.',
+        text: 'Never email passwords, authenticator codes, AWS access keys, private keys, GitHub tokens, database passwords or production customer data. DavDeploy support will never ask for them.',
       },
       {
         heading: 'Urgent security issue',
-        text: 'Use the subject “Security report” and include a safe description of the affected workspace and time. Do not attach exploit payloads or sensitive data unless support provides a secure route.',
+        text: 'Use the subject “Security report” and describe the affected workspace and time. Do not attach exploit payloads or sensitive data.',
       },
     ],
   },
@@ -208,6 +342,9 @@ export default function PublicCustomerInfoPage() {
       >
         <p className="ac3-eyebrow">Customer information</p>
         <h1 id="customer-info-heading">{page.title}</h1>
+        {page.updated ? (
+          <p className="ac3-customer-info-updated">Last updated {page.updated}</p>
+        ) : null}
         <p className="ac3-intro">{page.intro}</p>
         {page.sections.map((section, index) => (
           <section key={section.heading} aria-labelledby={`customer-info-section-${index}`}>

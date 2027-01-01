@@ -7,6 +7,7 @@ const HomePage = lazy(() => import('./pages/HomePage'));
 const TeamPage = lazy(() => import('./pages/TeamPage'));
 const AboutPage = lazy(() => import('./pages/AboutPage'));
 const PublicCustomerInfoPage = lazy(() => import('./pages/PublicCustomerInfoPage'));
+const StatusPage = lazy(() => import('./pages/StatusPage'));
 const BlogPage = lazy(() => import('./pages/BlogPage'));
 const BlogPostPage = lazy(() => import('./pages/BlogPostPage'));
 const BlogManagePage = lazy(() => import('./pages/BlogManagePage'));
@@ -50,6 +51,9 @@ export default function App() {
         <Route path="/security" element={<PublicCustomerInfoPage />} />
         <Route path="/privacy" element={<PublicCustomerInfoPage />} />
         <Route path="/terms" element={<PublicCustomerInfoPage />} />
+        <Route path="/acceptable-use" element={<PublicCustomerInfoPage />} />
+        <Route path="/subprocessors" element={<PublicCustomerInfoPage />} />
+        <Route path="/status" element={<StatusPage />} />
         <Route path="/pricing" element={<PublicCustomerInfoPage />} />
         <Route path="/disconnect" element={<PublicCustomerInfoPage />} />
         <Route path="/faq" element={<PublicCustomerInfoPage />} />

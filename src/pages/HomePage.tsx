@@ -60,12 +60,9 @@ export default function HomePage() {
             account. Review the estimated cost and exact plan before you approve a change.
           </p>
           <div className="ac3-actions">
-            <a
-              className="ac3-button ac3-button-primary"
-              href="mailto:support@davdeploy.tech?subject=Guided%20DavDeploy%20pilot"
-            >
-              Ask about a guided pilot <ArrowIcon />
-            </a>
+            <Link className="ac3-button ac3-button-primary" to="/login?mode=create-account">
+              Start your free trial <ArrowIcon />
+            </Link>
             <Link className="ac3-button ac3-button-secondary" to="/overview">
               Workspace sign in
             </Link>

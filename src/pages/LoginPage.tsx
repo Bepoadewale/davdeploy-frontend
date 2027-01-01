@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import QRCode from 'qrcode';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import {
   beginTotpEnrollment,
@@ -35,7 +35,10 @@ export default function LoginPage() {
     localSignIn,
   } = useAuth();
   const [email, setEmail] = useState('');
-  const [mode, setMode] = useState<'sign-in' | 'create-account'>('sign-in');
+  const [searchParams] = useSearchParams();
+  const [mode, setMode] = useState<'sign-in' | 'create-account'>(
+    searchParams.get('mode') === 'create-account' ? 'create-account' : 'sign-in',
+  );
   const [code, setCode] = useState('');
   const [challenge, setChallenge] = useState<EmailOtpChallenge | null>(null);
   const [emailStatus, setEmailStatus] = useState<string | null>(null);
