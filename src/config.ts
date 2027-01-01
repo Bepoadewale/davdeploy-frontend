@@ -12,6 +12,8 @@ export const config = Object.freeze({
     : configuredApiBaseUrl || (import.meta.env.DEV ? 'http://127.0.0.1:8080' : ''),
   apiConfigured: Boolean(browserSessionProxy || configuredApiBaseUrl || import.meta.env.DEV),
   browserSessionProxy,
+  // Public Cloudflare Turnstile site key; when set, account creation requires the check.
+  turnstileSiteKey: import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim() ?? '',
   authMode: (import.meta.env.VITE_AUTH_MODE ?? 'oidc') as AuthMode,
   googleSignInEnabled: import.meta.env.VITE_GOOGLE_SIGN_IN_ENABLED?.toLowerCase() === 'true',
   localLoginEnabled:
