@@ -395,95 +395,94 @@ describe('authenticated connected-route acceptance', () => {
 
   it('shows plan history without exposing opaque member IDs', async () => {
     state.api.request.mockImplementation((path: string) => {
-      if (path === '/api/v1/dashboard')
+      if (path === '/api/v1/workspace/plan-history?offset=0&limit=10')
         return Promise.resolve({
-          workspace: { id: 'workspace-1', name: 'Acme' },
-          projects: [{ id: 'project-1', name: 'Payments' }],
-          cloud_connections: [],
-          plans: [],
-        });
-      if (path === '/api/v1/projects/project-1/customer-plan-revisions?limit=20')
-        return Promise.resolve({
-          project_id: 'project-1',
-          next_cursor: null,
-          items: [
+          total_projects: 1,
+          projects: [
             {
-              id: 'revision-1',
-              plan_id: 'plan-1',
-              project_id: 'project-1',
-              title: 'Payments API',
-              revision: 1,
-              state: 'SUBMITTED',
-              content_digest: 'a'.repeat(64),
-              created_at: '2026-10-25T12:00:00Z',
-            },
-            {
-              id: 'revision-2',
-              plan_id: 'plan-1',
-              project_id: 'project-1',
-              title: 'Payments API',
-              revision: 2,
-              state: 'APPROVED',
-              content_digest: 'b'.repeat(64),
-              created_at: '2026-10-25T13:00:00Z',
-            },
-          ],
-        });
-      if (path === '/api/v1/projects/project-1/generated-plan-runs?limit=100')
-        return Promise.resolve({
-          project_id: 'project-1',
-          next_cursor: null,
-          items: [
-            {
-              id: 'run-2',
-              project_id: 'project-1',
-              revision_id: 'revision-2',
-              revision_sha256: 'b'.repeat(64),
-              proposal_sha256: 'c'.repeat(64),
-              state: 'PLAN_READY_REVIEW_ONLY',
-              plan_title: 'Payments API',
-              revision_number: 2,
-            },
-            {
-              id: 'run-1',
-              project_id: 'project-1',
-              revision_id: 'revision-1',
-              revision_sha256: 'a'.repeat(64),
-              proposal_sha256: 'd'.repeat(64),
-              state: 'BUILD_STARTED',
-              plan_title: 'Payments API',
-              revision_number: 1,
-            },
-          ],
-        });
-      if (path === '/api/v1/projects/project-1/generated-plan-apply-runs?limit=100')
-        return Promise.resolve({
-          project_id: 'project-1',
-          next_cursor: null,
-          items: [
-            {
-              id: 'apply-2',
-              project_id: 'project-1',
-              plan_title: 'Payments API',
-              revision_id: 'revision-2',
-              revision_number: 2,
-              source_plan_run_id: 'run-2',
-              artifact_id: 'artifact-2',
-              plan_mode: 'apply',
-              state: 'APPLIED_HEALTHY',
-              error_summary: null,
-            },
-            {
-              id: 'apply-1',
-              project_id: 'project-1',
-              plan_title: 'Payments API',
-              revision_id: 'revision-1',
-              revision_number: 1,
-              source_plan_run_id: 'run-1',
-              artifact_id: 'artifact-1',
-              plan_mode: 'destroy',
-              state: 'BUILD_STARTED',
-              error_summary: null,
+              project: { id: 'project-1', name: 'Payments' },
+              revisions: {
+                project_id: 'project-1',
+                next_cursor: null,
+                items: [
+                  {
+                    id: 'revision-1',
+                    plan_id: 'plan-1',
+                    project_id: 'project-1',
+                    title: 'Payments API',
+                    revision: 1,
+                    state: 'SUBMITTED',
+                    content_digest: 'a'.repeat(64),
+                    created_at: '2026-10-25T12:00:00Z',
+                  },
+                  {
+                    id: 'revision-2',
+                    plan_id: 'plan-1',
+                    project_id: 'project-1',
+                    title: 'Payments API',
+                    revision: 2,
+                    state: 'APPROVED',
+                    content_digest: 'b'.repeat(64),
+                    created_at: '2026-10-25T13:00:00Z',
+                  },
+                ],
+              },
+              plan_runs: {
+                project_id: 'project-1',
+                next_cursor: null,
+                items: [
+                  {
+                    id: 'run-2',
+                    project_id: 'project-1',
+                    revision_id: 'revision-2',
+                    revision_sha256: 'b'.repeat(64),
+                    proposal_sha256: 'c'.repeat(64),
+                    state: 'PLAN_READY_REVIEW_ONLY',
+                    plan_title: 'Payments API',
+                    revision_number: 2,
+                  },
+                  {
+                    id: 'run-1',
+                    project_id: 'project-1',
+                    revision_id: 'revision-1',
+                    revision_sha256: 'a'.repeat(64),
+                    proposal_sha256: 'd'.repeat(64),
+                    state: 'BUILD_STARTED',
+                    plan_title: 'Payments API',
+                    revision_number: 1,
+                  },
+                ],
+              },
+              apply_runs: {
+                project_id: 'project-1',
+                next_cursor: null,
+                items: [
+                  {
+                    id: 'apply-2',
+                    project_id: 'project-1',
+                    plan_title: 'Payments API',
+                    revision_id: 'revision-2',
+                    revision_number: 2,
+                    source_plan_run_id: 'run-2',
+                    artifact_id: 'artifact-2',
+                    plan_mode: 'apply',
+                    state: 'APPLIED_HEALTHY',
+                    error_summary: null,
+                  },
+                  {
+                    id: 'apply-1',
+                    project_id: 'project-1',
+                    plan_title: 'Payments API',
+                    revision_id: 'revision-1',
+                    revision_number: 1,
+                    source_plan_run_id: 'run-1',
+                    artifact_id: 'artifact-1',
+                    plan_mode: 'destroy',
+                    state: 'BUILD_STARTED',
+                    error_summary: null,
+                  },
+                ],
+              },
             },
           ],
         });
@@ -514,27 +513,30 @@ describe('authenticated connected-route acceptance', () => {
 
   it('loads older plan revisions from the project history cursor', async () => {
     state.api.request.mockImplementation((path: string) => {
-      if (path === '/api/v1/dashboard')
+      if (path === '/api/v1/workspace/plan-history?offset=0&limit=10')
         return Promise.resolve({
-          workspace: { id: 'workspace-1', name: 'Acme' },
-          projects: [{ id: 'project-1', name: 'Payments' }],
-          cloud_connections: [],
-          plans: [],
-        });
-      if (path === '/api/v1/projects/project-1/customer-plan-revisions?limit=20')
-        return Promise.resolve({
-          project_id: 'project-1',
-          next_cursor: '00000000-0000-4000-8000-000000000002',
-          items: [
+          total_projects: 1,
+          projects: [
             {
-              id: 'revision-2',
-              plan_id: 'plan-1',
-              project_id: 'project-1',
-              title: 'Payments API',
-              revision: 2,
-              state: 'APPROVED',
-              content_digest: 'b'.repeat(64),
-              created_at: '2026-10-25T13:00:00Z',
+              project: { id: 'project-1', name: 'Payments' },
+              revisions: {
+                project_id: 'project-1',
+                next_cursor: '00000000-0000-4000-8000-000000000002',
+                items: [
+                  {
+                    id: 'revision-2',
+                    plan_id: 'plan-1',
+                    project_id: 'project-1',
+                    title: 'Payments API',
+                    revision: 2,
+                    state: 'APPROVED',
+                    content_digest: 'b'.repeat(64),
+                    created_at: '2026-10-25T13:00:00Z',
+                  },
+                ],
+              },
+              plan_runs: { project_id: 'project-1', items: [], next_cursor: null },
+              apply_runs: { project_id: 'project-1', items: [], next_cursor: null },
             },
           ],
         });
@@ -568,11 +570,6 @@ describe('authenticated connected-route acceptance', () => {
     );
 
     expect(await screen.findByText(/Revision 2/)).toBeInTheDocument();
-    expect(
-      await screen.findByText(
-        'Terraform plan status could not be loaded. Open a plan to check again.',
-      ),
-    ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Load older revisions' }));
     expect(await screen.findByText(/Revision 1/)).toBeInTheDocument();
     expect(state.api.request).toHaveBeenCalledWith(
@@ -581,34 +578,24 @@ describe('authenticated connected-route acceptance', () => {
     expect(screen.getByText('2 shown · 2 loaded')).toBeInTheDocument();
   });
 
-  it('loads a large workspace in pages without flooding the API', async () => {
-    let running = 0;
-    let peak = 0;
-    const asked = new Set<string>();
-    state.api.request.mockImplementation(async (path: string) => {
-      if (path === '/api/v1/dashboard')
-        return {
-          workspace: { id: 'workspace-1', name: 'Acme' },
-          projects: Array.from({ length: 12 }, (_, index) => ({
-            id: `p${index}`,
-            name: `Project ${index}`,
-          })),
-          cloud_connections: [],
-          plans: [],
-        };
-      const id = path.split('/')[4];
-      asked.add(id);
-      running += 1;
-      peak = Math.max(peak, running);
-      await new Promise((resolve) => setTimeout(resolve, 1));
-      running -= 1;
-      if (!path.includes('customer-plan-revisions')) return { items: [] };
-      return {
-        project_id: id,
+  it('loads a large workspace one page per request', async () => {
+    const entry = (index: number) => ({
+      project: { id: `p${index}`, name: `Project ${index}` },
+      revisions: {
+        project_id: `p${index}`,
         next_cursor: null,
-        items: [{ id: `r-${id}`, title: `Plan ${id}`, revision: 1, state: 'APPROVED' }],
-      };
+        items: [{ id: `r${index}`, title: `Plan ${index}`, revision: 1, state: 'APPROVED' }],
+      },
+      plan_runs: { project_id: `p${index}`, items: [], next_cursor: null },
+      apply_runs: { project_id: `p${index}`, items: [], next_cursor: null },
     });
+    const range = (from: number, to: number) =>
+      Array.from({ length: to - from }, (_, index) => entry(from + index));
+    state.api.request
+      .mockResolvedValueOnce({ total_projects: 12, projects: range(0, 10) })
+      .mockRejectedValueOnce(new Error('offline'))
+      // A new project moved project 9 onto the second page; it is shown once.
+      .mockResolvedValueOnce({ total_projects: 12, projects: range(9, 12) });
     const user = userEvent.setup();
     render(
       <MemoryRouter>
@@ -616,14 +603,20 @@ describe('authenticated connected-route acceptance', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText('Plan p9')).toBeInTheDocument();
-    expect(asked.size).toBe(10);
-    await user.click(screen.getByRole('button', { name: 'Show more projects (2 left)' }));
-    expect(await screen.findByText('Plan p11')).toBeInTheDocument();
-    expect(screen.getByText('Plan p0')).toBeInTheDocument();
+    expect(await screen.findByText('Plan 9')).toBeInTheDocument();
+    expect(state.api.request).toHaveBeenCalledTimes(1);
+    const more = screen.getByRole('button', { name: 'Show more projects (2 left)' });
+    await user.click(more);
+    expect(await screen.findByText(/Unable to load more projects/)).toBeInTheDocument();
+    await user.click(more);
+    expect(await screen.findByText('Plan 11')).toBeInTheDocument();
+    expect(screen.getAllByText('Plan 9')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: /Show more projects/ })).not.toBeInTheDocument();
-    // Three projects at once, three requests each.
-    expect(peak).toBeLessThanOrEqual(9);
+    expect(screen.queryByText(/Unable to load more projects/)).not.toBeInTheDocument();
+    expect(state.api.request).toHaveBeenLastCalledWith(
+      '/api/v1/workspace/plan-history?offset=10&limit=10',
+      { signal: undefined },
+    );
   });
 
   it('explains the remaining customer-owned AWS access before disconnecting metadata', async () => {
