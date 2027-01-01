@@ -1,7 +1,7 @@
 import axe from 'axe-core';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -37,14 +37,23 @@ vi.mock('../auth/AuthContext', () => ({
   useAuth: () => auth,
 }));
 
+const testConfig = vi.hoisted(() => ({
+  authMode: 'oidc',
+  localLoginEnabled: false,
+  cognito: { region: 'us-east-1' },
+  turnstileSiteKey: '',
+}));
+
 vi.mock('../config', () => ({
-  config: { authMode: 'oidc', localLoginEnabled: false, cognito: { region: 'us-east-1' } },
+  config: testConfig,
   emailOtpConfigured: true,
   googleSignInConfigured: true,
 }));
 
 describe('hosted workspace sign-in', () => {
   beforeEach(() => {
+    testConfig.turnstileSiteKey = '';
+    delete window.turnstile;
     auth.profile = null;
     auth.loading = false;
     auth.error = null;
@@ -200,7 +209,7 @@ describe('hosted workspace sign-in', () => {
     await user.type(screen.getByLabelText('Work email'), 'new@example.com');
     await user.type(screen.getByLabelText('Password'), 'password');
     await user.click(screen.getAllByRole('button', { name: 'Create account' })[1]);
-    expect(auth.startEmailSignUp).toHaveBeenCalledWith('new@example.com', 'password');
+    expect(auth.startEmailSignUp).toHaveBeenCalledWith('new@example.com', 'password', null);
     expect(await screen.findByText('Code sent to new@example.com')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Use a different email' }));
@@ -261,5 +270,52 @@ describe('hosted workspace sign-in', () => {
     expect(css).toContain('.auth-code-recipient');
     expect(css).toContain('color: #4f584f;');
     expect(css).toContain('color: #29483b;');
+  });
+
+  it('requires the Turnstile check before creating an account and sends its token', async () => {
+    testConfig.turnstileSiteKey = 'site-key';
+    let solve: (token: string) => void = () => undefined;
+    window.turnstile = {
+      render: vi.fn((_element, options) => {
+        expect(options.sitekey).toBe('site-key');
+        solve = options.callback;
+        return 'widget-1';
+      }),
+      remove: vi.fn(),
+    };
+    auth.startEmailSignUp.mockResolvedValue({
+      status: 'CHALLENGE',
+      challenge: { email: 'new@example.com', kind: 'SIGN_UP' },
+      message: 'Enter the code sent to your email to create your workspace.',
+    });
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/login?mode=create-account']}>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+    await user.type(screen.getByLabelText('Work email'), 'new@example.com');
+    await user.type(screen.getByLabelText('Password'), 'password');
+    const submit = screen.getAllByRole('button', { name: 'Create account' })[1];
+    await waitFor(() => expect(window.turnstile?.render).toHaveBeenCalled());
+    expect(submit).toBeDisabled();
+    act(() => solve('turnstile-token'));
+    expect(submit).toBeEnabled();
+    await user.click(submit);
+    expect(auth.startEmailSignUp).toHaveBeenCalledWith(
+      'new@example.com',
+      'password',
+      'turnstile-token',
+    );
+  });
+
+  it('shows no human check for sign-in', () => {
+    testConfig.turnstileSiteKey = 'site-key';
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByLabelText('Human check')).not.toBeInTheDocument();
   });
 });

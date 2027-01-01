@@ -189,6 +189,7 @@ export async function startEmailSignUp(
   clientId: string,
   email: string,
   password: string,
+  turnstileToken?: string | null,
 ): Promise<EmailAuthResult> {
   const normalizedEmail = email.trim().toLowerCase();
   try {
@@ -198,6 +199,10 @@ export async function startEmailSignUp(
         Username: normalizedEmail,
         Password: password,
         UserAttributes: [{ Name: 'email', Value: normalizedEmail }],
+        // Verified by the pre-sign-up trigger; never stored as a user attribute.
+        ...(turnstileToken
+          ? { ValidationData: [{ Name: 'turnstile_token', Value: turnstileToken }] }
+          : {}),
       }),
     );
     return {

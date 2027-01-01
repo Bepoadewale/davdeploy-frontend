@@ -8,6 +8,7 @@ import {
   type PasswordAuthResult,
 } from '../auth/cognitoEmail';
 import BrandMark from '../components/BrandMark';
+import { TurnstileWidget } from '../components/TurnstileWidget';
 import PasswordField from './PasswordField';
 import { config, emailOtpConfigured, googleSignInConfigured } from '../config';
 
@@ -40,6 +41,8 @@ export default function LoginPage() {
     searchParams.get('mode') === 'create-account' ? 'create-account' : 'sign-in',
   );
   const [code, setCode] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const humanCheckRequired = mode === 'create-account' && Boolean(config.turnstileSiteKey);
   const [challenge, setChallenge] = useState<EmailOtpChallenge | null>(null);
   const [emailStatus, setEmailStatus] = useState<string | null>(null);
   const [password, setPassword] = useState('');
@@ -106,7 +109,13 @@ export default function LoginPage() {
       return;
     }
     if (mode === 'create-account' && !challenge) {
-      const result = await startEmailSignUp(email, password);
+      if (humanCheckRequired && !turnstileToken) {
+        setEmailStatus('Complete the human check to create your account.');
+        return;
+      }
+      const result = await startEmailSignUp(email, password, turnstileToken);
+      // A Turnstile token is single-use.
+      setTurnstileToken(null);
       if (result?.status === 'CHALLENGE') {
         setChallenge(result.challenge);
         setCode('');
@@ -321,10 +330,17 @@ export default function LoginPage() {
                     />
                   </>
                 )}
+                {humanCheckRequired && !challenge ? (
+                  <TurnstileWidget siteKey={config.turnstileSiteKey} onToken={setTurnstileToken} />
+                ) : null}
                 <button
                   className="button button-primary button-wide auth-button-v2"
                   type="submit"
-                  disabled={loading || !emailOtpConfigured}
+                  disabled={
+                    loading ||
+                    !emailOtpConfigured ||
+                    (humanCheckRequired && !challenge && !turnstileToken)
+                  }
                 >
                   {loading
                     ? 'Checking…'

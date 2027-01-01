@@ -22,7 +22,11 @@ interface AuthState {
   error: string | null;
   api: ApiClient;
   signInWithGoogle: () => Promise<void>;
-  startEmailSignUp: (email: string, password: string) => Promise<EmailAuthResult | null>;
+  startEmailSignUp: (
+    email: string,
+    password: string,
+    turnstileToken?: string | null,
+  ) => Promise<EmailAuthResult | null>;
   verifyEmailCode: (challenge: EmailOtpChallenge, code: string) => Promise<EmailAuthResult | null>;
   startPasswordSignIn: (email: string, password: string) => Promise<PasswordAuthResult | null>;
   verifyTotpSignIn: (
@@ -306,25 +310,29 @@ export function AuthProvider({ children }: PropsWithChildren) {
     await userManager.signinRedirect({ extraQueryParams: { identity_provider: 'Google' } });
   }, [manager, pendingInvitation]);
 
-  const startEmailSignUp = useCallback(async (email: string, password: string) => {
-    setLoading(true);
-    setError(null);
-    try {
-      if (!emailOtpConfigured) throw new Error('Email account creation is not configured.');
-      const { startEmailSignUp: beginEmailSignUp } = await import('./cognitoEmail');
-      return await beginEmailSignUp(
-        config.cognito.region,
-        config.cognito.clientId,
-        email,
-        password,
-      );
-    } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'Account creation failed.');
-      return null;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const startEmailSignUp = useCallback(
+    async (email: string, password: string, turnstileToken?: string | null) => {
+      setLoading(true);
+      setError(null);
+      try {
+        if (!emailOtpConfigured) throw new Error('Email account creation is not configured.');
+        const { startEmailSignUp: beginEmailSignUp } = await import('./cognitoEmail');
+        return await beginEmailSignUp(
+          config.cognito.region,
+          config.cognito.clientId,
+          email,
+          password,
+          turnstileToken,
+        );
+      } catch (requestError) {
+        setError(requestError instanceof Error ? requestError.message : 'Account creation failed.');
+        return null;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [],
+  );
 
   const verifyEmailCode = useCallback(
     async (challenge: EmailOtpChallenge, code: string) => {
