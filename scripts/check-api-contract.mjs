@@ -9,6 +9,7 @@ const required = [
   ['get', '/api/v1/me'],
   ['post', '/api/v1/onboarding'],
   ['get', '/api/v1/dashboard'],
+  ['get', '/api/v1/workspace/plan-history'],
   ['get', '/api/v1/workspace/members'],
   ['post', '/api/v1/workspace/invitations'],
   ['get', '/api/v1/usage'],

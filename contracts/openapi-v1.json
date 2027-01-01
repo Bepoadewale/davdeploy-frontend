@@ -571,6 +571,19 @@
         "title": "CloudReadinessPreflightRequest",
         "type": "object"
       },
+      "DataLifecycleDeleteConfirmationBody": {
+        "properties": {
+          "confirmation_phrase": {
+            "maxLength": 220,
+            "minLength": 1,
+            "title": "Confirmation Phrase",
+            "type": "string"
+          }
+        },
+        "required": ["confirmation_phrase"],
+        "title": "DataLifecycleDeleteConfirmationBody",
+        "type": "object"
+      },
       "DataLifecycleRequestBody": {
         "properties": {
           "request_type": {
@@ -828,6 +841,25 @@
         },
         "required": ["content_digest"],
         "title": "GeneratedPlanRunRequest",
+        "type": "object"
+      },
+      "GitHubConnectRequest": {
+        "properties": {
+          "code": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          },
+          "state": {
+            "maxLength": 600,
+            "minLength": 1,
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": ["code", "state"],
+        "title": "GitHubConnectRequest",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -1388,6 +1420,24 @@
         "title": "ProjectRequest",
         "type": "object"
       },
+      "PushDeployRequest": {
+        "additionalProperties": false,
+        "description": "Deploy on push. ``auto_apply`` is the caller's standing approval of plans that only\nreplace the image or settings; ``rotate_secret`` issues a new webhook URL and secret.",
+        "properties": {
+          "auto_apply": {
+            "default": false,
+            "title": "Auto Apply",
+            "type": "boolean"
+          },
+          "rotate_secret": {
+            "default": false,
+            "title": "Rotate Secret",
+            "type": "boolean"
+          }
+        },
+        "title": "PushDeployRequest",
+        "type": "object"
+      },
       "RdsPricingUsageAssumptions": {
         "additionalProperties": false,
         "description": "Bounded RDS/Aurora usage quantities; prices are never customer supplied.",
@@ -1618,6 +1668,24 @@
         "title": "SubscriptionRequest",
         "type": "object"
       },
+      "SupportDeploymentReference": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[0-9a-fA-F-]{36}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": ["cloud_execution_run", "generated_plan_apply_run"],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": ["kind", "id"],
+        "title": "SupportDeploymentReference",
+        "type": "object"
+      },
       "SupportTicketRequest": {
         "properties": {
           "body": {
@@ -1625,6 +1693,16 @@
             "minLength": 1,
             "title": "Body",
             "type": "string"
+          },
+          "deployment_reference": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupportDeploymentReference"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "subject": {
             "maxLength": 160,
@@ -3603,7 +3681,7 @@
     },
     "/api/v1/customer-plan-revisions/{revision_id}/custom-domain": {
       "get": {
-        "description": "The static website's own hostname: its stage and the DNS records the customer adds.",
+        "description": "The service's or static website's own hostname: its stage and the DNS records the customer adds.",
         "operationId": "get_customer_plan_revision_custom_domain_api_v1_customer_plan_revisions__revision_id__custom_domain_get",
         "parameters": [
           {
@@ -4475,15 +4553,20 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {
-                  "items": {
-                    "type": "object"
-                  },
-                  "type": "array"
-                }
+                "schema": {}
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "List Data Lifecycle Requests"
@@ -4532,6 +4615,108 @@
           }
         },
         "summary": "Request Data Lifecycle"
+      }
+    },
+    "/api/v1/data-lifecycle/{request_id}/confirm-delete": {
+      "post": {
+        "operationId": "confirm_data_lifecycle_delete_api_v1_data_lifecycle__request_id__confirm_delete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataLifecycleDeleteConfirmationBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm Data Lifecycle Delete"
+      }
+    },
+    "/api/v1/data-lifecycle/{request_id}/download": {
+      "get": {
+        "operationId": "download_data_lifecycle_export_api_v1_data_lifecycle__request_id__download_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download Data Lifecycle Export"
       }
     },
     "/api/v1/deployment-plans/{plan_id}": {
@@ -5675,6 +5860,89 @@
         "summary": "Retry Generated Plan Run"
       }
     },
+    "/api/v1/github/connect": {
+      "get": {
+        "operationId": "github_connect_links_api_v1_github_connect_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Github Connect Links"
+      },
+      "post": {
+        "description": "Bind the installations the authorizing GitHub user can reach to this workspace.",
+        "operationId": "github_connect_api_v1_github_connect_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GitHubConnectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Github Connect"
+      }
+    },
     "/api/v1/github/connection": {
       "get": {
         "operationId": "github_connection_status_api_v1_github_connection_get",
@@ -6760,6 +7028,152 @@
         "summary": "Get Project Operations"
       }
     },
+    "/api/v1/projects/{project_id}/push-deploy": {
+      "delete": {
+        "operationId": "delete_project_push_deploy_api_v1_projects__project_id__push_deploy_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Project Push Deploy"
+      },
+      "get": {
+        "description": "Deploy on push: whether it is on, its standing approval and the latest pushes.",
+        "operationId": "get_project_push_deploy_api_v1_projects__project_id__push_deploy_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Project Push Deploy"
+      },
+      "put": {
+        "description": "Turn deploy on push on, or change it; the webhook secret is returned only when issued.",
+        "operationId": "put_project_push_deploy_api_v1_projects__project_id__push_deploy_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushDeployRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Project Push Deploy"
+      }
+    },
     "/api/v1/projects/{project_id}/repository": {
       "delete": {
         "operationId": "disconnect_project_repository_api_v1_projects__project_id__repository_delete",
@@ -7490,6 +7904,68 @@
         "summary": "Change Workspace Member Role"
       }
     },
+    "/api/v1/workspace/plan-history": {
+      "get": {
+        "description": "List one page of projects with their plan revisions, plan runs and apply runs.",
+        "operationId": "workspace_plan_history_api_v1_workspace_plan_history_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 10,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": true,
+            "schema": {
+              "title": "Authorization",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Workspace Plan History"
+      }
+    },
     "/healthz": {
       "get": {
         "operationId": "healthz_healthz_get",
@@ -7504,6 +7980,23 @@
           }
         },
         "summary": "Healthz"
+      }
+    },
+    "/healthz/deep": {
+      "get": {
+        "description": "Unauthenticated readiness: a real query plus every configured secret.\n\nReturns 503 when any check fails. It names checks, never values or errors.\nThe uptime check and the post-deploy rollback gate use this, not /healthz.",
+        "operationId": "deep_healthz_healthz_deep_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Deep Healthz"
       }
     },
     "/metrics": {

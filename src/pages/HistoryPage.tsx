@@ -5,12 +5,9 @@ import { useAuth } from '../auth/AuthContext';
 import type {
   CustomerPlanRevisionHistory,
   CustomerPlanRevisionSummary,
-  DashboardResponse,
-  GeneratedPlanApplyRunHistory,
   GeneratedPlanApplyRunSummary,
-  GeneratedPlanRunHistory,
   GeneratedPlanRunSummary,
-  ProjectSummary,
+  WorkspacePlanHistory,
 } from '../api/contracts';
 import { AsyncRegion } from '../components/AsyncRegion';
 import { EmptyState } from '../components/EmptyState';
@@ -18,17 +15,14 @@ import { StatusBadge } from '../components/StatusBadge';
 import { ProductVisual } from '../components/ProductVisual';
 import { useAsync } from '../hooks/useAsync';
 import { revisionStatusLabels } from './novaLifecycle';
-import { mapLimited } from '../utils/mapLimited';
 import { serverDate } from '../utils/serverTime';
 
 interface ProjectHistory {
-  project: ProjectSummary;
+  project: { id: string; name: string };
   items: CustomerPlanRevisionSummary[];
   nextCursor: string | null;
   latestRunsByRevision: Record<string, GeneratedPlanRunSummary>;
-  runHistoryUnavailable: boolean;
   latestAppliesByRevision: Record<string, GeneratedPlanApplyRunSummary>;
-  applyHistoryUnavailable: boolean;
 }
 
 function historyUrl(projectId: string, cursor?: string | null) {
@@ -37,80 +31,37 @@ function historyUrl(projectId: string, cursor?: string | null) {
   return `/api/v1/projects/${encodeURIComponent(projectId)}/customer-plan-revisions?${query}`;
 }
 
-// Each project takes three requests, so a workspace with many projects must not ask for all of
-// them at once: on 2026-12-28 one page view used up the API's whole capacity.
+// One request returns a whole page of projects. Asking for each project separately took three
+// requests each, which passed Cloudflare's limit of 20 API requests in 10 seconds.
 const PROJECTS_PER_PAGE = 10;
-const PROJECTS_AT_ONCE = 3;
 
-async function loadProjectHistory(
-  api: ApiClient,
-  project: ProjectSummary,
-  signal?: AbortSignal,
-): Promise<ProjectHistory> {
-  const [page, runHistory, applyHistory] = await Promise.all([
-    api.request<CustomerPlanRevisionHistory>(historyUrl(project.id), { signal }),
-    Promise.resolve()
-      .then(() =>
-        api.request<GeneratedPlanRunHistory>(
-          `/api/v1/projects/${encodeURIComponent(project.id)}/generated-plan-runs?limit=100`,
-          { signal },
-        ),
-      )
-      .then((runs) => ({ runs, unavailable: false as const }))
-      .catch(() => ({ runs: null, unavailable: true as const })),
-    Promise.resolve()
-      .then(() =>
-        api.request<GeneratedPlanApplyRunHistory>(
-          `/api/v1/projects/${encodeURIComponent(project.id)}/generated-plan-apply-runs?limit=100`,
-          { signal },
-        ),
-      )
-      .then((runs) => ({ runs, unavailable: false as const }))
-      .catch(() => ({ runs: null, unavailable: true as const })),
-  ]);
-  const latestRunsByRevision: Record<string, GeneratedPlanRunSummary> = {};
-  for (const run of runHistory.runs?.items ?? []) {
-    if (!latestRunsByRevision[run.revision_id]) {
-      latestRunsByRevision[run.revision_id] = run;
-    }
-  }
-  const latestAppliesByRevision: Record<string, GeneratedPlanApplyRunSummary> = {};
-  for (const applyRun of applyHistory.runs?.items ?? []) {
-    if (!latestAppliesByRevision[applyRun.revision_id]) {
-      latestAppliesByRevision[applyRun.revision_id] = applyRun;
-    }
-  }
-  return {
-    project,
-    items: page.items,
-    nextCursor: page.next_cursor,
-    latestRunsByRevision,
-    runHistoryUnavailable: runHistory.unavailable,
-    latestAppliesByRevision,
-    applyHistoryUnavailable: applyHistory.unavailable,
-  };
+/** The latest run of each revision; runs arrive newest first. */
+function latestByRevision<Run extends { revision_id: string }>(runs: Run[]): Record<string, Run> {
+  const latest: Record<string, Run> = {};
+  for (const run of runs) latest[run.revision_id] ??= run;
+  return latest;
 }
 
-function loadHistories(api: ApiClient, projects: ProjectSummary[], signal?: AbortSignal) {
-  return mapLimited(projects, PROJECTS_AT_ONCE, (project) =>
-    loadProjectHistory(api, project, signal),
+async function loadHistoryPage(api: ApiClient, offset: number, signal?: AbortSignal) {
+  const page = await api.request<WorkspacePlanHistory>(
+    `/api/v1/workspace/plan-history?offset=${offset}&limit=${PROJECTS_PER_PAGE}`,
+    { signal },
   );
+  return {
+    totalProjects: page.total_projects,
+    histories: page.projects.map((entry): ProjectHistory => ({
+      project: entry.project,
+      items: entry.revisions.items,
+      nextCursor: entry.revisions.next_cursor,
+      latestRunsByRevision: latestByRevision(entry.plan_runs.items),
+      latestAppliesByRevision: latestByRevision(entry.apply_runs.items),
+    })),
+  };
 }
 
 export default function HistoryPage() {
   const { api } = useAuth();
-  const state = useAsync(
-    async (signal) => {
-      const dashboard = await api.request<DashboardResponse>('/api/v1/dashboard', { signal });
-      const histories = await loadHistories(
-        api,
-        dashboard.projects.slice(0, PROJECTS_PER_PAGE),
-        signal,
-      );
-      return { projects: dashboard.projects, histories };
-    },
-    [api],
-  );
+  const state = useAsync((signal) => loadHistoryPage(api, 0, signal), [api]);
   const [moreHistories, setMoreHistories] = useState<ProjectHistory[]>([]);
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState(false);
@@ -118,7 +69,7 @@ export default function HistoryPage() {
     () => [...(state.data?.histories ?? []), ...moreHistories],
     [moreHistories, state.data],
   );
-  const remainingProjects = (state.data?.projects ?? []).slice(histories.length);
+  const remainingProjects = Math.max(0, (state.data?.totalProjects ?? 0) - histories.length);
   const [projectPages, setProjectPages] = useState<Record<string, ProjectHistory>>({});
   const [loadingProject, setLoadingProject] = useState<string | null>(null);
   const [loadErrors, setLoadErrors] = useState<Record<string, string>>({});
@@ -200,8 +151,13 @@ export default function HistoryPage() {
     setLoadingMore(true);
     setMoreError(false);
     try {
-      const loaded = await loadHistories(api, remainingProjects.slice(0, PROJECTS_PER_PAGE));
-      setMoreHistories((current) => [...current, ...loaded]);
+      const loaded = await loadHistoryPage(api, histories.length);
+      // A project created meanwhile shifts the pages, so one already shown is skipped.
+      const shown = new Set(histories.map((history) => history.project.id));
+      setMoreHistories((current) => [
+        ...current,
+        ...loaded.histories.filter((history) => !shown.has(history.project.id)),
+      ]);
     } catch {
       setMoreError(true);
     } finally {
@@ -263,17 +219,6 @@ export default function HistoryPage() {
                     {history.filteredItems.length} shown · {history.items.length} loaded
                   </small>
                 </div>
-                {history.runHistoryUnavailable ? (
-                  <p className="muted" role="status">
-                    Terraform plan status could not be loaded. Open a plan to check again.
-                  </p>
-                ) : null}
-                {history.applyHistoryUnavailable ? (
-                  <p className="muted" role="status">
-                    Terraform apply history could not be loaded. This does not change the approval
-                    or plan status above.
-                  </p>
-                ) : null}
                 {history.filteredItems.length ? (
                   <div className="row-list">
                     {history.filteredItems.map((plan) => (
@@ -357,17 +302,17 @@ export default function HistoryPage() {
             Unable to load more projects. Try again.
           </p>
         ) : null}
-        {remainingProjects.length ? (
+        {remainingProjects > 0 ? (
           <button
             className="button button-secondary"
             type="button"
             disabled={loadingMore}
             onClick={() => void showMoreProjects()}
           >
-            {loadingMore ? 'Loading…' : `Show more projects (${remainingProjects.length} left)`}
+            {loadingMore ? 'Loading…' : `Show more projects (${remainingProjects} left)`}
           </button>
         ) : null}
-        {(query || filter !== 'ALL') && (hasOlderRevisions || remainingProjects.length > 0) ? (
+        {(query || filter !== 'ALL') && (hasOlderRevisions || remainingProjects > 0) ? (
           <p className="muted" aria-live="polite">
             Filters include the projects and revisions loaded so far. Load more to search further
             back.

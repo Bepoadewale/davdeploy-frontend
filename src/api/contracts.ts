@@ -577,3 +577,14 @@ export interface ProjectOperations {
   role_update: RoleUpdate | null;
   unavailable: string | null;
 }
+
+/** One page of GET /api/v1/workspace/plan-history, newest project first. */
+export interface WorkspacePlanHistory {
+  total_projects: number;
+  projects: {
+    project: { id: string; name: string };
+    revisions: CustomerPlanRevisionHistory;
+    plan_runs: GeneratedPlanRunHistory;
+    apply_runs: GeneratedPlanApplyRunHistory;
+  }[];
+}
