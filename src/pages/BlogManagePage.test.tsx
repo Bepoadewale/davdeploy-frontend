@@ -60,7 +60,8 @@ describe('blog author access', () => {
 
     expect(screen.getByRole('heading', { name: 'Overview', level: 2 })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Details', level: 3 })).toBeInTheDocument();
-    expect(screen.getByText('Bold note')).toHaveStyle({ fontWeight: 'bold' });
+    // jsdom 31 no longer computes the browser's default bold for <strong>; check the element.
+    expect(screen.getByText('Bold note').tagName).toBe('STRONG');
     await waitFor(() => expect(article).toHaveValue('# Overview\n\n## Details\n\n**Bold note**'));
   });
 
