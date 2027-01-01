@@ -270,19 +270,23 @@ export default function ConnectionsPage() {
               ) : (
                 <EmptyState
                   title="No GitHub installation"
-                  message="Authorize the backend GitHub App before selecting repositories."
+                  message="Install the DavDeploy GitHub app on the account that owns your repository. Only repositories your own GitHub account can reach are connected to this workspace."
                 />
               )}
-              {state.data.github.install_url ? (
-                <a
-                  className="button button-secondary"
-                  href={state.data.github.install_url}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Open GitHub authorization
-                </a>
-              ) : null}
+              <div className="button-row">
+                {state.data.github.install_url ? (
+                  <a className="button button-secondary" href={state.data.github.install_url}>
+                    Install the GitHub app
+                  </a>
+                ) : null}
+                {state.data.github.authorize_url ? (
+                  <a className="button button-secondary" href={state.data.github.authorize_url}>
+                    {state.data.github.installations.length
+                      ? 'Refresh repository access'
+                      : 'Connect an existing installation'}
+                  </a>
+                ) : null}
+              </div>
               <div className="connection-guidance" aria-label="GitHub connection guidance">
                 <p>
                   {state.data.github.webhooks_enabled

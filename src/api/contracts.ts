@@ -87,13 +87,21 @@ export interface GitHubInstallationState {
   state: string;
   account_login?: string;
   repository_selection?: string;
+  authorized_by?: string | null;
+  authorized_repository_count?: number;
   last_event?: { event?: string; action?: string };
+}
+
+export interface GitHubConnectLinks {
+  install_url: string | null;
+  authorize_url: string | null;
 }
 
 export interface GitHubConnection {
   execution: 'SIMULATED' | 'LIVE' | string;
   installations: GitHubInstallation[];
   install_url?: string | null;
+  authorize_url?: string | null;
   webhooks_enabled?: boolean;
   installation_states?: GitHubInstallationState[];
   recent_webhook_deliveries?: Array<Record<string, unknown>>;

@@ -18,6 +18,7 @@ const PlanPage = lazy(() => import('./pages/PlanPage'));
 const HistoryPage = lazy(() => import('./pages/HistoryPage'));
 const ActivityPage = lazy(() => import('./pages/ActivityPage'));
 const ConnectionsPage = lazy(() => import('./pages/ConnectionsPage'));
+const GitHubCallbackPage = lazy(() => import('./pages/GitHubCallbackPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const HelpPage = lazy(() => import('./pages/HelpPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
@@ -64,6 +65,7 @@ export default function App() {
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/activity" element={<ActivityPage />} />
           <Route path="/connections" element={<ConnectionsPage />} />
+          <Route path="/connections/github/callback" element={<GitHubCallbackPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/help" element={<HelpPage />} />
           <Route path="/blog/manage" element={<BlogManagePage />} />
