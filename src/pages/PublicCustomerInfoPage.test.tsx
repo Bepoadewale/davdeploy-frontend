@@ -4,12 +4,14 @@ import { describe, expect, it } from 'vitest';
 import PublicCustomerInfoPage from './PublicCustomerInfoPage';
 
 const customerInfoRoutes: Array<[string, string, RegExp]> = [
-  ['/security', 'Security and trust', /does not claim SOC 2/i],
-  ['/privacy', 'Privacy notice', /does not claim an automatic purge/i],
-  ['/terms', 'Pilot terms and service boundaries', /AWS bills actual usage/i],
-  ['/pricing', 'Pricing and guided pilot', /does not offer self-service checkout/i],
-  ['/disconnect', 'Disconnect and close a pilot', /does not by itself prove/i],
-  ['/faq', 'Frequently asked questions', /AWS is the currently supported cloud/i],
+  ['/security', 'Security and trust', /does not hold an independent security certification/i],
+  ['/privacy', 'Privacy Policy', /we do not sell personal data/i],
+  ['/terms', 'Terms of Service', /solely responsible for every charge AWS bills/i],
+  ['/acceptable-use', 'Acceptable Use Policy', /mine cryptocurrency/i],
+  ['/subprocessors', 'Subprocessors', /delivery of sign-in codes/i],
+  ['/pricing', 'Pricing', /no card needed/i],
+  ['/disconnect', 'Disconnect and close a workspace', /does not by itself delete/i],
+  ['/faq', 'Frequently asked questions', /^AWS\. Other providers/i],
   ['/support', 'Support', /no general service-level commitment/i],
 ];
 
@@ -32,7 +34,7 @@ describe('public customer information', () => {
     },
   );
 
-  it('offers links to all trust and pilot pages from the public footer', () => {
+  it('offers links to every customer information page from the public footer', () => {
     render(
       <MemoryRouter initialEntries={['/faq']}>
         <PublicCustomerInfoPage />
@@ -43,11 +45,14 @@ describe('public customer information', () => {
     for (const [label, path] of [
       ['Security', '/security'],
       ['Privacy', '/privacy'],
-      ['Pilot terms', '/terms'],
+      ['Terms', '/terms'],
+      ['Acceptable use', '/acceptable-use'],
+      ['Subprocessors', '/subprocessors'],
       ['Pricing', '/pricing'],
       ['Disconnect', '/disconnect'],
       ['FAQ', '/faq'],
       ['Support', '/support'],
+      ['Status', '/status'],
     ]) {
       expect(within(footer).getByRole('link', { name: label })).toHaveAttribute('href', path);
     }

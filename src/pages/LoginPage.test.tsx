@@ -93,6 +93,15 @@ describe('hosted workspace sign-in', () => {
     expect(screen.getAllByRole('button', { name: 'Create account' })).toHaveLength(2);
   });
 
+  it('opens on account creation from the free-trial link', () => {
+    render(
+      <MemoryRouter initialEntries={['/login?mode=create-account']}>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('heading', { name: 'Create your workspace.' })).toBeInTheDocument();
+  });
+
   it('requires an authenticator code after password sign-in', async () => {
     auth.startPasswordSignIn.mockResolvedValue({
       status: 'TOTP_CHALLENGE',
