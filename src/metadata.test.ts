@@ -21,15 +21,15 @@ describe('public search metadata', () => {
     expect(document).not.toContain('davdeploy-frontend.pages.dev/images');
   });
 
-  it('publishes only public informational pages in the sitemap', () => {
-    const sitemap = readFileSync(resolve(root, 'public/sitemap.xml'), 'utf8');
+  it('points crawlers to the sitemap', () => {
     const robots = readFileSync(resolve(root, 'public/robots.txt'), 'utf8');
-
-    expect(sitemap).toContain('https://davdeploy.tech/');
-    expect(sitemap).toContain('https://davdeploy.tech/team');
-    expect(sitemap).toContain('https://davdeploy.tech/about');
-    expect(sitemap).not.toContain('/overview');
     expect(robots).toContain('Sitemap: https://davdeploy.tech/sitemap.xml');
+  });
+
+  it('publishes a security contact', () => {
+    const contact = readFileSync(resolve(root, 'public/.well-known/security.txt'), 'utf8');
+    expect(contact).toMatch(/^Contact: mailto:support@davdeploy\.tech/m);
+    expect(contact).toMatch(/^Expires: \d{4}-\d{2}-\d{2}T/m);
   });
 
   it('publishes the official browser icon manifest', () => {

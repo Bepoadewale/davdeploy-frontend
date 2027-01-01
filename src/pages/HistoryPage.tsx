@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ApiError } from '../api/client';
+import { ApiError, type ApiClient } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import type {
   CustomerPlanRevisionHistory,
@@ -18,6 +18,7 @@ import { StatusBadge } from '../components/StatusBadge';
 import { ProductVisual } from '../components/ProductVisual';
 import { useAsync } from '../hooks/useAsync';
 import { revisionStatusLabels } from './novaLifecycle';
+import { mapLimited } from '../utils/mapLimited';
 import { serverDate } from '../utils/serverTime';
 
 interface ProjectHistory {
@@ -36,61 +37,88 @@ function historyUrl(projectId: string, cursor?: string | null) {
   return `/api/v1/projects/${encodeURIComponent(projectId)}/customer-plan-revisions?${query}`;
 }
 
+// Each project takes three requests, so a workspace with many projects must not ask for all of
+// them at once: on 2026-12-28 one page view used up the API's whole capacity.
+const PROJECTS_PER_PAGE = 10;
+const PROJECTS_AT_ONCE = 3;
+
+async function loadProjectHistory(
+  api: ApiClient,
+  project: ProjectSummary,
+  signal?: AbortSignal,
+): Promise<ProjectHistory> {
+  const [page, runHistory, applyHistory] = await Promise.all([
+    api.request<CustomerPlanRevisionHistory>(historyUrl(project.id), { signal }),
+    Promise.resolve()
+      .then(() =>
+        api.request<GeneratedPlanRunHistory>(
+          `/api/v1/projects/${encodeURIComponent(project.id)}/generated-plan-runs?limit=100`,
+          { signal },
+        ),
+      )
+      .then((runs) => ({ runs, unavailable: false as const }))
+      .catch(() => ({ runs: null, unavailable: true as const })),
+    Promise.resolve()
+      .then(() =>
+        api.request<GeneratedPlanApplyRunHistory>(
+          `/api/v1/projects/${encodeURIComponent(project.id)}/generated-plan-apply-runs?limit=100`,
+          { signal },
+        ),
+      )
+      .then((runs) => ({ runs, unavailable: false as const }))
+      .catch(() => ({ runs: null, unavailable: true as const })),
+  ]);
+  const latestRunsByRevision: Record<string, GeneratedPlanRunSummary> = {};
+  for (const run of runHistory.runs?.items ?? []) {
+    if (!latestRunsByRevision[run.revision_id]) {
+      latestRunsByRevision[run.revision_id] = run;
+    }
+  }
+  const latestAppliesByRevision: Record<string, GeneratedPlanApplyRunSummary> = {};
+  for (const applyRun of applyHistory.runs?.items ?? []) {
+    if (!latestAppliesByRevision[applyRun.revision_id]) {
+      latestAppliesByRevision[applyRun.revision_id] = applyRun;
+    }
+  }
+  return {
+    project,
+    items: page.items,
+    nextCursor: page.next_cursor,
+    latestRunsByRevision,
+    runHistoryUnavailable: runHistory.unavailable,
+    latestAppliesByRevision,
+    applyHistoryUnavailable: applyHistory.unavailable,
+  };
+}
+
+function loadHistories(api: ApiClient, projects: ProjectSummary[], signal?: AbortSignal) {
+  return mapLimited(projects, PROJECTS_AT_ONCE, (project) =>
+    loadProjectHistory(api, project, signal),
+  );
+}
+
 export default function HistoryPage() {
   const { api } = useAuth();
   const state = useAsync(
     async (signal) => {
       const dashboard = await api.request<DashboardResponse>('/api/v1/dashboard', { signal });
-      const histories = await Promise.all(
-        dashboard.projects.map(async (project) => {
-          const [page, runHistory, applyHistory] = await Promise.all([
-            api.request<CustomerPlanRevisionHistory>(historyUrl(project.id), { signal }),
-            Promise.resolve()
-              .then(() =>
-                api.request<GeneratedPlanRunHistory>(
-                  `/api/v1/projects/${encodeURIComponent(project.id)}/generated-plan-runs?limit=100`,
-                  { signal },
-                ),
-              )
-              .then((runs) => ({ runs, unavailable: false as const }))
-              .catch(() => ({ runs: null, unavailable: true as const })),
-            Promise.resolve()
-              .then(() =>
-                api.request<GeneratedPlanApplyRunHistory>(
-                  `/api/v1/projects/${encodeURIComponent(project.id)}/generated-plan-apply-runs?limit=100`,
-                  { signal },
-                ),
-              )
-              .then((runs) => ({ runs, unavailable: false as const }))
-              .catch(() => ({ runs: null, unavailable: true as const })),
-          ]);
-          const latestRunsByRevision: Record<string, GeneratedPlanRunSummary> = {};
-          for (const run of runHistory.runs?.items ?? []) {
-            if (!latestRunsByRevision[run.revision_id]) {
-              latestRunsByRevision[run.revision_id] = run;
-            }
-          }
-          const latestAppliesByRevision: Record<string, GeneratedPlanApplyRunSummary> = {};
-          for (const applyRun of applyHistory.runs?.items ?? []) {
-            if (!latestAppliesByRevision[applyRun.revision_id]) {
-              latestAppliesByRevision[applyRun.revision_id] = applyRun;
-            }
-          }
-          return {
-            project,
-            items: page.items,
-            nextCursor: page.next_cursor,
-            latestRunsByRevision,
-            runHistoryUnavailable: runHistory.unavailable,
-            latestAppliesByRevision,
-            applyHistoryUnavailable: applyHistory.unavailable,
-          };
-        }),
+      const histories = await loadHistories(
+        api,
+        dashboard.projects.slice(0, PROJECTS_PER_PAGE),
+        signal,
       );
-      return histories;
+      return { projects: dashboard.projects, histories };
     },
     [api],
   );
+  const [moreHistories, setMoreHistories] = useState<ProjectHistory[]>([]);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState(false);
+  const histories = useMemo(
+    () => [...(state.data?.histories ?? []), ...moreHistories],
+    [moreHistories, state.data],
+  );
+  const remainingProjects = (state.data?.projects ?? []).slice(histories.length);
   const [projectPages, setProjectPages] = useState<Record<string, ProjectHistory>>({});
   const [loadingProject, setLoadingProject] = useState<string | null>(null);
   const [loadErrors, setLoadErrors] = useState<Record<string, string>>({});
@@ -100,15 +128,17 @@ export default function HistoryPage() {
   useEffect(() => {
     if (state.data) {
       setProjectPages(
-        Object.fromEntries(state.data.map((history) => [history.project.id, history])),
+        Object.fromEntries(state.data.histories.map((history) => [history.project.id, history])),
       );
       setLoadErrors({});
+      setMoreHistories([]);
+      setMoreError(false);
     }
   }, [state.data]);
 
   const groups = useMemo(
     () =>
-      (state.data ?? [])
+      histories
         .map((initial) => projectPages[initial.project.id] ?? initial)
         .map((history) => {
           const statusLabels = revisionStatusLabels(
@@ -129,7 +159,7 @@ export default function HistoryPage() {
           };
         })
         .filter((history) => history.filteredItems.length > 0 || history.nextCursor),
-    [filter, projectPages, query, state.data],
+    [filter, histories, projectPages, query],
   );
   const visibleCount = groups.reduce((count, group) => count + group.filteredItems.length, 0);
   const hasOlderRevisions = groups.some((group) => group.nextCursor);
@@ -166,7 +196,20 @@ export default function HistoryPage() {
     }
   }
 
-  const loadedCount = (state.data ?? []).reduce(
+  async function showMoreProjects() {
+    setLoadingMore(true);
+    setMoreError(false);
+    try {
+      const loaded = await loadHistories(api, remainingProjects.slice(0, PROJECTS_PER_PAGE));
+      setMoreHistories((current) => [...current, ...loaded]);
+    } catch {
+      setMoreError(true);
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  const loadedCount = histories.reduce(
     (count, history) => count + (projectPages[history.project.id] ?? history).items.length,
     0,
   );
@@ -309,9 +352,24 @@ export default function HistoryPage() {
             action={loadedCount ? undefined : { label: 'Create a plan', to: '/plans/new' }}
           />
         )}
-        {(query || filter !== 'ALL') && hasOlderRevisions ? (
+        {moreError ? (
+          <p className="notice notice-error" role="alert">
+            Unable to load more projects. Try again.
+          </p>
+        ) : null}
+        {remainingProjects.length ? (
+          <button
+            className="button button-secondary"
+            type="button"
+            disabled={loadingMore}
+            onClick={() => void showMoreProjects()}
+          >
+            {loadingMore ? 'Loading…' : `Show more projects (${remainingProjects.length} left)`}
+          </button>
+        ) : null}
+        {(query || filter !== 'ALL') && (hasOlderRevisions || remainingProjects.length > 0) ? (
           <p className="muted" aria-live="polite">
-            Filters include the revisions loaded so far. Load older revisions to search further
+            Filters include the projects and revisions loaded so far. Load more to search further
             back.
           </p>
         ) : null}

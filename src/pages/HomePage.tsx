@@ -52,9 +52,7 @@ export default function HomePage() {
           <p className="ac3-kicker">
             <span /> AWS deployments for small software teams
           </p>
-          <h1 id="hero-heading" className="ac3-sr-only">
-            Plan an AWS deployment in your own account
-          </h1>
+          <h1 id="hero-heading">Plan an AWS deployment in your own account</h1>
           <p className="ac3-hero-summary">
             DavDeploy helps teams without a DevOps hire prepare an AWS deployment in their own
             account. Review the estimated cost and exact plan before you approve a change.

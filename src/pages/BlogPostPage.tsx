@@ -22,16 +22,16 @@ export default function BlogPostPage() {
   const [editing, setEditing] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const data = useAsync(
-    async (signal) => ({
-      post: await api.request<BlogPost>(`/api/v1/blog/posts/${slug}`, {
-        authenticated: false,
-        signal,
-      }),
-      comments: await api.request<BlogComment[]>(`/api/v1/blog/posts/${slug}/comments`, {
-        authenticated: false,
-        signal,
-      }),
-    }),
+    async (signal) => {
+      const [post, comments] = await Promise.all([
+        api.request<BlogPost>(`/api/v1/blog/posts/${slug}`, { authenticated: false, signal }),
+        api.request<BlogComment[]>(`/api/v1/blog/posts/${slug}/comments`, {
+          authenticated: false,
+          signal,
+        }),
+      ]);
+      return { post, comments };
+    },
     [api, slug],
   );
   usePublicMetadata({
