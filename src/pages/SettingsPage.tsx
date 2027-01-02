@@ -67,8 +67,10 @@ export default function SettingsPage() {
       await task();
       setMessage(success);
       state.reload();
+      return true;
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Request failed.');
+      return false;
     } finally {
       setBusy(false);
     }
@@ -76,7 +78,7 @@ export default function SettingsPage() {
 
   async function invite(event: FormEvent) {
     event.preventDefault();
-    await action(
+    const sent = await action(
       () =>
         api.request('/api/v1/workspace/invitations', {
           method: 'POST',
@@ -85,7 +87,7 @@ export default function SettingsPage() {
         }),
       'Invitation sent by email.',
     );
-    setEmail('');
+    if (sent) setEmail('');
   }
 
   async function resendInvitation(invitationId: string) {

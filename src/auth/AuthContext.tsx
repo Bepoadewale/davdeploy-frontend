@@ -49,6 +49,7 @@ const AuthContext = createContext<AuthState | null>(null);
 const HOSTED_SESSION_KEY = 'davdeploy.hosted-session';
 const LEGACY_HOSTED_SESSION_TOKEN_KEY = 'davdeploy.hosted-identity-token';
 const REFRESH_EARLY_MS = 60_000;
+const SIGN_OUT_TIMEOUT_MS = 15_000;
 
 interface HostedSession {
   identityToken: string;
@@ -545,15 +546,28 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, [adoptToken, manager]);
 
   const signOut = useCallback(async () => {
+    let ended = true;
+    if (config.browserSessionProxy) {
+      // The session cookie is out of this page's reach, so wait until the server has cleared it.
+      ended = await fetch('/api/v1/auth/browser-session', {
+        method: 'DELETE',
+        credentials: 'include',
+        signal: AbortSignal.timeout(SIGN_OUT_TIMEOUT_MS),
+      }).then(
+        (response) => response.ok,
+        () => false,
+      );
+    }
     tokenRef.current = null;
     setCognitoAccessToken(null);
     setToken(null);
     setProfile(null);
-    setError(null);
+    setError(
+      ended
+        ? null
+        : 'Sign-out could not be confirmed, so this browser may still be signed in. Reload this page and sign out again.',
+    );
     clearHostedSession();
-    if (config.browserSessionProxy) {
-      await fetch('/api/v1/auth/browser-session', { method: 'DELETE', credentials: 'include' });
-    }
     const userManager = await manager();
     if (userManager) {
       await userManager.removeUser();

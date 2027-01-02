@@ -108,8 +108,10 @@ export default function PlanPage() {
       await api.request(path, { method: 'POST', body, retrySafe: false });
       setMessage(success);
       state.reload();
+      return true;
     } catch (mutationError) {
       setError(mutationError instanceof Error ? mutationError.message : 'Action failed.');
+      return false;
     } finally {
       setBusy(false);
     }
@@ -139,12 +141,13 @@ export default function PlanPage() {
   async function addComment(event: FormEvent) {
     event.preventDefault();
     if (!comment.trim()) return;
-    await mutate(
+    const saved = await mutate(
       `/api/v1/customer-plans/revisions/${revisionId}/comments`,
       { body: comment.trim() },
       'Comment recorded.',
     );
-    setComment('');
+    // A comment that was not saved stays in the box.
+    if (saved) setComment('');
   }
 
   return (
