@@ -8,6 +8,7 @@ type CustomerInfo = {
   description: string;
   intro: string;
   updated?: string;
+  plans?: { name: string; price: string; period: string; text: string; includes: string[] }[];
   sections: { heading: string; text: string; bullets?: string[] }[];
 };
 
@@ -214,18 +215,43 @@ const pages: Record<string, CustomerInfo> = {
     description: 'DavDeploy plans and prices, and how AWS charges work.',
     intro:
       'Start with a free 14-day trial; no card needed. DavDeploy fees cover planning, review and deployment. AWS bills you directly for the resources you approve.',
+    plans: [
+      {
+        name: 'Free trial',
+        price: 'US$0',
+        period: 'for 14 days',
+        text: 'Every new workspace.',
+        includes: ['25 plans', '25 repository analyses', '10 deployment jobs'],
+      },
+      {
+        name: 'Starter',
+        price: 'US$49',
+        period: 'per workspace per month',
+        text: 'For one team shipping a few services.',
+        includes: [
+          '100 plans a month',
+          '100 repository analyses a month',
+          '40 deployment jobs a month',
+          'Email support answered within two business days',
+        ],
+      },
+      {
+        name: 'Team',
+        price: 'US$149',
+        period: 'per workspace per month',
+        text: 'For teams deploying often.',
+        includes: [
+          '400 plans a month',
+          '400 repository analyses a month',
+          '150 deployment jobs a month',
+          'Email support answered within one business day',
+        ],
+      },
+    ],
     sections: [
       {
-        heading: 'Free trial: US$0 for 14 days',
-        text: 'Every new workspace. Includes 25 plans, 25 repository analyses and 10 deployment jobs (packaging, deploy or teardown runs).',
-      },
-      {
-        heading: 'Starter: US$49 per workspace per month',
-        text: 'For one team shipping a few services. Each month: 100 plans, 100 repository analyses and 40 deployment jobs, with email support answered within two business days.',
-      },
-      {
-        heading: 'Team: US$149 per workspace per month',
-        text: 'For teams deploying often. Each month: 400 plans, 400 repository analyses and 150 deployment jobs, with email support answered within one business day.',
+        heading: 'What counts as a deployment job',
+        text: 'Each packaging, deploy or teardown run.',
       },
       {
         heading: 'Upgrading',
@@ -350,6 +376,24 @@ export default function PublicCustomerInfoPage() {
           <p className="ac3-customer-info-updated">Last updated {page.updated}</p>
         ) : null}
         <p className="ac3-intro">{page.intro}</p>
+        {page.plans ? (
+          <ul className="ac3-price-grid" aria-label="Plans and prices">
+            {page.plans.map((plan) => (
+              <li key={plan.name}>
+                <h2>{plan.name}</h2>
+                <p className="ac3-price">
+                  <strong>{plan.price}</strong> <span>{plan.period}</span>
+                </p>
+                <p>{plan.text}</p>
+                <ul>
+                  {plan.includes.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         {page.sections.map((section, index) => (
           <section key={section.heading} aria-labelledby={`customer-info-section-${index}`}>
             <h2 id={`customer-info-section-${index}`}>{section.heading}</h2>

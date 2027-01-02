@@ -38,6 +38,12 @@ function loadActivity(api: ApiClient, cursor: string | null, signal?: AbortSigna
   return api.request<WorkspaceActivity>(`/api/v1/workspace/activity?${query}`, { signal });
 }
 
+/** `cloud_connection.verified` reads as "Cloud connection verified". */
+function readableName(value: string) {
+  const words = value.replace(/[._]+/g, ' ').trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 export default function ActivityPage() {
   const { api } = useAuth();
   const state = useAsync((signal) => loadActivity(api, null, signal), [api]);
@@ -189,7 +195,9 @@ export default function ActivityPage() {
                       <div key={date}>
                         <div className="group-heading activity-date-heading">
                           <b>{date}</b>
-                          <small>{items.length} events</small>
+                          <small>
+                            {items.length} {items.length === 1 ? 'event' : 'events'}
+                          </small>
                         </div>
                         <div className="timeline">
                           {items.map((event, index) => (
@@ -200,9 +208,12 @@ export default function ActivityPage() {
                             >
                               <span className="timeline-dot" />
                               <span>
-                                <b>{event.action.replaceAll('_', ' ')}</b>
+                                <b>{readableName(event.action)}</b>
                                 <small>
-                                  {event.entity_type ?? 'Workspace event'} ·{' '}
+                                  {event.entity_type
+                                    ? readableName(event.entity_type)
+                                    : 'Workspace event'}{' '}
+                                  ·{' '}
                                   {event.at
                                     ? serverDate(event.at).toLocaleTimeString()
                                     : 'time unavailable'}
@@ -259,7 +270,7 @@ export default function ActivityPage() {
             <div className="section-heading">
               <div>
                 <p className="eyebrow">Audit event</p>
-                <h2 id="event-title">{selected.action.replaceAll('_', ' ')}</h2>
+                <h2 id="event-title">{readableName(selected.action)}</h2>
               </div>
               <button
                 className="button button-secondary"
@@ -272,7 +283,7 @@ export default function ActivityPage() {
             <dl className="data-list">
               <div>
                 <dt>Action</dt>
-                <dd>{selected.action.replaceAll('_', ' ')}</dd>
+                <dd>{readableName(selected.action)}</dd>
               </div>
               <div>
                 <dt>Project</dt>

@@ -196,11 +196,11 @@ export default function HistoryPage() {
         <label>
           Status
           <select value={filter} onChange={(event) => setFilter(event.target.value)}>
-            <option>ALL</option>
-            <option>DRAFT</option>
-            <option>SUBMITTED</option>
-            <option>APPROVED</option>
-            <option>REJECTED</option>
+            <option value="ALL">All statuses</option>
+            <option value="DRAFT">Draft</option>
+            <option value="SUBMITTED">Submitted</option>
+            <option value="APPROVED">Approved</option>
+            <option value="REJECTED">Rejected</option>
           </select>
         </label>
       </div>

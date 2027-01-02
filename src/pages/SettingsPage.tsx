@@ -504,7 +504,7 @@ export default function SettingsPage() {
                 ) : null}
                 <h3>Request history</h3>
                 {state.data.dataLifecycle.length ? (
-                  <ul aria-label="Workspace data request history">
+                  <ul className="request-history" aria-label="Workspace data request history">
                     {state.data.dataLifecycle.map((request) => {
                       const downloadLink = exportLinks[request.id];
 
@@ -684,7 +684,7 @@ export default function SettingsPage() {
                   belongs to this workspace.
                 </p>
               ) : null}
-              <form onSubmit={(event) => void support(event)}>
+              <form className="support-form" onSubmit={(event) => void support(event)}>
                 <label>
                   Subject
                   <input
@@ -702,15 +702,17 @@ export default function SettingsPage() {
                     required
                   />
                 </label>
-                <ActionButton className="button button-primary" busy={busy} type="submit">
-                  Record support request
-                </ActionButton>
+                <div className="button-row">
+                  <ActionButton className="button button-primary" busy={busy} type="submit">
+                    Record support request
+                  </ActionButton>
+                  <a className="button button-quiet" href="mailto:support@davdeploy.tech">
+                    Email support instead
+                  </a>
+                </div>
               </form>
-              <a className="button button-quiet" href="mailto:support@davdeploy.tech">
-                Email support instead
-              </a>
               {state.data.supportTickets.length ? (
-                <label>
+                <label className="support-filter">
                   Filter support status
                   <select
                     value={supportState}
@@ -731,7 +733,7 @@ export default function SettingsPage() {
                       <span>
                         <b>{ticket.subject}</b>
                         <small>
-                          {ticket.state.toLowerCase().replaceAll('_', ' ')} ·{' '}
+                          {ticket.state.toLowerCase().replaceAll('_', ' ')}
                           {ticket.created_at
                             ? ` · created ${serverDate(ticket.created_at).toLocaleString()}`
                             : ''}

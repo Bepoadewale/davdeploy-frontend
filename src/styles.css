@@ -8,19 +8,22 @@
     'Segoe UI',
     sans-serif;
   font-synthesis: none;
-  --canvas: #f5f7fa;
-  --surface: #ffffff;
-  --surface-subtle: #f8fafc;
-  --ink: #101828;
-  --muted: #667085;
-  --faint: #98a2b3;
-  --line: #e4e7ec;
-  --line-strong: #d0d5dd;
-  --brand: #175cd3;
-  --brand-strong: #1849a9;
-  --brand-soft: #eff4ff;
-  --success: #067647;
-  --success-soft: #ecfdf3;
+  --canvas: #f5f3ed;
+  --surface: #fffefa;
+  --surface-subtle: #f6f4ee;
+  --surface-soft: #f6f4ee;
+  --ink: #182018;
+  --ink-soft: #444b43;
+  --muted: #5f655d;
+  --faint: #8b9086;
+  --line: #e3dfd5;
+  --line-strong: #cbc7bc;
+  --brand: #17563f;
+  --brand-strong: #0f4030;
+  --brand-soft: #e6efe9;
+  --accent: #17563f;
+  --success: #1a6b4f;
+  --success-soft: #e5f1ec;
   --danger: #b42318;
   --danger-soft: #fef3f2;
   --warning: #b54708;
@@ -63,7 +66,7 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 summary:focus-visible {
-  outline: 3px solid #84adff;
+  outline: 3px solid #e68a4b;
   outline-offset: 2px;
 }
 ::selection {
@@ -150,7 +153,7 @@ code {
   background: var(--brand-strong);
 }
 .button-secondary {
-  color: #344054;
+  color: var(--ink-soft);
   background: var(--surface);
   border-color: var(--line-strong);
 }
@@ -942,7 +945,7 @@ code {
   align-items: center;
   gap: 10px;
   padding: 9px 10px;
-  color: #475467;
+  color: var(--ink-soft);
   border-radius: 7px;
   font-size: 12px;
   font-weight: 700;
@@ -1030,7 +1033,7 @@ code {
   box-shadow: 0 1px 2px rgb(16 24 40 / 2%);
 }
 .accent-panel {
-  border-color: #b2ccff;
+  border-color: #b5d0c0;
 }
 .section-heading {
   display: flex;
@@ -1096,7 +1099,7 @@ code {
   align-items: center;
   gap: 10px;
   padding: 10px 0;
-  border-top: 1px solid #f2f4f7;
+  border-top: 1px solid #efece4;
 }
 .compact-list > div:first-child {
   border-top: 0;
@@ -1133,7 +1136,7 @@ code {
   gap: 32px;
   margin-top: 12px;
   background: var(--brand-soft);
-  border-color: #d1e0ff;
+  border-color: #cfdfd5;
 }
 .onboarding p {
   color: var(--muted);
@@ -1149,7 +1152,7 @@ code {
 .onboarding li {
   padding: 13px;
   background: var(--surface);
-  border: 1px solid #d1e0ff;
+  border: 1px solid #cfdfd5;
   border-radius: 9px;
 }
 .onboarding li span {
@@ -1225,8 +1228,8 @@ code {
   align-items: center;
   min-height: 24px;
   padding: 3px 8px;
-  color: #475467;
-  background: #f2f4f7;
+  color: var(--ink-soft);
+  background: #efece4;
   border-radius: 999px;
   font-size: 9px;
   font-weight: 800;
@@ -1271,7 +1274,7 @@ code {
 label {
   display: grid;
   gap: 6px;
-  color: #344054;
+  color: var(--ink-soft);
   font-size: 11px;
   font-weight: 700;
 }
@@ -1393,7 +1396,7 @@ label > small {
   width: 8px;
   height: 8px;
   background: var(--brand);
-  border: 2px solid #d1e0ff;
+  border: 2px solid #cfdfd5;
   border-radius: 50%;
 }
 .drawer-backdrop {
@@ -1545,9 +1548,9 @@ label > small {
   gap: 14px;
   margin: 12px 0;
   padding: 11px 13px;
-  color: #344054;
+  color: var(--ink-soft);
   background: var(--brand-soft);
-  border: 1px solid #d1e0ff;
+  border: 1px solid #cfdfd5;
   border-radius: 9px;
   font-size: 12px;
 }
@@ -1562,7 +1565,7 @@ label > small {
 .notice-success {
   color: #05603a;
   background: var(--success-soft);
-  border-color: #abefc6;
+  border-color: #b9dccb;
 }
 .notice > span:not(.spinner) {
   display: block;
@@ -1570,7 +1573,7 @@ label > small {
 .spinner {
   width: 15px;
   height: 15px;
-  border: 2px solid #b2ccff;
+  border: 2px solid #b5d0c0;
   border-top-color: var(--brand);
   border-radius: 50%;
   animation: spin 700ms linear infinite;
@@ -1584,7 +1587,7 @@ label > small {
   border-radius: 9px;
 }
 .plan-digest summary {
-  color: #344054;
+  color: var(--ink-soft);
   cursor: pointer;
   font-size: 12px;
   font-weight: 800;
@@ -1610,7 +1613,7 @@ label > small {
   gap: 10px;
   margin-bottom: 12px;
   padding: 12px 14px;
-  color: #175cd3;
+  color: var(--brand-strong);
   background: var(--brand-soft);
   border-left: 3px solid var(--brand);
   font-size: 12px;
@@ -1656,7 +1659,7 @@ label > small {
 }
 .architecture-flow .monitoring {
   background: var(--success-soft);
-  border-color: #abefc6;
+  border-color: #b9dccb;
 }
 .review-grid {
   display: grid;
@@ -1740,7 +1743,7 @@ label > small {
   display: inline;
 }
 .plan-detail-summary {
-  color: #475467;
+  color: var(--ink-soft);
   font-size: 13px;
   margin: -8px 20px 0;
 }
@@ -1753,7 +1756,7 @@ label > small {
   margin: 0 20px 20px;
 }
 .readable-data {
-  color: #344054;
+  color: var(--ink-soft);
   font-size: 12px;
   overflow-wrap: anywhere;
 }
@@ -1903,12 +1906,12 @@ label > small {
 .deployment-step.is-complete .deployment-step-status {
   color: var(--success);
   background: var(--success-soft);
-  border-color: #abefc6;
+  border-color: #b9dccb;
 }
 .deployment-step.is-in-progress .deployment-step-status {
   color: var(--brand-strong);
   background: var(--brand-soft);
-  border-color: #b2ccff;
+  border-color: #b5d0c0;
 }
 .deployment-step.is-needs-attention .deployment-step-status,
 .deployment-step.is-not-verified .deployment-step-status {
@@ -2188,7 +2191,7 @@ label > small {
   display: block;
 }
 .empty-state strong {
-  color: #344054;
+  color: var(--ink-soft);
   font-size: 13px;
 }
 .empty-state p {
@@ -2239,7 +2242,7 @@ label > small {
 .skeleton > span {
   display: block;
   height: 64px;
-  background: #eaecf0;
+  background: #eae6dc;
   border-radius: var(--radius);
   animation: pulse 1.2s ease-in-out infinite alternate;
 }
@@ -2288,7 +2291,7 @@ label > small {
   position: relative;
   height: 8px;
   overflow: hidden;
-  background: #d9e2f2;
+  background: #dfe6df;
   border-radius: 999px;
 }
 .progress-track > span {
@@ -4445,7 +4448,7 @@ button.is-working:disabled {
 .ops-bars li {
   flex: 1;
   min-width: 3px;
-  background: var(--accent, #2f6fdf);
+  background: #3f8064;
   border-radius: 2px 2px 0 0;
 }
 
