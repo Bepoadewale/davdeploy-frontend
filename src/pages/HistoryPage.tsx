@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ActionButton } from '../components/Progress';
 import { Link } from 'react-router-dom';
 import { ApiError, type ApiClient } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
@@ -259,10 +260,10 @@ export default function HistoryPage() {
                   </p>
                 ) : null}
                 {history.nextCursor ? (
-                  <button
+                  <ActionButton
                     className="button button-secondary"
                     type="button"
-                    disabled={loadingProject !== null}
+                    busy={loadingProject !== null}
                     onClick={() => void loadOlderRevisions(history)}
                   >
                     {loadingProject === history.project.id
@@ -270,7 +271,7 @@ export default function HistoryPage() {
                       : loadErrors[history.project.id]
                         ? 'Retry loading older revisions'
                         : 'Load older revisions'}
-                  </button>
+                  </ActionButton>
                 ) : null}
               </section>
             ))}
@@ -303,14 +304,14 @@ export default function HistoryPage() {
           </p>
         ) : null}
         {remainingProjects > 0 ? (
-          <button
+          <ActionButton
             className="button button-secondary"
             type="button"
-            disabled={loadingMore}
+            busy={loadingMore}
             onClick={() => void showMoreProjects()}
           >
             {loadingMore ? 'Loading…' : `Show more projects (${remainingProjects} left)`}
-          </button>
+          </ActionButton>
         ) : null}
         {(query || filter !== 'ALL') && (hasOlderRevisions || remainingProjects > 0) ? (
           <p className="muted" aria-live="polite">

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { WaitProgress } from '../components/Progress';
 import { useAuth } from '../auth/AuthContext';
 import type { CustomerPlanRevision, DashboardResponse } from '../api/contracts';
 import { AsyncRegion } from '../components/AsyncRegion';
@@ -179,7 +180,8 @@ export default function OverviewPage() {
                     <Link to="/history">View history</Link>
                   </div>
                   {administrator && queue.loading ? (
-                    <div className="skeleton" aria-label="Loading review queue" role="status">
+                    <div className="skeleton">
+                      <WaitProgress active label="Loading review queue…" halfLife={4} />
                       <span />
                       <span />
                     </div>

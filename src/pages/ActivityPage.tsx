@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ActionButton } from '../components/Progress';
 import { useAuth } from '../auth/AuthContext';
 import type { ApiClient } from '../api/client';
 import type { AuditEvent, WorkspaceActivity } from '../api/contracts';
@@ -110,9 +111,14 @@ export default function ActivityPage() {
           <p>Actors, decisions, and execution in time.</p>
         </div>
         <ProductVisual kind="activity" />
-        <button className="button button-secondary" type="button" onClick={state.reload}>
+        <ActionButton
+          busy={state.loading}
+          className="button button-secondary"
+          type="button"
+          onClick={state.reload}
+        >
           Refresh
-        </button>
+        </ActionButton>
       </div>
       <div className="filter-bar">
         <label>
@@ -226,14 +232,14 @@ export default function ActivityPage() {
         ) : null}
         {nextCursor ? (
           <>
-            <button
+            <ActionButton
               className="button button-secondary"
               type="button"
-              disabled={loadingOlder}
+              busy={loadingOlder}
               onClick={() => void loadOlder()}
             >
-              {loadingOlder ? 'Loading…' : `Show older activity (${remaining} left)`}
-            </button>
+              {loadingOlder ? 'Loading older activity…' : `Show older activity (${remaining} left)`}
+            </ActionButton>
             <p className="muted">
               Search, filters and the download cover the {loaded.length} newest events loaded so
               far.

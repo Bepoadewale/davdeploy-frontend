@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { ActionButton } from '../components/Progress';
 import type { useAuth } from '../auth/AuthContext';
 import type { AppSettings } from '../api/contracts';
 import { AsyncRegion } from '../components/AsyncRegion';
@@ -167,9 +168,9 @@ export function AppSettingsPanel({
                   />
                 </label>
                 <div className="spend-limit-actions">
-                  <button className="button button-primary" type="submit" disabled={busy}>
+                  <ActionButton className="button button-primary" type="submit" busy={busy}>
                     Save variables
-                  </button>
+                  </ActionButton>
                   <button
                     className="button button-quiet"
                     type="button"
@@ -204,14 +205,14 @@ export function AppSettingsPanel({
                     <code>{secret.name}</code>{' '}
                     <span className="muted">stored in Secrets Manager ({secret.region})</span>
                     {isAdmin ? (
-                      <button
+                      <ActionButton
                         className="button button-quiet"
                         type="button"
                         onClick={() => void removeSecret(secret.name)}
-                        disabled={busy}
+                        busy={busy}
                       >
                         Delete {secret.name}
-                      </button>
+                      </ActionButton>
                     ) : null}
                   </li>
                 ))}
@@ -241,9 +242,9 @@ export function AppSettingsPanel({
                   />
                 </label>
                 <div className="spend-limit-actions">
-                  <button className="button button-primary" type="submit" disabled={busy}>
+                  <ActionButton className="button button-primary" type="submit" busy={busy}>
                     Save secret
-                  </button>
+                  </ActionButton>
                 </div>
               </form>
             ) : null}
@@ -267,9 +268,9 @@ export function AppSettingsPanel({
                   />
                 </label>
                 <div className="spend-limit-actions">
-                  <button className="button button-primary" type="submit" disabled={busy}>
+                  <ActionButton className="button button-primary" type="submit" busy={busy}>
                     Save health check path
-                  </button>
+                  </ActionButton>
                 </div>
               </form>
             ) : null}

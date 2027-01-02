@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { WaitProgress } from '../components/Progress';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import type { GitHubConnectLinks } from '../api/contracts';
@@ -48,11 +49,19 @@ export default function GitHubCallbackPage() {
 
   return (
     <main className="auth-page">
-      <section className="auth-card" role="status">
+      <section className="auth-card">
         <ProductVisual kind="connections" compact />
         <p className="eyebrow">GitHub</p>
         <h1>{error ? 'GitHub could not be connected.' : 'Connecting GitHub…'}</h1>
-        <p>{error ?? 'Checking which repositories your GitHub account can reach.'}</p>
+        {error ? (
+          <p role="alert">{error}</p>
+        ) : (
+          <WaitProgress
+            active
+            label="Checking which repositories your GitHub account can reach…"
+            halfLife={4}
+          />
+        )}
         {error ? (
           <a className="button button-secondary" href="/connections">
             Back to connections

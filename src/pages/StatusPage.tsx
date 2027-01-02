@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { ActionButton, WaitProgress } from '../components/Progress';
 import { Link } from 'react-router-dom';
 import BrandMark from '../components/BrandMark';
 import PublicFooter from '../components/PublicFooter';
@@ -77,6 +78,7 @@ export default function StatusPage() {
               ? 'All systems operational'
               : 'Checking service status…'}
         </h1>
+        <WaitProgress active={api === 'checking'} label="Checking the API…" hint={null} />
         <section aria-label="Components">
           <ul className="status-list">
             {components.map(([name, host, state]) => (
@@ -87,13 +89,14 @@ export default function StatusPage() {
           </ul>
           <p>
             {checkedAt ? `Checked from your browser at ${checkedAt.toLocaleTimeString()}. ` : null}
-            <button
+            <ActionButton
               type="button"
+              busy={api === 'checking'}
               className="ac3-button ac3-button-secondary"
               onClick={() => void check()}
             >
               Check again
-            </button>
+            </ActionButton>
           </p>
         </section>
         <section aria-labelledby="status-monitoring">

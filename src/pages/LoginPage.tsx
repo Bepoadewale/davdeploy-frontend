@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
+import { WaitProgress } from '../components/Progress';
 import QRCode from 'qrcode';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
@@ -59,6 +60,17 @@ export default function LoginPage() {
   > | null>(null);
   const [totpSecret, setTotpSecret] = useState('');
   const [totpQrCode, setTotpQrCode] = useState('');
+  const [wait, setWait] = useState<string | null>(null);
+  const waiting = loading || wait !== null;
+
+  useEffect(() => {
+    // Returning with the browser's Back button can restore this page as it was left.
+    const restored = (event: PageTransitionEvent) => {
+      if (event.persisted) setWait(null);
+    };
+    window.addEventListener('pageshow', restored);
+    return () => window.removeEventListener('pageshow', restored);
+  }, []);
 
   useEffect(() => {
     if (!totpSecret) {
@@ -72,8 +84,26 @@ export default function LoginPage() {
   }, [email, totpSecret]);
   if (profile) return <Navigate to="/overview" replace />;
 
-  async function submitEmail(event: FormEvent) {
-    event.preventDefault();
+  /** Run one sign-in step and say what is being waited for. */
+  async function during(label: string, step: () => Promise<void>) {
+    setWait(label);
+    try {
+      await step();
+    } catch {
+      setEmailStatus('That step could not be completed. Check your connection and try again.');
+    } finally {
+      setWait(null);
+    }
+  }
+
+  function submitLabel() {
+    if (totpChallenge || totpSetup) return 'Checking your code and opening your workspace…';
+    if (challenge) return 'Checking your code…';
+    if (passwordSetup) return 'Setting your password…';
+    return mode === 'create-account' ? 'Creating your account…' : 'Checking your password…';
+  }
+
+  async function submitEmail() {
     setEmailStatus(null);
     if (challenge?.kind === 'SIGN_UP') {
       await verifyEmailCode(challenge, code);
@@ -223,13 +253,13 @@ export default function LoginPage() {
                   <button
                     className="button button-secondary button-wide auth-button-v2 google-button"
                     type="button"
-                    disabled={loading}
-                    onClick={() => void signInWithGoogle()}
+                    disabled={waiting}
+                    onClick={() => void during('Opening Google sign-in…', signInWithGoogle)}
                   >
                     <span className="google-mark" aria-hidden="true">
                       G
                     </span>
-                    {loading ? 'Connecting…' : 'Continue with Google'}
+                    {waiting ? 'Connecting…' : 'Continue with Google'}
                   </button>
 
                   <div className="auth-divider" aria-hidden="true">
@@ -238,7 +268,13 @@ export default function LoginPage() {
                 </>
               ) : null}
 
-              <form className="email-auth-form" onSubmit={(event) => void submitEmail(event)}>
+              <form
+                className="email-auth-form"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void during(submitLabel(), submitEmail);
+                }}
+              >
                 {totpSetup ? (
                   <>
                     {totpQrCode ? (
@@ -337,12 +373,12 @@ export default function LoginPage() {
                   className="button button-primary button-wide auth-button-v2"
                   type="submit"
                   disabled={
-                    loading ||
+                    waiting ||
                     !emailOtpConfigured ||
                     (humanCheckRequired && !challenge && !turnstileToken)
                   }
                 >
-                  {loading
+                  {waiting
                     ? 'Checking…'
                     : challenge || totpChallenge || totpSetup
                       ? 'Verify and continue'
@@ -356,7 +392,7 @@ export default function LoginPage() {
                   <button
                     className="auth-text-button"
                     type="button"
-                    disabled={loading}
+                    disabled={waiting}
                     onClick={() => {
                       setChallenge(null);
                       setTotpChallenge(null);
@@ -377,10 +413,10 @@ export default function LoginPage() {
                   <button
                     className="auth-text-button"
                     type="button"
-                    disabled={loading || !email}
+                    disabled={waiting || !email}
                     onClick={() =>
-                      void startPasswordSetup(email).then((sent) => {
-                        if (sent) {
+                      void during('Sending your code…', async () => {
+                        if (await startPasswordSetup(email)) {
                           setPasswordSetup(true);
                           setEmailStatus('A password setup code was sent to your email.');
                         }
@@ -399,22 +435,29 @@ export default function LoginPage() {
             </div>
           ) : null}
 
+          <WaitProgress
+            active={waiting}
+            page
+            finish={false}
+            label={wait ?? 'Checking for an existing session…'}
+          />
+
           {config.localLoginEnabled ? (
             <div className="fixture-login fixture-login-v2">
               <span>Local development fixture</span>
               <button
                 className="button button-primary"
                 type="button"
-                disabled={loading}
-                onClick={() => void localSignIn('founder')}
+                disabled={waiting}
+                onClick={() => void during('Signing you in…', () => localSignIn('founder'))}
               >
                 Developer
               </button>
               <button
                 className="button button-secondary"
                 type="button"
-                disabled={loading}
-                onClick={() => void localSignIn('administrator')}
+                disabled={waiting}
+                onClick={() => void during('Signing you in…', () => localSignIn('administrator'))}
               >
                 Administrator
               </button>

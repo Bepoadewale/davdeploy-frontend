@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth/AuthContext';
+import { FinishedProgress, PageLoading } from './components/Progress';
 import { AppShell } from './layout/AppShell';
 
 const HomePage = lazy(() => import('./pages/HomePage'));
@@ -27,55 +28,49 @@ const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 function ProtectedRoutes() {
   const { profile, loading } = useAuth();
   const location = useLocation();
-  if (loading) return <RouteLoading />;
+  if (loading) return <PageLoading />;
   if (!profile) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   return <AppShell />;
 }
 
-function RouteLoading() {
-  return (
-    <div className="route-loading" role="status" aria-live="polite">
-      <span className="spinner" />
-      Loading workspace…
-    </div>
-  );
-}
-
 export default function App() {
   return (
-    <Suspense fallback={<RouteLoading />}>
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/team" element={<TeamPage />} />
-        <Route path="/about" element={<AboutPage />} />
-        <Route path="/security" element={<PublicCustomerInfoPage />} />
-        <Route path="/privacy" element={<PublicCustomerInfoPage />} />
-        <Route path="/terms" element={<PublicCustomerInfoPage />} />
-        <Route path="/acceptable-use" element={<PublicCustomerInfoPage />} />
-        <Route path="/subprocessors" element={<PublicCustomerInfoPage />} />
-        <Route path="/status" element={<StatusPage />} />
-        <Route path="/pricing" element={<PublicCustomerInfoPage />} />
-        <Route path="/disconnect" element={<PublicCustomerInfoPage />} />
-        <Route path="/faq" element={<PublicCustomerInfoPage />} />
-        <Route path="/support" element={<PublicCustomerInfoPage />} />
-        <Route path="/blog" element={<BlogPage />} />
-        <Route path="/blog/:slug" element={<BlogPostPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/auth/callback" element={<AuthCallbackPage />} />
-        <Route element={<ProtectedRoutes />}>
-          <Route path="/overview" element={<OverviewPage />} />
-          <Route path="/plans/new" element={<NewPlanPage />} />
-          <Route path="/plans/:revisionId" element={<PlanPage />} />
-          <Route path="/history" element={<HistoryPage />} />
-          <Route path="/activity" element={<ActivityPage />} />
-          <Route path="/connections" element={<ConnectionsPage />} />
-          <Route path="/connections/github/callback" element={<GitHubCallbackPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/help" element={<HelpPage />} />
-          <Route path="/blog/manage" element={<BlogManagePage />} />
-        </Route>
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
-    </Suspense>
+    <>
+      <FinishedProgress />
+      <Suspense fallback={<PageLoading label="Loading page…" />}>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/team" element={<TeamPage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/security" element={<PublicCustomerInfoPage />} />
+          <Route path="/privacy" element={<PublicCustomerInfoPage />} />
+          <Route path="/terms" element={<PublicCustomerInfoPage />} />
+          <Route path="/acceptable-use" element={<PublicCustomerInfoPage />} />
+          <Route path="/subprocessors" element={<PublicCustomerInfoPage />} />
+          <Route path="/status" element={<StatusPage />} />
+          <Route path="/pricing" element={<PublicCustomerInfoPage />} />
+          <Route path="/disconnect" element={<PublicCustomerInfoPage />} />
+          <Route path="/faq" element={<PublicCustomerInfoPage />} />
+          <Route path="/support" element={<PublicCustomerInfoPage />} />
+          <Route path="/blog" element={<BlogPage />} />
+          <Route path="/blog/:slug" element={<BlogPostPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/auth/callback" element={<AuthCallbackPage />} />
+          <Route element={<ProtectedRoutes />}>
+            <Route path="/overview" element={<OverviewPage />} />
+            <Route path="/plans/new" element={<NewPlanPage />} />
+            <Route path="/plans/:revisionId" element={<PlanPage />} />
+            <Route path="/history" element={<HistoryPage />} />
+            <Route path="/activity" element={<ActivityPage />} />
+            <Route path="/connections" element={<ConnectionsPage />} />
+            <Route path="/connections/github/callback" element={<GitHubCallbackPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/help" element={<HelpPage />} />
+            <Route path="/blog/manage" element={<BlogManagePage />} />
+          </Route>
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </Suspense>
+    </>
   );
 }

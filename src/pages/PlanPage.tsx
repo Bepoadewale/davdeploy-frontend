@@ -1,4 +1,5 @@
 import { useCallback, useState, type FormEvent, type ReactNode } from 'react';
+import { ActionButton, WaitProgress } from '../components/Progress';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import type {
@@ -271,10 +272,10 @@ export default function PlanPage() {
               </div>
               <div className="action-stack">
                 {review.state === 'DRAFT' ? (
-                  <button
+                  <ActionButton
                     className="button button-primary"
                     type="button"
-                    disabled={busy}
+                    busy={busy}
                     onClick={() =>
                       void mutate(
                         `/api/v1/customer-plan-revisions/${review.id}/submit`,
@@ -284,14 +285,14 @@ export default function PlanPage() {
                     }
                   >
                     Submit for approval
-                  </button>
+                  </ActionButton>
                 ) : null}
                 {review.state === 'SUBMITTED' && admin ? (
                   <>
-                    <button
+                    <ActionButton
                       className="button button-primary"
                       type="button"
-                      disabled={busy}
+                      busy={busy}
                       onClick={() =>
                         void mutate(
                           `/api/v1/customer-plan-revisions/${review.id}/decisions`,
@@ -301,17 +302,18 @@ export default function PlanPage() {
                       }
                     >
                       Approve exact digest
-                    </button>
+                    </ActionButton>
                     <label>
                       Rejection reason
                       <textarea
                         value={reason}
                         onChange={(event) => setReason(event.target.value)}
                       />
-                      <button
+                      <ActionButton
                         className="button button-danger"
                         type="button"
-                        disabled={busy || !reason.trim()}
+                        busy={busy}
+                        disabled={!reason.trim()}
                         onClick={() =>
                           void mutate(
                             `/api/v1/customer-plan-revisions/${review.id}/decisions`,
@@ -321,7 +323,7 @@ export default function PlanPage() {
                         }
                       >
                         Reject plan
-                      </button>
+                      </ActionButton>
                     </label>
                   </>
                 ) : null}
@@ -332,10 +334,10 @@ export default function PlanPage() {
                   </p>
                 ) : null}
                 {review.state === 'REJECTED' ? (
-                  <button
+                  <ActionButton
                     className="button button-primary"
                     type="button"
-                    disabled={busy}
+                    busy={busy}
                     onClick={() =>
                       void mutate(
                         `/api/v1/customer-plans/${review.plan_id}/revisions`,
@@ -345,7 +347,7 @@ export default function PlanPage() {
                     }
                   >
                     Create revised draft
-                  </button>
+                  </ActionButton>
                 ) : null}
                 <RevisionGovernance review={review} />
                 {(review.state === 'DRAFT' ||
@@ -362,6 +364,8 @@ export default function PlanPage() {
                     api={api}
                     isAdmin={admin}
                     onRefresh={state.reload}
+                    onPoll={state.refresh}
+                    polling={state.refreshing}
                   />
                 ) : null}
                 {(review.state === 'APPROVED' || review.state === 'SELF_APPROVED') &&
@@ -402,13 +406,14 @@ export default function PlanPage() {
                   value={comment}
                   onChange={(event) => setComment(event.target.value)}
                 />
-                <button
+                <ActionButton
                   className="button button-secondary"
-                  disabled={busy || !comment.trim()}
+                  busy={busy}
+                  disabled={!comment.trim()}
                   type="submit"
                 >
                   Add comment
-                </button>
+                </ActionButton>
               </form>
             </section>
           </>
@@ -473,11 +478,16 @@ function ApprovedProgress({
   api,
   isAdmin,
   onRefresh,
+  onPoll,
+  polling,
 }: {
   review: CustomerPlanRevision;
   api: ReturnType<typeof useAuth>['api'];
   isAdmin: boolean;
   onRefresh: () => void;
+  /** Reloads the revision without taking the page off the screen. */
+  onPoll: () => void;
+  polling: boolean;
 }) {
   const generatedRunHistory = useAsync(
     (signal) => {
@@ -597,7 +607,8 @@ function ApprovedProgress({
           </h3>
         </div>
         <div className="approved-progress-actions">
-          <button
+          <ActionButton
+            busy={generatedRunHistory.loading || generatedApplyHistory.loading}
             className="button button-secondary"
             type="button"
             onClick={() => {
@@ -606,7 +617,7 @@ function ApprovedProgress({
             }}
           >
             Refresh status
-          </button>
+          </ActionButton>
           <Link className="button button-secondary" to="/history">
             Find this plan later
           </Link>
@@ -616,11 +627,15 @@ function ApprovedProgress({
         <div className="approved-next-step" role="status">
           <strong>
             {generatedRunHistory.loading || generatedApplyHistory.loading
-              ? 'Checking plan status…'
+              ? 'Approval recorded.'
               : generatedRunHistory.error || generatedApplyHistory.error
                 ? 'Approval recorded. Current operation status could not be loaded.'
                 : 'Approved. No deployment has started.'}
           </strong>
+          <WaitProgress
+            active={generatedRunHistory.loading || generatedApplyHistory.loading}
+            label="Checking plan status…"
+          />
           <p>
             {generatedRunHistory.error || generatedApplyHistory.error
               ? 'Plan or apply status could not be retrieved right now. Refresh this page to try again.'
@@ -663,7 +678,8 @@ function ApprovedProgress({
           deployment={generatedApplyRun}
           teardown={generatedTeardownRun}
           onChanged={refreshNova}
-          onReviewChanged={onRefresh}
+          onReviewChanged={onPoll}
+          updating={polling || generatedRunHistory.loading || generatedApplyHistory.loading}
         />
       ) : null}
       {hasRecordedOperation ? (

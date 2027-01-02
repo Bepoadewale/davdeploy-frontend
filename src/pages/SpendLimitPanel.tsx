@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { ActionButton } from '../components/Progress';
 import type { useAuth } from '../auth/AuthContext';
 import type { SpendLimit } from '../api/contracts';
 import { AsyncRegion } from '../components/AsyncRegion';
@@ -164,9 +165,9 @@ export function SpendLimitPanel({
                   />
                 </label>
                 <div className="spend-limit-actions">
-                  <button className="button button-primary" type="submit" disabled={busy}>
+                  <ActionButton className="button button-primary" type="submit" busy={busy}>
                     Save limit
-                  </button>
+                  </ActionButton>
                   <button
                     className="button button-quiet"
                     type="button"

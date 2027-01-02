@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { ActionButton, WaitProgress } from '../components/Progress';
 import { useNavigate } from 'react-router-dom';
 import { parseEmails, tokenEmail } from '../utils/tokenEmail';
 import { useAuth } from '../auth/AuthContext';
@@ -122,6 +123,14 @@ function explainPlanningFailure(reason: unknown, budget: string): PlanningFeedba
   };
 }
 
+/** One step of building a plan, and the share of the whole it covers. */
+interface PlanStep {
+  label: string;
+  from: number;
+  to: number;
+  halfLife: number;
+}
+
 export default function NewPlanPage() {
   const { api, token, profile } = useAuth();
   const navigate = useNavigate();
@@ -131,7 +140,9 @@ export default function NewPlanPage() {
   const [publicRepository, setPublicRepository] = useState<GitHubRepository | null>(null);
   const [branches, setBranches] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  const [progress, setProgress] = useState('');
+  const [step, setStep] = useState<PlanStep | null>(null);
+  const [repositoriesLoading, setRepositoriesLoading] = useState(false);
+  const [branchesLoading, setBranchesLoading] = useState(false);
   const [compatibilitySummary, setCompatibilitySummary] = useState('');
   const [error, setError] = useState<PlanningFeedback | null>(null);
   const state = useAsync(
@@ -149,6 +160,7 @@ export default function NewPlanPage() {
   useEffect(() => {
     if (!installation) return;
     const controller = new AbortController();
+    setRepositoriesLoading(true);
     api
       .request<GitHubRepository[]>(
         `/api/v1/github/installations/${encodeURIComponent(installation.id)}/repositories`,
@@ -169,7 +181,10 @@ export default function NewPlanPage() {
           message: 'Check the repository connection and try again.',
           technicalDetail: reason instanceof Error ? reason.message : undefined,
         }),
-      );
+      )
+      .finally(() => {
+        if (!controller.signal.aborted) setRepositoriesLoading(false);
+      });
     return () => controller.abort();
   }, [api, installation]);
 
@@ -184,6 +199,7 @@ export default function NewPlanPage() {
   useEffect(() => {
     if (!installation || !repository) return;
     const controller = new AbortController();
+    setBranchesLoading(true);
     const encoded = repository.full_name.split('/').map(encodeURIComponent).join('/');
     api
       .request<{ branches: string[] }>(
@@ -205,7 +221,10 @@ export default function NewPlanPage() {
           message: 'Choose another repository or branch, then try again.',
           technicalDetail: reason instanceof Error ? reason.message : undefined,
         }),
-      );
+      )
+      .finally(() => {
+        if (!controller.signal.aborted) setBranchesLoading(false);
+      });
     return () => controller.abort();
   }, [api, installation, repository]);
 
@@ -270,7 +289,7 @@ export default function NewPlanPage() {
       const peakRps = averageRps * Number(form.peakMultiplier);
       if (!averageRps || !peakRps)
         throw new Error('Choose the expected traffic level and peak pattern.');
-      setProgress('Creating tenant-scoped project…');
+      setStep({ label: 'Creating tenant-scoped project…', from: 0, to: 10, halfLife: 2 });
       const project = await api.request<ProjectSummary>('/api/v1/projects', {
         method: 'POST',
         retrySafe: false,
@@ -280,7 +299,7 @@ export default function NewPlanPage() {
           repository_branch: form.branch,
         },
       });
-      setProgress('Checking supported application files…');
+      setStep({ label: 'Checking supported application files…', from: 10, to: 25, halfLife: 4 });
       const discovery = await api.request<{
         compatibility?: {
           status?: string;
@@ -305,13 +324,18 @@ export default function NewPlanPage() {
       // Reject unsupported source layouts before making even read-only customer AWS calls.
       // Connecting discovers us-east-1. The first plan in another region discovers it,
       // with the same read-only role, before planning reads its inventory.
-      setProgress(`Discovering ${form.region} in your AWS account…`);
+      setStep({
+        label: `Discovering ${form.region} in your AWS account…`,
+        from: 25,
+        to: 55,
+        halfLife: 8,
+      });
       await ensureRegionInventory(api, selectedCloudConnection.id, form.region);
       // The plan's monthly budget is also the project's spend limit: AWS Budgets in the
       // customer's account emails these addresses. A failure here never stops planning.
       const alertEmails = parseEmails(form.alertEmails);
       if (alertEmails.length && profile?.user.role === 'administrator') {
-        setProgress('Setting the spend limit…');
+        setStep({ label: 'Setting the spend limit…', from: 55, to: 60, halfLife: 2 });
         await api
           .request(`/api/v1/projects/${encodeURIComponent(project.id)}/spend-limit`, {
             method: 'PUT',
@@ -319,7 +343,7 @@ export default function NewPlanPage() {
           })
           .catch(() => undefined);
       }
-      setProgress('Interpreting constraints…');
+      setStep({ label: 'Interpreting constraints…', from: 60, to: 72, halfLife: 3 });
       const constraints = `\n\nExplicit constraints: region=${form.region}; data=${form.dataClassification}; monthly budget USD=${form.budget}; environments=${form.environment}; availability=${form.availability}; workload=${form.workload}; average_rps=${averageRps}; peak_rps=${peakRps}.`;
       const intent = await api.request<{ id: string }>('/api/v1/intents', {
         method: 'POST',
@@ -332,12 +356,17 @@ export default function NewPlanPage() {
           idempotency_key: newIdempotencyKey(),
         },
       });
-      setProgress('Comparing minimum-necessary architectures…');
+      setStep({
+        label: 'Comparing minimum-necessary architectures…',
+        from: 72,
+        to: 90,
+        halfLife: 4,
+      });
       const plan = await api.request<PlanGenerationResult>(`/api/v1/intents/${intent.id}/plans`, {
         method: 'POST',
         retrySafe: false,
       });
-      setProgress('Creating immutable customer review…');
+      setStep({ label: 'Creating immutable customer review…', from: 90, to: 100, halfLife: 2 });
       const review = await api.request<CustomerPlanRevision>(
         `/api/v1/deployment-plans/${plan.id}/customer-review`,
         { method: 'POST', retrySafe: false },
@@ -347,7 +376,7 @@ export default function NewPlanPage() {
       setError(explainPlanningFailure(reason, form.budget));
     } finally {
       setBusy(false);
-      setProgress('');
+      setStep(null);
     }
   }
 
@@ -445,6 +474,7 @@ export default function NewPlanPage() {
                         </option>
                       ))}
                     </select>
+                    <WaitProgress active={repositoriesLoading} label="Loading repositories…" />
                   </label>
                 ) : (
                   <div className="form-field">
@@ -463,14 +493,15 @@ export default function NewPlanPage() {
                         placeholder="https://github.com/owner/repository"
                         required
                       />
-                      <button
+                      <ActionButton
                         className="button button-secondary"
                         type="button"
-                        disabled={busy || !form.publicRepository.trim()}
+                        busy={busy}
+                        disabled={!form.publicRepository.trim()}
                         onClick={() => void inspectPublicRepository()}
                       >
                         Check repository
-                      </button>
+                      </ActionButton>
                     </span>
                     <small>
                       {publicRepository
@@ -491,6 +522,7 @@ export default function NewPlanPage() {
                       <option key={branch}>{branch}</option>
                     ))}
                   </select>
+                  <WaitProgress active={branchesLoading} label="Loading branches…" />
                 </label>
                 <div className="span-two cloud-target-fields">
                   <label>
@@ -689,10 +721,9 @@ export default function NewPlanPage() {
                 </div>
               </div>
             ) : null}
-            {progress ? (
-              <div className="notice" role="status">
-                <span className="spinner" />
-                {progress}
+            {step ? (
+              <div className="notice">
+                <WaitProgress active {...step} hint={null} />
               </div>
             ) : null}
             {compatibilitySummary ? (

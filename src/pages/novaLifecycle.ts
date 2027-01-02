@@ -293,6 +293,8 @@ export interface SourcePackage {
   state: string;
   commit: string | null;
   failure: string | null;
+  /** When packaging began, when the record says. */
+  startedAt: string | null;
 }
 
 export const SOURCE_PACKAGE_ACTIVE_STATES = new Set(['QUEUED', 'SUBMITTED', 'RUNNING']);
@@ -321,6 +323,8 @@ export function sourcePackageOf(
     state: typeof run.state === 'string' ? run.state : '',
     commit: typeof commit === 'string' && commit ? commit : null,
     failure: typeof failure === 'string' && failure ? failure : null,
+    startedAt:
+      [run.started_at, run.created_at].find((at): at is string => typeof at === 'string') ?? null,
   };
 }
 

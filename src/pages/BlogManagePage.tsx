@@ -1,4 +1,5 @@
 import { FormEvent, useState } from 'react';
+import { ActionButton, PageLoading, WaitProgress } from '../components/Progress';
 import { Link } from 'react-router-dom';
 import type { BlogPost } from '../api/contracts';
 import { useAuth } from '../auth/AuthContext';
@@ -11,6 +12,7 @@ export default function BlogManagePage() {
   const { api } = useAuth();
   const [draft, setDraft] = useState(blankPost);
   const [editing, setEditing] = useState<BlogPost | null>(null);
+  const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const access = useAsync(
     (signal) => api.request<{ can_publish: boolean }>('/api/v1/blog/author-access', { signal }),
@@ -24,12 +26,7 @@ export default function BlogManagePage() {
     [api, access.data?.can_publish],
   );
 
-  if (access.loading)
-    return (
-      <p className="route-loading" role="status">
-        Checking author access…
-      </p>
-    );
+  if (access.loading) return <PageLoading label="Checking author access…" inline />;
   if (access.error) {
     return (
       <div className="page blog-manage">
@@ -87,6 +84,7 @@ export default function BlogManagePage() {
   async function save(event: FormEvent) {
     event.preventDefault();
     setMessage(null);
+    setBusy(true);
     const payload = { ...value, state: value.state as 'DRAFT' | 'PUBLISHED' };
     try {
       await api.request(
@@ -103,6 +101,8 @@ export default function BlogManagePage() {
       posts.reload();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'The post could not be saved.');
+    } finally {
+      setBusy(false);
     }
   }
   return (
@@ -182,9 +182,9 @@ export default function BlogManagePage() {
           </select>
         </label>
         <div>
-          <button className="button button-primary" type="submit">
+          <ActionButton className="button button-primary" type="submit" busy={busy}>
             {editing ? 'Update post' : 'Save post'}
-          </button>
+          </ActionButton>
           {editing ? (
             <button className="button button-quiet" type="button" onClick={() => setEditing(null)}>
               Cancel edit
@@ -195,7 +195,7 @@ export default function BlogManagePage() {
       </form>
       <section className="panel">
         <h2>Your posts</h2>
-        {posts.loading ? <p>Loading posts…</p> : null}
+        <WaitProgress active={posts.loading} label="Loading posts…" />
         {posts.data?.map((post) => (
           <article className="blog-manage-item" key={post.id}>
             <div>

@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { ActionButton, WaitProgress } from '../components/Progress';
 import { Link } from 'react-router-dom';
 import { ApiError, newIdempotencyKey } from '../api/client';
 import type {
@@ -12,6 +13,7 @@ import type {
 import type { useAuth } from '../auth/AuthContext';
 import { RoleUpdateInstructions } from '../components/RoleUpdate';
 import { useAsync } from '../hooks/useAsync';
+import { serverDate } from '../utils/serverTime';
 import {
   APPLY_RUN_ACTIVE_STATES,
   blockerText,
@@ -70,6 +72,7 @@ export function DeploymentActions({
   teardown,
   onChanged,
   onReviewChanged,
+  updating = false,
 }: {
   review: CustomerPlanRevision;
   api: Api;
@@ -82,8 +85,11 @@ export function DeploymentActions({
   onChanged: () => void;
   /** Reloads the revision, whose records include the source package build. */
   onReviewChanged?: () => void;
+  /** The records are being read again, so what this offers may be out of date. */
+  updating?: boolean;
 }) {
-  const [busy, setBusy] = useState(false);
+  const [acting, setActing] = useState(false);
+  const busy = acting || updating;
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -103,6 +109,9 @@ export function DeploymentActions({
     return () => window.clearInterval(timer);
   }, [active, onChanged]);
 
+  // What was requested is old news once the job it started has ended.
+  useEffect(() => (active ? () => setMessage(null) : undefined), [active]);
+
   useEffect(() => {
     if (!packaging || !onReviewChanged) return undefined;
     const timer = window.setInterval(onReviewChanged, POLL_MS);
@@ -110,7 +119,7 @@ export function DeploymentActions({
   }, [packaging, onReviewChanged]);
 
   async function act(run: () => Promise<unknown>, success: string, failure: string) {
-    setBusy(true);
+    setActing(true);
     setError(null);
     setMessage(null);
     try {
@@ -121,7 +130,7 @@ export function DeploymentActions({
     } catch (reason) {
       setError(errorText(reason, failure));
     } finally {
-      setBusy(false);
+      setActing(false);
     }
   }
 
@@ -243,10 +252,12 @@ export function DeploymentActions({
     );
   } else if (operation) {
     body = (
-      <p className="muted" role="status">
-        This page refreshes every few seconds while the{' '}
-        {modeOf(operation) === 'destroy' ? 'teardown' : 'deployment'} runs.
-      </p>
+      <JobProgress
+        label={modeOf(operation) === 'destroy' ? 'Tearing down…' : 'Deploying…'}
+        startedAt={operation.started_at ?? operation.created_at}
+        halfLife={240}
+        note={`This page refreshes every few seconds while the ${modeOf(operation) === 'destroy' ? 'teardown' : 'deployment'} runs.`}
+      />
     );
   } else if (!latestPlan && sourcePackage?.state !== 'ARTIFACT_READY') {
     body = (
@@ -278,30 +289,33 @@ export function DeploymentActions({
           . Create a Terraform plan for this approved revision. Planning reads your AWS account and
           changes nothing; if an earlier revision is deployed, the plan shows the changes to it.
         </p>
-        <button
+        <ActionButton
           className="button button-primary"
           type="button"
-          disabled={busy}
+          busy={busy}
           onClick={() => void requestPlan('apply')}
         >
           Create deployment plan
-        </button>
+        </ActionButton>
       </div>
     );
   } else if (PLAN_RUN_ACTIVE_STATES.has(latestPlan.state)) {
     body = (
-      <p className="muted" role="status">
-        This page refreshes every few seconds while the plan is created.
-      </p>
+      <JobProgress
+        label="Creating the plan…"
+        startedAt={latestPlan.updated_at ?? latestPlan.started_at ?? latestPlan.created_at}
+        halfLife={90}
+        note="This page refreshes every few seconds while the plan is created."
+      />
     );
   } else if (latestPlan.state === 'FAILED') {
     body = (
       <div className="action-stack">
         <p>{latestPlan.error_summary || 'The plan could not be created.'}</p>
-        <button
+        <ActionButton
           className="button button-secondary"
           type="button"
-          disabled={busy}
+          busy={busy}
           onClick={() =>
             void act(
               () =>
@@ -315,7 +329,7 @@ export function DeploymentActions({
           }
         >
           Retry plan
-        </button>
+        </ActionButton>
       </div>
     );
   } else if (latestPlan.state === 'PLAN_READY_REVIEW_ONLY' && latestPlan.artifact_id) {
@@ -350,14 +364,14 @@ export function DeploymentActions({
           DavDeploy lost track of the plan’s build. Checking finds that exact build in your account
           and continues it; it never starts a second one.
         </p>
-        <button
+        <ActionButton
           className="button button-secondary"
           type="button"
-          disabled={busy}
+          busy={busy}
           onClick={() => recover('reconcile-build', undefined, 'Status checked.')}
         >
           Check the plan’s status
-        </button>
+        </ActionButton>
       </div>
     ) : recovery === 'input' ? (
       <div className="action-stack">
@@ -365,18 +379,18 @@ export function DeploymentActions({
           It is unclear whether the plan’s input was saved. The plan had not started, so checking or
           discarding this attempt cannot change anything in AWS.
         </p>
-        <button
+        <ActionButton
           className="button button-secondary"
           type="button"
-          disabled={busy}
+          busy={busy}
           onClick={() => recover('reconcile-input', { abandon_attempt: false }, 'Status checked.')}
         >
           Check again
-        </button>
-        <button
+        </ActionButton>
+        <ActionButton
           className="button button-quiet"
           type="button"
-          disabled={busy}
+          busy={busy}
           onClick={() =>
             recover(
               'reconcile-input',
@@ -386,7 +400,7 @@ export function DeploymentActions({
           }
         >
           Discard this attempt
-        </button>
+        </ActionButton>
       </div>
     ) : (
       <div className="action-stack">
@@ -394,10 +408,10 @@ export function DeploymentActions({
           The plan was interrupted while it was being written. Discard this attempt, then retry the
           plan; nothing reached AWS.
         </p>
-        <button
+        <ActionButton
           className="button button-secondary"
           type="button"
-          disabled={busy}
+          busy={busy}
           onClick={() =>
             recover(
               'reconcile-generation',
@@ -407,7 +421,7 @@ export function DeploymentActions({
           }
         >
           Discard this attempt
-        </button>
+        </ActionButton>
       </div>
     );
   } else {
@@ -436,6 +450,33 @@ export function DeploymentActions({
   );
 }
 
+/** A job that runs for minutes in AWS. It counts from the job's own start, so a reload keeps its place. */
+function JobProgress({
+  label,
+  startedAt,
+  halfLife,
+  note,
+}: {
+  label: string;
+  startedAt?: string | null;
+  halfLife: number;
+  note: string;
+}) {
+  const started = startedAt ? serverDate(startedAt).getTime() : Number.NaN;
+  return (
+    <div className="action-stack">
+      <WaitProgress
+        active
+        label={label}
+        halfLife={halfLife}
+        startedAt={Number.isFinite(started) ? started : undefined}
+        hint={null}
+      />
+      <p className="muted">{note} The percentage is an estimate.</p>
+    </div>
+  );
+}
+
 function SourcePackageStep({
   sourcePackage,
   isAdmin,
@@ -451,9 +492,12 @@ function SourcePackageStep({
 }) {
   if (sourcePackage && SOURCE_PACKAGE_ACTIVE_STATES.has(sourcePackage.state)) {
     return (
-      <p className="muted" role="status">
-        Packaging your code. This page refreshes every few seconds.
-      </p>
+      <JobProgress
+        label="Packaging your code…"
+        startedAt={sourcePackage.startedAt}
+        halfLife={90}
+        note="This page refreshes every few seconds."
+      />
     );
   }
   if (!isAdmin) {
@@ -463,14 +507,14 @@ function SourcePackageStep({
     return (
       <div className="action-stack">
         <p>Packaging was requested but has not started.</p>
-        <button
+        <ActionButton
           className="button button-primary"
           type="button"
-          disabled={busy}
+          busy={busy}
           onClick={() => onStart(sourcePackage.id)}
         >
           Start packaging
-        </button>
+        </ActionButton>
       </div>
     );
   }
@@ -483,9 +527,9 @@ function SourcePackageStep({
         First, package your code: DavDeploy builds the head of the approved branch, pinned to one
         commit, so the plan deploys exactly that code. Nothing changes in AWS.
       </p>
-      <button className="button button-primary" type="button" disabled={busy} onClick={onPackage}>
+      <ActionButton className="button button-primary" type="button" busy={busy} onClick={onPackage}>
         {sourcePackage ? 'Package again' : 'Package source code'}
-      </button>
+      </ActionButton>
     </div>
   );
 }
@@ -511,14 +555,14 @@ function FinishedOperation({
     return isAdmin ? (
       <div className="action-stack">
         <p>It did not start, so retrying cannot repeat any change.</p>
-        <button
+        <ActionButton
           className="button button-secondary"
           type="button"
-          disabled={busy}
+          busy={busy}
           onClick={onRetryDispatch}
         >
           Retry starting it
-        </button>
+        </ActionButton>
       </div>
     ) : (
       <p>A workspace administrator can retry it.</p>
@@ -534,14 +578,14 @@ function FinishedOperation({
           To remove this deployment, create a teardown plan. It lists everything that will be
           deleted, and nothing is deleted until it is approved.
         </p>
-        <button
+        <ActionButton
           className="button button-secondary"
           type="button"
-          disabled={busy}
+          busy={busy}
           onClick={onTearDown}
         >
           Plan teardown
-        </button>
+        </ActionButton>
       </div>
     );
   }
@@ -557,14 +601,14 @@ function FinishedOperation({
           finished, so some resources may already exist in your AWS account. A saved plan runs only
           once: make a fresh plan from what is there now. It needs its own review and approval.
         </p>
-        <button
+        <ActionButton
           className="button button-secondary"
           type="button"
-          disabled={busy}
+          busy={busy}
           onClick={onPlanAgain}
         >
           Plan again
-        </button>
+        </ActionButton>
       </div>
     );
   }
@@ -576,14 +620,14 @@ function FinishedOperation({
           plan; it needs its own review and approval.
         </p>
         <DatabaseSnapshots snapshots={operation.database_snapshots} />
-        <button
+        <ActionButton
           className="button button-secondary"
           type="button"
-          disabled={busy}
+          busy={busy}
           onClick={onRedeploy}
         >
           Plan a new deployment
-        </button>
+        </ActionButton>
       </div>
     ) : (
       <div className="action-stack">
@@ -660,7 +704,7 @@ function PlanReview({
   // A teardown keeps the database's final snapshot unless the administrator chooses otherwise.
   const [keepSnapshot, setKeepSnapshot] = useState(true);
   const artifact = artifactState.data;
-  if (artifactState.loading && !artifact) return <p className="muted">Loading the plan…</p>;
+  if (artifactState.loading && !artifact) return <WaitProgress active label="Loading the plan…" />;
   if (artifactState.error || !artifact)
     return (
       <div className="action-stack">
@@ -683,9 +727,14 @@ function PlanReview({
   // A plan granted no apply scope is never approvable; the API plans it again.
   const planAgain =
     expired || blockers.includes('PLANNING_BOUNDARY_BLOCKED') ? (
-      <button className="button button-secondary" type="button" disabled={busy} onClick={onReplan}>
+      <ActionButton
+        className="button button-secondary"
+        type="button"
+        busy={busy}
+        onClick={onReplan}
+      >
         Plan again
-      </button>
+      </ActionButton>
     ) : null;
   const preflight = artifact.permission_preflight;
   const snapshotChoice = destroying && artifact.database_final_snapshot_choice === true;
@@ -773,10 +822,11 @@ function PlanReview({
                 </label>
               </fieldset>
             ) : null}
-            <button
+            <ActionButton
               className={destroying ? 'button button-danger' : 'button button-primary'}
               type="button"
-              disabled={busy || artifact.state !== 'APPROVED'}
+              busy={busy}
+              disabled={artifact.state !== 'APPROVED'}
               onClick={() =>
                 void run(
                   () =>
@@ -804,7 +854,7 @@ function PlanReview({
                   ? 'Tear down and delete the data'
                   : 'Tear down now'
                 : 'Deploy now'}
-            </button>
+            </ActionButton>
             {artifact.state !== 'APPROVED' ? (
               <p className="muted">
                 {artifact.state === 'APPROVED_EXPIRED'
@@ -832,10 +882,11 @@ function PlanReview({
             Approving records your decision for this exact plan. It does not start anything on its
             own.
           </p>
-          <button
+          <ActionButton
             className="button button-primary"
             type="button"
-            disabled={busy || !artifact.approval_allowed}
+            busy={busy}
+            disabled={!artifact.approval_allowed}
             onClick={() =>
               void run(
                 () =>
@@ -853,7 +904,7 @@ function PlanReview({
             }
           >
             {destroying ? 'Approve this teardown' : 'Approve this plan'}
-          </button>
+          </ActionButton>
         </div>
       ) : (
         <p>Waiting for a workspace administrator to approve this plan.</p>
@@ -945,9 +996,15 @@ function PreflightResult({
         <p>The last check could not confirm your deploy role.</p>
       )}
       {preflight.status !== 'PASSED' ? (
-        <button className="button button-secondary" type="button" disabled={busy} onClick={onCheck}>
+        <ActionButton
+          className="button button-secondary"
+          type="button"
+          busy={busy}
+          halfLife={20}
+          onClick={onCheck}
+        >
           Check permissions
-        </button>
+        </ActionButton>
       ) : null}
     </div>
   );

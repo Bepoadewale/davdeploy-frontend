@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { useProgress, useRegionFinish } from '../hooks/useProgress';
+import { ProgressBar } from './Progress';
 
 interface AsyncRegionProps {
   loading: boolean;
@@ -15,9 +17,12 @@ export function AsyncRegion({
   children,
   label = 'content',
 }: AsyncRegionProps) {
+  const progress = useProgress(loading, { finish: false });
+  useRegionFinish(loading, Boolean(error));
   if (loading) {
     return (
-      <div className="skeleton" aria-label={`Loading ${label}`} role="status">
+      <div className="skeleton">
+        {progress ? <ProgressBar label={`Loading ${label}…`} progress={progress} /> : null}
         <span />
         <span />
         <span />
