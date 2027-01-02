@@ -301,7 +301,8 @@ export default function ConnectionsPage() {
                   <ul>
                     {state.data.github.installation_states.map((installation) => (
                       <li key={installation.installation_id}>
-                        {installation.account_login ?? 'GitHub installation'}: {installation.state}
+                        {installation.account_login ?? 'GitHub installation'}:{' '}
+                        {installation.state.toLowerCase().replaceAll('_', ' ')}
                       </li>
                     ))}
                   </ul>

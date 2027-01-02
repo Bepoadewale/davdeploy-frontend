@@ -447,6 +447,45 @@ code {
   font-weight: 600;
 }
 
+/* On a laptop-height window the whole menu fits, down to Sign out. */
+@media (max-height: 860px) {
+  .workspace-shell-v2 .sidebar {
+    padding: 12px 14px 8px;
+  }
+
+  .workspace-shell-v2 .workspace-identity {
+    margin-bottom: 4px;
+    padding-block: 7px;
+  }
+
+  .workspace-shell-v2 .nav-label {
+    margin: 12px 12px 4px;
+  }
+
+  .workspace-shell-v2 .sidebar nav {
+    gap: 2px;
+  }
+
+  .workspace-shell-v2 .sidebar nav a {
+    min-height: 36px;
+    padding-block: 6px;
+  }
+
+  .workspace-shell-v2 .sidebar-footer {
+    gap: 0;
+    padding-top: 10px;
+  }
+
+  .workspace-shell-v2 .sidebar-session {
+    padding-bottom: 4px;
+  }
+
+  .workspace-shell-v2 .sidebar-footer .button-quiet {
+    min-height: 36px;
+    padding-block: 5px;
+  }
+}
+
 /* ---------- Overview ---------- */
 
 .workspace-stat-strip {
@@ -1533,6 +1572,17 @@ code {
   line-height: 18px;
 }
 
+/* The dot stays round and level with the first line, its halo inside the page edge. */
+.ac3-kicker {
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.ac3-kicker span {
+  flex: none;
+  margin: 5.5px 0 0 5px;
+}
+
 .ac3-header-action,
 .ac3-button,
 .ac3-text-link {
@@ -1618,6 +1668,20 @@ code {
   height: 100%;
   filter: none;
   opacity: 1;
+}
+
+/* The shade sits over the picture but under its button. */
+.ac3-product-canvas::after {
+  content: none;
+}
+
+.ac3-product-canvas > .website-media::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 22%, #161e19 100%);
+  content: '';
+  pointer-events: none;
 }
 
 .ac3-product-canvas .website-media-poster,
@@ -2293,8 +2357,10 @@ label > textarea + .button {
     --public-gutter: 32px;
   }
 
+  /* The last 64px hold the play button, clear of the cards. */
   .ac3-product-canvas {
-    padding: 20px;
+    gap: 20px;
+    padding: 20px 20px 64px;
   }
 
   .ac3-hero h1,

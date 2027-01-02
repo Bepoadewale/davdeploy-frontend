@@ -891,3 +891,12 @@ test('fields have borders, line up in their row, and no page scrolls sideways', 
     expect(faults, path).toEqual([]);
   }
 });
+
+test('the whole side menu fits a laptop-height window', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'The phone menu opens over the page.');
+  await page.setViewportSize({ width: 1470, height: 745 });
+  await serve(page);
+  await open(page, '/history');
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: 'test-results/menu.png' });
+});
