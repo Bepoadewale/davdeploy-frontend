@@ -18,6 +18,7 @@ const required = [
   ['post', '/api/v1/agent-access/requests'],
   ['post', '/api/v1/agent-access/decisions'],
   ['get', '/api/v1/agent-access/connections'],
+  ['put', '/api/v1/agent-access/connections/{grant_id}'],
   ['delete', '/api/v1/agent-access/connections/{grant_id}'],
   ['post', '/api/v1/support/tickets'],
   ['post', '/api/v1/data-lifecycle'],

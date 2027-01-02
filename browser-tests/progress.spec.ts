@@ -125,6 +125,14 @@ const reads: Record<string, unknown> = {
       name: 'Claude',
       host: 'claude.ai',
       scopes: [{ name: 'davdeploy:read', text: 'See your projects, plans, costs and logs' }],
+      choices: [
+        {
+          name: 'davdeploy:read',
+          text: 'See your projects, plans, costs and logs',
+          required: true,
+        },
+        { name: 'davdeploy:deploy', text: 'Deploy a plan a person approved', required: false },
+      ],
       connected_at: '2027-01-02T10:00:00',
       last_used_at: null,
       expires_at: '2027-04-02T10:00:00',
@@ -332,6 +340,20 @@ test('connected apps fit a phone, and disconnecting shows progress', async ({ pa
     await page.evaluate(() => document.documentElement.scrollWidth - window.screen.width),
   ).toBeLessThanOrEqual(0);
   await fills(page, disconnect);
+});
+
+test('changing what an app may do warns about deploying and shows progress', async ({ page }) => {
+  await serve(page);
+  await open(page, '/agents');
+  await page.getByRole('button', { name: 'Change permissions for Claude' }).click();
+  await page.getByRole('checkbox', { name: 'Deploy a plan' }).check();
+  await expect(page.getByText('add to your AWS bill')).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.screen.width),
+  ).toBeLessThanOrEqual(0);
+  if (process.env.SHOT)
+    await page.screenshot({ path: `${process.env.SHOT}-${test.info().project.name}.png` });
+  await fills(page, page.getByRole('button', { name: 'Save permissions' }));
 });
 
 test('an app that asks for access is answered after signing in', async ({ page }) => {
