@@ -23,6 +23,7 @@ On 2027-01-02, Activity failed with status 500 in a workspace with 5,903 events,
 - Load activity 100 events at a time, newest first, with "Show older activity".
 - Load the review queue beside the rest of Overview, with its own loading and retry states.
 - Load Settings with one request.
+- Wait 30 seconds for a request, not 15: the API can hold one for 20 seconds while a paused database wakes.
 - Update the API contract copy.
 
 ## Acceptance criteria
