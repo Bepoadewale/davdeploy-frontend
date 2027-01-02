@@ -145,6 +145,39 @@ describe('application routes', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 
+  it('shows the administrator overview while the review queue is still loading', async () => {
+    auth.profile = {
+      user: { subject: 'admin', role: 'administrator' },
+      workspace: { id: 'workspace-1', name: 'Founder workspace' },
+    };
+    let resolveQueue: (value: unknown) => void = () => undefined;
+    auth.api.request.mockImplementation((path: string) => {
+      if (path === '/api/v1/dashboard')
+        return Promise.resolve({
+          workspace: { id: 'workspace-1', name: 'Founder workspace' },
+          projects: [{ id: 'project-1', name: 'Support API' }],
+          cloud_connections: [],
+          plans: [],
+          recent_activity: [],
+        });
+      if (path.includes('/admin/customer-plan-revisions'))
+        return new Promise((resolve) => {
+          resolveQueue = resolve;
+        });
+      return Promise.reject(new Error(`Unexpected ${path}`));
+    });
+    render(
+      <MemoryRouter initialEntries={['/overview']}>
+        <App />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole('status', { name: 'Loading review queue' })).toBeVisible();
+    expect(screen.getByText('Quick links')).toBeInTheDocument();
+    expect(screen.queryByText(/review queue is clear/i)).not.toBeInTheDocument();
+    resolveQueue([]);
+    expect(await screen.findByText(/review queue is clear/i)).toBeInTheDocument();
+  });
+
   it('starts independent administrator overview requests together', async () => {
     auth.profile = {
       user: { subject: 'admin', role: 'administrator' },

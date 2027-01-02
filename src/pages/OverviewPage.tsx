@@ -20,24 +20,18 @@ export default function OverviewPage() {
   const { api, profile } = useAuth();
   const administrator = profile?.user.role === 'administrator';
   const state = useAsync(
-    async (signal) => {
-      const [dashboard, queue] = await Promise.all([
-        api.request<DashboardResponse>('/api/v1/dashboard', { signal }),
-        // A failed review queue must not hide the rest of the workspace.
-        administrator
-          ? api
-              .request<CustomerPlanRevision[]>(
-                '/api/v1/admin/customer-plan-revisions?state=SUBMITTED',
-                { signal },
-              )
-              .catch((error: unknown) => {
-                if (signal.aborted) throw error;
-                return null;
-              })
-          : Promise.resolve([] as CustomerPlanRevision[]),
-      ]);
-      return { dashboard, queue };
-    },
+    (signal) => api.request<DashboardResponse>('/api/v1/dashboard', { signal }),
+    [api],
+  );
+  // The queue loads beside the rest: a slow or failed queue must not hold back the page.
+  const queue = useAsync(
+    (signal) =>
+      administrator
+        ? api.request<CustomerPlanRevision[]>(
+            '/api/v1/admin/customer-plan-revisions?state=SUBMITTED',
+            { signal },
+          )
+        : Promise.resolve([] as CustomerPlanRevision[]),
     [api, administrator],
   );
 
@@ -50,21 +44,18 @@ export default function OverviewPage() {
         eyebrow: 'Developer workspace',
         title: 'Turn the next big idea into a clear plan.',
       };
-  const emptyWorkspace =
+  const emptyDashboard =
     state.data != null &&
-    !state.data.dashboard.projects.length &&
-    !state.data.dashboard.plans.length &&
-    !state.data.dashboard.cloud_connections.length &&
-    state.data.queue !== null &&
-    !state.data.queue.length;
+    !state.data.projects.length &&
+    !state.data.plans.length &&
+    !state.data.cloud_connections.length;
+  const emptyWorkspace = emptyDashboard && !queue.error && queue.data?.length === 0;
+  const listedPlans = (administrator ? queue.data : state.data?.plans) ?? [];
   const showFirstPlanGuide =
-    state.data != null &&
-    state.data.dashboard.plans.length === 0 &&
-    (emptyWorkspace || !administrator);
+    state.data != null && state.data.plans.length === 0 && (emptyWorkspace || !administrator);
   const hasVerifiedAwsConnection =
-    state.data?.dashboard.cloud_connections.some(
-      (connection) => connection.setup_state === 'VERIFIED',
-    ) ?? false;
+    state.data?.cloud_connections.some((connection) => connection.setup_state === 'VERIFIED') ??
+    false;
 
   return (
     <div className="page workspace-overview">
@@ -79,7 +70,8 @@ export default function OverviewPage() {
         </Link>
       </header>
       <AsyncRegion
-        loading={state.loading}
+        // An empty workspace shows its first-plan guide only once the queue is known to be empty.
+        loading={state.loading || (emptyDashboard && queue.loading)}
         error={state.error}
         onRetry={state.reload}
         label="workspace overview"
@@ -143,22 +135,28 @@ export default function OverviewPage() {
               <section className="workspace-stat-strip" aria-label="Workspace totals">
                 <article>
                   <span>Projects</span>
-                  <strong>{state.data.dashboard.projects.length}</strong>
+                  <strong>{state.data.projects.length}</strong>
                 </article>
                 <article>
                   <span>Cloud connections</span>
-                  <strong>{state.data.dashboard.cloud_connections.length}</strong>
+                  <strong>{state.data.cloud_connections.length}</strong>
                 </article>
                 <article>
                   <span>Plan revisions</span>
-                  <strong>{state.data.dashboard.plans.length}</strong>
+                  <strong>{state.data.plans.length}</strong>
                 </article>
                 <article>
                   <span>{administrator ? 'Awaiting decision' : 'Latest plan state'}</span>
                   {administrator ? (
-                    <strong>{state.data.queue ? state.data.queue.length : 'Unavailable'}</strong>
-                  ) : state.data.dashboard.plans[0] ? (
-                    <StatusBadge state={state.data.dashboard.plans[0].state} />
+                    <strong>
+                      {queue.loading
+                        ? 'Loading…'
+                        : queue.error
+                          ? 'Unavailable'
+                          : listedPlans.length}
+                    </strong>
+                  ) : state.data.plans[0] ? (
+                    <StatusBadge state={state.data.plans[0].state} />
                   ) : (
                     <strong>0</strong>
                   )}
@@ -180,40 +178,36 @@ export default function OverviewPage() {
                     </div>
                     <Link to="/history">View history</Link>
                   </div>
-                  {administrator && !state.data.queue ? (
+                  {administrator && queue.loading ? (
+                    <div className="skeleton" aria-label="Loading review queue" role="status">
+                      <span />
+                      <span />
+                    </div>
+                  ) : administrator && queue.error ? (
                     <div className="notice notice-error" role="alert">
                       The review queue could not be loaded, so plans awaiting a decision are not
                       shown.{' '}
-                      <button type="button" className="button button-quiet" onClick={state.reload}>
+                      <button type="button" className="button button-quiet" onClick={queue.reload}>
                         Try again
                       </button>
                     </div>
-                  ) : (administrator ? (state.data.queue ?? []) : state.data.dashboard.plans)
-                      .length ? (
+                  ) : listedPlans.length ? (
                     <div className="workspace-plan-list">
-                      {(administrator ? (state.data.queue ?? []) : state.data.dashboard.plans)
-                        .slice(0, 5)
-                        .map((plan) => (
-                          <Link
-                            className="workspace-plan-row"
-                            to={`/plans/${plan.id}`}
-                            key={plan.id}
-                          >
-                            <span className="plan-row-mark" aria-hidden="true">
-                              {administrator ? 'R' : 'P'}
-                            </span>
-                            <span className="plan-row-copy">
-                              <b>
-                                {plan.title ?? `Infrastructure plan, revision ${plan.revision}`}
-                              </b>
-                              <small>{`${'project_name' in plan && plan.project_name ? plan.project_name : 'Workspace plan'} · ${formatDate(plan.created_at)}`}</small>
-                            </span>
-                            <StatusBadge state={plan.state} />
-                            <span className="plan-row-arrow" aria-hidden="true">
-                              →
-                            </span>
-                          </Link>
-                        ))}
+                      {listedPlans.slice(0, 5).map((plan) => (
+                        <Link className="workspace-plan-row" to={`/plans/${plan.id}`} key={plan.id}>
+                          <span className="plan-row-mark" aria-hidden="true">
+                            {administrator ? 'R' : 'P'}
+                          </span>
+                          <span className="plan-row-copy">
+                            <b>{plan.title ?? `Infrastructure plan, revision ${plan.revision}`}</b>
+                            <small>{`${'project_name' in plan && plan.project_name ? plan.project_name : 'Workspace plan'} · ${formatDate(plan.created_at)}`}</small>
+                          </span>
+                          <StatusBadge state={plan.state} />
+                          <span className="plan-row-arrow" aria-hidden="true">
+                            →
+                          </span>
+                        </Link>
+                      ))}
                     </div>
                   ) : (
                     <EmptyState
@@ -240,7 +234,7 @@ export default function OverviewPage() {
                   <div className="readiness-list">
                     <Link to="/connections">
                       <span
-                        className={state.data.dashboard.cloud_connections.length ? 'ready' : ''}
+                        className={state.data.cloud_connections.length ? 'ready' : ''}
                         aria-hidden="true"
                       />
                       <span>
@@ -251,9 +245,7 @@ export default function OverviewPage() {
                     <Link to="/history">
                       <span
                         className={
-                          state.data.dashboard.projects.length || state.data.dashboard.plans.length
-                            ? 'ready'
-                            : ''
+                          state.data.projects.length || state.data.plans.length ? 'ready' : ''
                         }
                         aria-hidden="true"
                       />
@@ -264,7 +256,7 @@ export default function OverviewPage() {
                     </Link>
                     <Link to="/activity">
                       <span
-                        className={state.data.dashboard.recent_activity?.length ? 'ready' : ''}
+                        className={state.data.recent_activity?.length ? 'ready' : ''}
                         aria-hidden="true"
                       />
                       <span>

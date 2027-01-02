@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
-import type { AuditEvent } from '../api/contracts';
+import type { ApiClient } from '../api/client';
+import type { AuditEvent, WorkspaceActivity } from '../api/contracts';
 import { AsyncRegion } from '../components/AsyncRegion';
 import { EmptyState } from '../components/EmptyState';
 import { ProductVisual } from '../components/ProductVisual';
@@ -27,27 +28,46 @@ function activityEnvironment(event: AuditEvent) {
 
 type ActivityGroups = Record<string, Record<string, Record<string, AuditEvent[]>>>;
 
+// A long history does not fit in one response, so it loads a page at a time, newest first.
+const EVENTS_PER_PAGE = 100;
+
+function loadActivity(api: ApiClient, cursor: string | null, signal?: AbortSignal) {
+  const query = new URLSearchParams({ limit: String(EVENTS_PER_PAGE) });
+  if (cursor) query.set('cursor', cursor);
+  return api.request<WorkspaceActivity>(`/api/v1/workspace/activity?${query}`, { signal });
+}
+
 export default function ActivityPage() {
   const { api } = useAuth();
-  const state = useAsync(
-    (signal) => api.request<AuditEvent[]>('/api/v1/audit-evidence', { signal }),
-    [api],
+  const state = useAsync((signal) => loadActivity(api, null, signal), [api]);
+  const [older, setOlder] = useState<WorkspaceActivity[]>([]);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [olderError, setOlderError] = useState(false);
+  useEffect(() => {
+    setOlder([]);
+    setOlderError(false);
+  }, [state.data]);
+  const loaded = useMemo(
+    () => [...(state.data?.items ?? []), ...older.flatMap((page) => page.items)],
+    [older, state.data],
   );
+  const nextCursor = (older.at(-1) ?? state.data)?.next_cursor ?? null;
+  const remaining = Math.max(0, (state.data?.total ?? 0) - loaded.length);
   const [query, setQuery] = useState('');
   const [project, setProject] = useState('');
   const [environment, setEnvironment] = useState('');
   const [selected, setSelected] = useState<AuditEvent | null>(null);
   const projects = useMemo(
-    () => [...new Set((state.data ?? []).map(activityProject))].filter(Boolean),
-    [state.data],
+    () => [...new Set(loaded.map(activityProject))].filter(Boolean),
+    [loaded],
   );
   const environments = useMemo(
-    () => [...new Set((state.data ?? []).map(activityEnvironment))].filter(Boolean),
-    [state.data],
+    () => [...new Set(loaded.map(activityEnvironment))].filter(Boolean),
+    [loaded],
   );
   const events = useMemo(
     () =>
-      (state.data ?? []).filter(
+      loaded.filter(
         (event) =>
           `${event.action} ${activityProject(event)} ${activityEnvironment(event)}`
             .toLowerCase()
@@ -55,7 +75,7 @@ export default function ActivityPage() {
           (!project || activityProject(event) === project) &&
           (!environment || activityEnvironment(event) === environment),
       ),
-    [environment, project, query, state.data],
+    [environment, loaded, project, query],
   );
   const grouped = events.reduce<ActivityGroups>((result, event) => {
     const projectName = activityProject(event);
@@ -68,6 +88,19 @@ export default function ActivityPage() {
     (dayGroups[day] ??= []).push(event);
     return result;
   }, {});
+  async function loadOlder() {
+    setLoadingOlder(true);
+    setOlderError(false);
+    try {
+      const page = await loadActivity(api, nextCursor);
+      setOlder((current) => [...current, page]);
+    } catch {
+      setOlderError(true);
+    } finally {
+      setLoadingOlder(false);
+    }
+  }
+
   return (
     <div className="page">
       <div className="page-heading visual-page-heading">
@@ -186,6 +219,27 @@ export default function ActivityPage() {
             message="New governed actions will appear here."
           />
         )}
+        {olderError ? (
+          <p className="notice notice-error" role="alert">
+            Unable to load older activity. Try again.
+          </p>
+        ) : null}
+        {nextCursor ? (
+          <>
+            <button
+              className="button button-secondary"
+              type="button"
+              disabled={loadingOlder}
+              onClick={() => void loadOlder()}
+            >
+              {loadingOlder ? 'Loading…' : `Show older activity (${remaining} left)`}
+            </button>
+            <p className="muted">
+              Search, filters and the download cover the {loaded.length} newest events loaded so
+              far.
+            </p>
+          </>
+        ) : null}
       </AsyncRegion>
       {selected ? (
         <div className="drawer-backdrop" role="presentation" onMouseDown={() => setSelected(null)}>
