@@ -4599,6 +4599,15 @@ button.is-working:disabled {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.connected-app-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.permission-form {
+  flex: 1 1 100%;
+  min-width: 0;
+}
 .agent-app {
   padding: 12px 0;
   border-top: 1px solid var(--line);
