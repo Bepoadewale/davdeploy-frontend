@@ -14,7 +14,6 @@ import type {
   ProjectSummary,
 } from '../api/contracts';
 import { AsyncRegion } from '../components/AsyncRegion';
-import { StatusBadge } from '../components/StatusBadge';
 import { ProductVisual } from '../components/ProductVisual';
 import { connectionForPlanning } from './cloudConnectionChoice';
 import { useAsync } from '../hooks/useAsync';
@@ -397,9 +396,6 @@ export default function NewPlanPage() {
                 <div>
                   <h2>Code and AWS account</h2>
                 </div>
-                {state.data.github.execution ? (
-                  <StatusBadge state={state.data.github.execution} />
-                ) : null}
               </div>
               <div className="repository-source-switch" aria-label="Repository access method">
                 <button

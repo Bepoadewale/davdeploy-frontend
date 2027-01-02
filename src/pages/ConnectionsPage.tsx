@@ -246,7 +246,6 @@ export default function ConnectionsPage() {
                 <div>
                   <h2>GitHub</h2>
                 </div>
-                <StatusBadge state={state.data.github.execution} />
               </div>
               <p className="muted">Read-only access to your repositories.</p>
               {state.data.github.installations.length ? (

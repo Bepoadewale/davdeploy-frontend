@@ -8,10 +8,8 @@ describe('public search metadata', () => {
   it('keeps the initial home metadata accurate and canonical', () => {
     const document = readFileSync(resolve(root, 'index.html'), 'utf8');
 
-    expect(document).toContain('DavDeploy | Cloud decisions built on evidence');
-    expect(document).toContain(
-      'Plan, approve, deploy, and operate the simplest viable infrastructure in your cloud',
-    );
+    expect(document).toContain('DavDeploy | Deploy to your own AWS account');
+    expect(document).toContain('See the cost and every change before you approve.');
     expect(document).not.toContain('AWS is available now.');
     expect(document).toContain('https://davdeploy.tech/images/davdeploy-og-image-1200x630.jpg');
     expect(document).toContain('property="og:image:width" content="1200"');
