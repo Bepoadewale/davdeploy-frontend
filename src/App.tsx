@@ -22,6 +22,8 @@ const ActivityPage = lazy(() => import('./pages/ActivityPage'));
 const ConnectionsPage = lazy(() => import('./pages/ConnectionsPage'));
 const GitHubCallbackPage = lazy(() => import('./pages/GitHubCallbackPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const AgentsPage = lazy(() => import('./pages/AgentsPage'));
+const AuthorizePage = lazy(() => import('./pages/AuthorizePage'));
 const HelpPage = lazy(() => import('./pages/HelpPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
@@ -56,6 +58,7 @@ export default function App() {
           <Route path="/blog/:slug" element={<BlogPostPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/auth/callback" element={<AuthCallbackPage />} />
+          <Route path="/authorize" element={<AuthorizePage />} />
           <Route element={<ProtectedRoutes />}>
             <Route path="/overview" element={<OverviewPage />} />
             <Route path="/plans/new" element={<NewPlanPage />} />
@@ -64,6 +67,7 @@ export default function App() {
             <Route path="/activity" element={<ActivityPage />} />
             <Route path="/connections" element={<ConnectionsPage />} />
             <Route path="/connections/github/callback" element={<GitHubCallbackPage />} />
+            <Route path="/agents" element={<AgentsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/help" element={<HelpPage />} />
             <Route path="/blog/manage" element={<BlogManagePage />} />

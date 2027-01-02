@@ -119,6 +119,17 @@ const reads: Record<string, unknown> = {
     data_lifecycle: [{ id: 'export-1', request_type: 'EXPORT', state: 'READY' }],
     support_tickets: [],
   },
+  '/api/v1/agent-access/connections': [
+    {
+      id: 'grant-1',
+      name: 'Claude',
+      host: 'claude.ai',
+      scopes: [{ name: 'davdeploy:read', text: 'See your projects, plans, costs and logs' }],
+      connected_at: '2027-01-02T10:00:00',
+      last_used_at: null,
+      expires_at: '2027-04-02T10:00:00',
+    },
+  ],
   '/api/v1/github/connection': {
     execution: 'LIVE_READ_ONLY',
     installations: [],
@@ -309,6 +320,50 @@ test('every settings action shows progress', async ({ page }) => {
   await page.getByLabel('Role for dev@example.com').selectOption('operator');
   await expect(page.getByRole('progressbar', { name: 'Saving' })).toBeVisible();
   await expect(page.locator('button.is-working')).toHaveCount(0);
+});
+
+test('connected apps fit a phone, and disconnecting shows progress', async ({ page }) => {
+  await serve(page);
+  await open(page, '/agents');
+  const disconnect = page.getByRole('button', { name: 'Disconnect Claude' });
+  await expect(disconnect).toBeVisible();
+  for (const app of await page.locator('.agent-app summary').all()) await app.click();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.screen.width),
+  ).toBeLessThanOrEqual(0);
+  await fills(page, disconnect);
+});
+
+test('an app that asks for access is answered after signing in', async ({ page }) => {
+  await serve(page, {
+    'POST /api/v1/agent-access/requests': {
+      client_name: 'Example app',
+      client_host: null,
+      first_party: false,
+      returns_to: 'app.example.com',
+      returns_to_this_computer: false,
+      days: 90,
+      scopes: [
+        { name: 'davdeploy:read', text: 'See your projects', requested: true, required: true },
+        { name: 'davdeploy:plan', text: 'Create plans', requested: true, required: false },
+        { name: 'davdeploy:deploy', text: 'Deploy', requested: true, required: false },
+      ],
+    },
+    'POST /api/v1/agent-access/decisions': { redirect_to: 'https://app.example.com/cb?code=one' },
+  });
+  await page.route('https://app.example.com/**', (route) => route.fulfill({ body: 'The app' }));
+  await page.goto('/authorize?client_id=reg_x&response_type=code&state=s%26t');
+  await page.getByRole('button', { name: 'Administrator' }).click();
+  await expect(page).toHaveURL(/\/authorize\?client_id=reg_x&response_type=code&state=s%26t$/);
+  await expect(page.getByRole('heading', { name: 'Let Example app use DavDeploy?' })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Deploy' })).not.toBeChecked();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.screen.width),
+  ).toBeLessThanOrEqual(0);
+  const allow = page.getByRole('button', { name: 'Allow', exact: true });
+  await allow.click();
+  await expect(allow).toHaveAttribute('aria-busy', 'true');
+  await expect(page).toHaveURL('https://app.example.com/cb?code=one');
 });
 
 test('every connection action shows progress', async ({ page }) => {

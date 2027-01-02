@@ -4502,3 +4502,130 @@ button.is-working:disabled {
   font-size: 0.9rem;
   opacity: 0.75;
 }
+
+/* Approving an app, and the Agents and CLI page. */
+.authorize-page .auth-card {
+  gap: 14px;
+  width: min(560px, 100%);
+  padding: clamp(24px, 5vw, 40px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.authorize-page .auth-card .brand {
+  display: inline-flex;
+  margin-bottom: 4px;
+}
+.authorize-page h1,
+.authorize-page p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.authorize-page h1 {
+  font-size: clamp(24px, 5vw, 30px);
+}
+.authorize-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 16px;
+  margin: 14px 0;
+}
+.authorize-facts dt {
+  color: var(--muted);
+}
+.authorize-facts dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.authorize-scopes {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0;
+  padding: 0;
+  border: 0;
+}
+.authorize-scopes legend {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.authorize-scopes label {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  font-weight: 400;
+  font-size: 15px;
+  letter-spacing: 0;
+  line-height: 1.5;
+}
+.authorize-scopes input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 2px 0 0;
+}
+.authorize-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+.agents-page {
+  display: grid;
+  gap: 18px;
+}
+.agents-page > * {
+  min-width: 0;
+}
+.connected-apps {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.connected-apps li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.connected-apps li > div:first-child {
+  display: grid;
+  flex: 1 1 260px;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.agent-app {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.agent-app summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.agent-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 8px 0 14px;
+}
+.agent-code pre {
+  flex: 1 1 260px;
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
+  overflow-x: auto;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.agent-code code {
+  padding: 0;
+  background: none;
+  border: 0;
+}

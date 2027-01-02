@@ -3,6 +3,7 @@ import { WaitProgress } from '../components/Progress';
 import QRCode from 'qrcode';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import { afterSignIn } from '../auth/pendingApproval';
 import {
   beginTotpEnrollment,
   type EmailOtpChallenge,
@@ -82,7 +83,7 @@ export default function LoginPage() {
       .then(setTotpQrCode)
       .catch(() => setTotpQrCode(''));
   }, [email, totpSecret]);
-  if (profile) return <Navigate to="/overview" replace />;
+  if (profile) return <Navigate to={afterSignIn()} replace />;
 
   /** Run one sign-in step and say what is being waited for. */
   async function during(label: string, step: () => Promise<void>) {

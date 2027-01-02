@@ -60,6 +60,15 @@ const primary = [
       </Icon>
     ),
   },
+  {
+    to: '/agents',
+    label: 'Agents and CLI',
+    icon: (
+      <Icon>
+        <path d="M4 5h16v14H4zM8 10l3 2.5L8 15M13 15h3" />
+      </Icon>
+    ),
+  },
 ];
 
 export function AppShell() {
