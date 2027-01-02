@@ -2,7 +2,7 @@ import { Suspense, type ReactNode, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import BrandMark from '../components/BrandMark';
-import { PageLoading } from '../components/Progress';
+import { ActionButton, PageLoading } from '../components/Progress';
 import { publicConfigurationIssues } from '../config';
 import { useAsync } from '../hooks/useAsync';
 
@@ -65,6 +65,7 @@ const primary = [
 export function AppShell() {
   const { api, profile, signOut } = useAuth();
   const location = useLocation();
+  const [signingOut, setSigningOut] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const issues = publicConfigurationIssues();
   const blogAuthorAccess = useAsync(
@@ -170,9 +171,18 @@ export function AppShell() {
           <Link className="button button-quiet" to="/" onClick={() => setMenuOpen(false)}>
             Visit public site
           </Link>
-          <button type="button" className="button button-quiet" onClick={() => void signOut()}>
+          <ActionButton
+            type="button"
+            className="button button-quiet"
+            busy={signingOut}
+            halfLife={1}
+            onClick={() => {
+              setSigningOut(true);
+              void signOut().finally(() => setSigningOut(false));
+            }}
+          >
             Sign out
-          </button>
+          </ActionButton>
         </div>
       </aside>
       <main id="main-content" className="main-content">
