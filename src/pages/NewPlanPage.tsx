@@ -77,7 +77,7 @@ function explainPlanningFailure(reason: unknown, budget: string): PlanningFeedba
         : 'Wait for the retry period shown by the API, then try again. ';
     return {
       title: 'Plan generation is temporarily limited.',
-      message: `${limit}${retry}This request did not deploy or change your AWS infrastructure.`,
+      message: `${limit}${retry}Nothing changed in AWS.`,
     };
   }
   if (technicalDetail.includes('connections are coming soon')) {
@@ -90,7 +90,7 @@ function explainPlanningFailure(reason: unknown, budget: string): PlanningFeedba
   if (technicalDetail.includes('Connect Account')) {
     return {
       title: 'Finish AWS setup first.',
-      message: 'Select Connect Account, complete the AWS review, then return to create this plan.',
+      message: 'Select Connect Account, finish in AWS, then come back.',
       technicalDetail,
     };
   }
@@ -111,9 +111,8 @@ function explainPlanningFailure(reason: unknown, budget: string): PlanningFeedba
   }
   if (technicalDetail.includes('cannot answer general questions')) {
     return {
-      title: "This request is outside DavDeploy's scope.",
-      message:
-        'DavDeploy plans infrastructure for software workloads, not general questions or investment advice. Describe the application or workload you want to deploy.',
+      title: 'This is not something DavDeploy can plan.',
+      message: 'Describe the app you want to deploy.',
     };
   }
   return {
@@ -260,7 +259,7 @@ export default function NewPlanPage() {
     if (!/^\d{12}$/.test(form.cloudAccountId)) {
       setError({
         title: 'Enter a 12-digit AWS account ID.',
-        message: 'Use the account where you want DavDeploy to plan the deployment.',
+        message: 'Use the account you want to deploy to.',
       });
       return;
     }
@@ -276,15 +275,11 @@ export default function NewPlanPage() {
       const selectedRepository =
         repositorySource === 'public' ? publicRepository?.html_url : form.repository;
       if (!/^\d{12}$/.test(form.cloudAccountId))
-        throw new Error('Enter the 12-digit AWS account ID where you want this plan to run.');
-      if (!selectedCloudConnection)
-        throw new Error(
-          'Connect Account for this AWS account and complete verification before creating a targeted plan.',
-        );
-      if (!selectedRepository || !form.branch)
-        throw new Error('Choose an authorized repository and branch.');
+        throw new Error('Enter the 12-digit AWS account ID.');
+      if (!selectedCloudConnection) throw new Error('Connect and verify this AWS account first.');
+      if (!selectedRepository || !form.branch) throw new Error('Choose a repository and branch.');
       if (form.prompt.trim().length < 20)
-        throw new Error('Describe the intended outcome in at least 20 characters.');
+        throw new Error('Describe your app in at least 20 characters.');
       const averageRps = Number(form.averageRps);
       const peakRps = averageRps * Number(form.peakMultiplier);
       if (!averageRps || !peakRps)
@@ -366,7 +361,7 @@ export default function NewPlanPage() {
         method: 'POST',
         retrySafe: false,
       });
-      setStep({ label: 'Creating immutable customer review…', from: 90, to: 100, halfLife: 2 });
+      setStep({ label: 'Creating the plan for review…', from: 90, to: 100, halfLife: 2 });
       const review = await api.request<CustomerPlanRevision>(
         `/api/v1/deployment-plans/${plan.id}/customer-review`,
         { method: 'POST', retrySafe: false },
@@ -384,14 +379,10 @@ export default function NewPlanPage() {
     <div className="page narrow-page">
       <div className="page-heading visual-page-heading">
         <div>
-          <p className="eyebrow">New infrastructure plan</p>
-          <h1>Start with the outcome.</h1>
-          <p>Describe the outcome. Review the architecture before anything changes.</p>
+          <h1>New plan</h1>
+          <p>Nothing changes in AWS until you approve and deploy.</p>
         </div>
         <ProductVisual kind="plan" />
-        <span className="mode-pill">
-          <i /> Plan before change
-        </span>
       </div>
       <AsyncRegion
         loading={state.loading}
@@ -404,8 +395,7 @@ export default function NewPlanPage() {
             <section className="panel">
               <div className="section-heading">
                 <div>
-                  <p className="eyebrow">01 · Evidence</p>
-                  <h2>Source and target</h2>
+                  <h2>Code and AWS account</h2>
                 </div>
                 {state.data.github.execution ? (
                   <StatusBadge state={state.data.github.execution} />
@@ -454,10 +444,9 @@ export default function NewPlanPage() {
                     minLength={3}
                     maxLength={64}
                     pattern="[A-Za-z0-9][A-Za-z0-9 .,'()&-]{2,63}"
-                    aria-describedby="project-name-help"
+
                     required
                   />
-                  <small id="project-name-help">Use a name your team will recognise.</small>
                 </div>
                 {repositorySource === 'authorized' ? (
                   <label>
@@ -506,7 +495,7 @@ export default function NewPlanPage() {
                     <small>
                       {publicRepository
                         ? `${publicRepository.full_name} verified read-only`
-                        : 'Only public metadata and bounded manifest files are read.'}
+                        : 'Only public project files are read.'}
                     </small>
                   </div>
                 )}
@@ -548,9 +537,7 @@ export default function NewPlanPage() {
                       {selectedCloudConnection ? 'AWS account verified' : 'Connect Account'}
                     </button>
                     <small>
-                      {selectedCloudConnection
-                        ? 'This account is ready for planning.'
-                        : 'DavDeploy never asks your browser for cloud credentials.'}
+                      {selectedCloudConnection ? 'Ready.' : 'We never ask for AWS keys.'}
                     </small>
                   </div>
                 </div>
@@ -559,12 +546,11 @@ export default function NewPlanPage() {
             <section className="panel">
               <div className="section-heading">
                 <div>
-                  <p className="eyebrow">02 · Customer intent</p>
-                  <h2>What should DavDeploy plan?</h2>
+                  <h2>What should it do?</h2>
                 </div>
               </div>
               <label>
-                Desired outcome
+                Description
                 <textarea
                   rows={7}
                   value={form.prompt}
@@ -578,9 +564,8 @@ export default function NewPlanPage() {
               >
                 <div className="section-heading compact-section-heading">
                   <div>
-                    <p className="eyebrow">Required planning inputs</p>
-                    <h3 id="planning-requirements-heading">Choose the closest fit</h3>
-                    <small>Estimates are enough. DavDeploy uses them to avoid overbuilding.</small>
+                    <h3 id="planning-requirements-heading">Requirements</h3>
+                    <small>Estimates are fine.</small>
                   </div>
                 </div>
                 <div className="form-grid three">
@@ -632,8 +617,7 @@ export default function NewPlanPage() {
                       aria-describedby="spend-alert-help"
                     />
                     <small id="spend-alert-help" className="muted">
-                      AWS emails these addresses at 50%, 75%, 90% and 100% of the monthly budget,
-                      and if spend is forecast to pass it. Leave empty for no alerts.
+                      AWS emails them at 50%, 75%, 90% and 100% of the budget. Optional.
                     </small>
                   </label>
                   <label>
@@ -688,7 +672,6 @@ export default function NewPlanPage() {
                       <option value="100">Busy product</option>
                       <option value="500">Large-scale product</option>
                     </select>
-                    <small>No traffic forecast is required. Choose the closest stage.</small>
                   </label>
                   <label>
                     Peak pattern
@@ -702,7 +685,6 @@ export default function NewPlanPage() {
                       <option value="8">Campaigns or sharp spikes</option>
                       <option value="12">Highly unpredictable traffic</option>
                     </select>
-                    <small>DavDeploy converts this into safe capacity assumptions.</small>
                   </label>
                 </div>
               </section>
@@ -733,9 +715,9 @@ export default function NewPlanPage() {
             ) : null}
             <div className="form-actions">
               <button className="button button-primary" type="submit" disabled={busy}>
-                {busy ? 'Building review…' : 'Analyze and create plan'}
+                {busy ? 'Creating plan…' : 'Create plan'}
               </button>
-              <span>Creates a draft review record. No cloud resources are created.</span>
+              <span>Creates a draft. Nothing is deployed.</span>
             </div>
           </form>
         ) : null}

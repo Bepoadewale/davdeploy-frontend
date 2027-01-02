@@ -12,39 +12,39 @@ describe('public product overview', () => {
       </MemoryRouter>,
     );
     expect(
-      screen.getByRole('heading', { name: /plan an AWS deployment in your own account/i }),
+      screen.getByRole('heading', { name: /deploy to your own AWS account/i }),
     ).toBeInTheDocument();
     expect(screen.queryByText('Write what you need. We build the path.')).not.toBeInTheDocument();
     expect(
       screen.getByRole('figure', { name: /illustrative davdeploy decision brief/i }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Recommended approach')).toBeInTheDocument();
-    expect(screen.getByText('Four clear steps')).toBeInTheDocument();
-    expect(screen.getByText(/AWS deployments for small software teams/i)).toBeInTheDocument();
-    expect(screen.getByText(/prepare an AWS deployment in their own account/i)).toBeInTheDocument();
+    expect(screen.getByText('Example')).toBeInTheDocument();
+    expect(screen.getByText('How it works')).toBeInTheDocument();
+    expect(screen.getByText(/for small software teams/i)).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: /founders and product teams making cloud decisions/i }),
+      screen.getByText(/see the cost and every change before you approve/i),
     ).toBeInTheDocument();
-    expect(screen.getByText('Customer-cloud')).toBeInTheDocument();
-    expect(screen.getByText('AWS-first')).toBeInTheDocument();
+
+    expect(screen.getByText('Your AWS account')).toBeInTheDocument();
+    expect(screen.getByText('You approve every change')).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: /plan an AWS deployment in your own account/i }),
+      screen.getByRole('heading', { name: /deploy to your own AWS account/i }),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /start your free trial/i })).toHaveAttribute(
       'href',
       '/login?mode=create-account',
     );
-    expect(screen.getByText(/connect your AWS account in the browser/i)).toBeInTheDocument();
+    expect(screen.getByText(/your repository and AWS account/i)).toBeInTheDocument();
     expect(screen.getAllByText(/AWS/i).length).toBeGreaterThan(0);
     expect(screen.queryByText(/customers trust/i)).not.toBeInTheDocument();
-    for (const link of screen.getAllByRole('link', { name: /workspace sign in/i })) {
+    for (const link of screen.getAllByRole('link', { name: /^sign in/i })) {
       expect(link).toHaveAttribute('href', '/overview');
     }
     expect(screen.queryByRole('link', { name: /see the product/i })).not.toBeInTheDocument();
-    expect(screen.getByText('Cost is more than compute.')).toBeInTheDocument();
-    expect(screen.getByText('AI proposes. Humans approve.')).toBeInTheDocument();
-    expect(screen.getByText('Your application stays in your account.')).toBeInTheDocument();
-    expect(screen.getByText(/approval records a decision/i)).toBeInTheDocument();
+    expect(screen.getByText('Know the cost first')).toBeInTheDocument();
+    expect(screen.getByText('AI plans. You approve.')).toBeInTheDocument();
+    expect(screen.getByText(/run in your AWS account, and stay there/)).toBeInTheDocument();
+    expect(screen.getByText(/AI can never approve a plan/i)).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /pause architecture illustration/i }),
     ).toBeInTheDocument();

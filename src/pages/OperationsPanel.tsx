@@ -216,8 +216,7 @@ export function OperationsPanel({ projectId, api }: { projectId: string; api: Ap
                   Roll back to the previous healthy deploy
                 </ActionButton>
                 <small className="muted">
-                  DavDeploy plans that deploy&rsquo;s build and settings again. You review and
-                  approve the plan before anything changes.
+                  Creates a plan to restore it. Nothing changes until you approve.
                 </small>
                 {rollback.error ? (
                   <div className="notice notice-error" role="alert">

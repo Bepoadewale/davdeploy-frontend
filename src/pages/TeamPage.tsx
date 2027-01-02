@@ -6,8 +6,7 @@ import { usePublicMetadata } from '../hooks/usePublicMetadata';
 export default function TeamPage() {
   usePublicMetadata({
     title: 'Team | DavDeploy',
-    description:
-      'Meet Adewale Ayeni-Bepo, founder of DavDeploy, an evidence-led cloud infrastructure platform.',
+    description: 'Meet Adewale Ayeni-Bepo, founder of DavDeploy.',
     path: '/team',
   });
 
@@ -24,8 +23,7 @@ export default function TeamPage() {
       </header>
 
       <article className="ac3-editorial" aria-labelledby="team-heading">
-        <p className="ac3-eyebrow">The team</p>
-        <h1 id="team-heading">Meet the founder.</h1>
+        <h1 id="team-heading">Meet the founder</h1>
         <div className="ac3-founder-profile">
           <img
             className="ac3-founder-portrait"
@@ -36,17 +34,13 @@ export default function TeamPage() {
           />
           <div className="ac3-founder-copy">
             <h2>Adewale Ayeni-Bepo</h2>
-            <p className="ac3-founder-role">Founder, DavDeploy</p>
+            <p className="ac3-founder-role">Founder</p>
             <p>
-              Adewale is a cloud and platform engineer focused on practical infrastructure that
-              helps teams move with confidence. His work spans cloud architecture, Kubernetes and
-              containers, Terraform and infrastructure as code, CI/CD, automation, reliability,
-              monitoring, security, cloud cost optimisation, and practical AI-assisted engineering.
+              Adewale is a cloud and platform engineer. His work covers AWS, Kubernetes, Terraform,
+              CI/CD, security and cloud cost.
             </p>
             <p>
-              DavDeploy grew from that work: a belief that deploying and managing cloud
-              infrastructure should not require unnecessary cost, complexity, or operational
-              overhead. The goal is to give builders clearer choices and controlled paths forward.
+              He built DavDeploy so small teams can use AWS without the usual cost and complexity.
             </p>
             <div className="ac3-founder-contact">
               <a href="mailto:bepoadewale@davdeploy.tech">bepoadewale@davdeploy.tech</a>
@@ -60,23 +54,6 @@ export default function TeamPage() {
             </div>
           </div>
         </div>
-        <section className="ac3-team-feature" aria-labelledby="engineering-heading">
-          <div>
-            <h2 id="engineering-heading">Built from practical cloud engineering.</h2>
-            <p>
-              DavDeploy grows from a simple principle: infrastructure should fit the product, its
-              operating constraints, and the people responsible for it.
-            </p>
-          </div>
-          <img
-            src="/media/davdeploy/team-engineering-origin.webp"
-            width="1376"
-            height="768"
-            loading="lazy"
-            decoding="async"
-            alt="Illustration of practical cloud engineering and infrastructure decisions"
-          />
-        </section>
       </article>
       <PublicFooter />
     </main>

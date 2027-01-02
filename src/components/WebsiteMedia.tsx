@@ -82,6 +82,7 @@ export default function WebsiteMedia({
         className="website-media-control"
         type="button"
         aria-pressed={motionEnabled}
+        aria-label={motionEnabled ? `Pause ${label}` : `Play ${label}`}
         onClick={() => {
           if (motionEnabled) {
             setPausedByVisitor(true);
@@ -91,7 +92,7 @@ export default function WebsiteMedia({
           }
         }}
       >
-        {motionEnabled ? `Pause ${label}` : `Play ${label}`}
+        {motionEnabled ? 'Pause' : 'Play'}{' '}
       </button>
     </div>
   );

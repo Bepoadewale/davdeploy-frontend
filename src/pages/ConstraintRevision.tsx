@@ -112,8 +112,8 @@ export function ConstraintRevision({ review, api }: { review: CustomerPlanRevisi
       <form className="constraint-revision-form" onSubmit={(event) => void submit(event)}>
         <p className="muted">
           {review.state === 'APPROVED' || review.state === 'SELF_APPROVED'
-            ? 'Saving creates a new draft revision of this approved plan. Anything deployed from this plan stays as it is until the new revision is approved, planned and deployed.'
-            : 'Saving creates a new draft revision of this plan for review. It does not deploy anything.'}
+            ? 'Creates a new draft. What is deployed stays as it is until you approve and deploy the draft.'
+            : 'Creates a new draft. Nothing is deployed.'}
         </p>
         <label>
           Monthly budget (USD)
@@ -166,8 +166,7 @@ export function ConstraintRevision({ review, api }: { review: CustomerPlanRevisi
               onChange={(event) => setCustomDomain(event.target.value)}
             />
             <span className="muted">
-              After the next deploy, DavDeploy shows two DNS records to add at your DNS provider. It
-              is served at this hostname once they resolve and you deploy again.
+              After the next deploy, add the two DNS records shown, then deploy again.
             </span>
           </label>
         ) : null}
@@ -183,9 +182,8 @@ export function ConstraintRevision({ review, api }: { review: CustomerPlanRevisi
               ))}
             </select>
             <span className="muted">
-              The API&apos;s function may invoke only this model, and its code reads the model id
-              from BEDROCK_MODEL_ID. Amazon Bedrock bills model use per token; it is not in the
-              monthly estimate.
+              Your code reads the model from BEDROCK_MODEL_ID. AWS bills it per token, on top of the
+              estimate.
             </span>
           </label>
         ) : null}
@@ -195,7 +193,7 @@ export function ConstraintRevision({ review, api }: { review: CustomerPlanRevisi
           </div>
         ) : null}
         <ActionButton className="button button-primary" type="submit" busy={busy}>
-          Create revised draft with these requirements
+          Save as new draft
         </ActionButton>
       </form>
     </details>

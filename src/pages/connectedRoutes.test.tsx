@@ -81,7 +81,9 @@ describe('authenticated connected-route acceptance', () => {
         'noopener,noreferrer',
       ),
     );
-    expect(await screen.findByText(/aws opened one stack to review/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/create the stack in AWS, then verify it here/i),
+    ).toBeInTheDocument();
     expect(state.api.request).toHaveBeenCalledWith(
       expect.stringMatching(/\/aws-quick-create$/),
       expect.objectContaining({
@@ -115,7 +117,7 @@ describe('authenticated connected-route acceptance', () => {
       </MemoryRouter>,
     );
 
-    await screen.findByText('Customer-owned environments');
+    await screen.findByText('AWS accounts');
     expect(screen.queryByText(/AdministratorAccess/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /deployment pilot/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Read-only access/ })).toBeInTheDocument();
@@ -154,7 +156,7 @@ describe('authenticated connected-route acceptance', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText(/installed with this connection/i)).toBeInTheDocument();
+    expect(await screen.findByText(/applies only plans you approve/i)).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: /set up or update deploy role/i }),
     ).not.toBeInTheDocument();
@@ -183,7 +185,7 @@ describe('authenticated connected-route acceptance', () => {
       </MemoryRouter>,
     );
 
-    await screen.findByText('Customer-owned environments');
+    await screen.findByText('AWS accounts');
     expect(screen.queryByRole('button', { name: 'Set up plan-only role' })).not.toBeInTheDocument();
   });
 
@@ -217,7 +219,7 @@ describe('authenticated connected-route acceptance', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Role trust needs the external ID.');
   });
 
-  it('lets only a workspace administrator set up and verify an eligible plan-only role', async () => {
+  it('lets only an administrator set up and verify an eligible plan-only role', async () => {
     state.profile.user.role = 'administrator';
     let connectionReads = 0;
     state.api.request.mockImplementation((path: string, options?: { method?: string }) => {
@@ -643,8 +645,10 @@ describe('authenticated connected-route acceptance', () => {
 
     expect(await screen.findByText('Production account')).toBeInTheDocument();
     expect(
-      screen.getByText(/Tear down active deployments first, then remove the customer role stack/i),
+      screen.getByText(
+        /tear down active deployments.*delete the DavDeploy stack in CloudFormation/i,
+      ),
     ).toBeInTheDocument();
-    expect(screen.getByText(/uninstalling the DavDeploy app in GitHub/i)).toBeInTheDocument();
+    expect(screen.getByText(/uninstall the DavDeploy app in GitHub/i)).toBeInTheDocument();
   });
 });

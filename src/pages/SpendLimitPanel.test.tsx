@@ -81,7 +81,7 @@ describe('spend limit panel', () => {
     expect(
       screen.getByText(/Source: AWS Budgets calculated spend; period: current month/),
     ).toBeInTheDocument();
-    expect(screen.getByText(/not an exact bill for this plan/i)).toBeInTheDocument();
+    expect(screen.getByText(/not an exact bill/i)).toBeInTheDocument();
     // Only an administrator changes the limit.
     expect(screen.queryByRole('button', { name: 'Change' })).not.toBeInTheDocument();
   });
@@ -99,7 +99,7 @@ describe('spend limit panel', () => {
       />,
     );
     expect(await screen.findAllByText('Not reported yet')).toHaveLength(2);
-    expect(screen.getByText(/unavailable instead of treating it as \$0/i)).toBeInTheDocument();
+    expect(screen.getByText(/has not reported this month/i)).toBeInTheDocument();
   });
 
   it('lets an administrator set a limit and the addresses AWS emails', async () => {

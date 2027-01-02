@@ -29,10 +29,8 @@ describe('public blog', () => {
         <BlogPage />
       </MemoryRouter>,
     );
-    expect(
-      screen.getByRole('heading', { name: /notes for clearer cloud decisions/i }),
-    ).toBeInTheDocument();
-    expect(await screen.findByText(/first davdeploy note is on its way/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Blog' })).toBeInTheDocument();
+    expect(await screen.findByText(/no posts yet/i)).toBeInTheDocument();
     expect(document.title).toBe('Blog | DavDeploy');
     expect(mocks.request).not.toHaveBeenCalledWith('/api/v1/blog/author-access', expect.anything());
   });
@@ -62,7 +60,7 @@ describe('public blog', () => {
       </MemoryRouter>,
     );
 
-    await screen.findByText(/first davdeploy note is on its way/i);
+    await screen.findByText(/no posts yet/i);
     expect(screen.queryByRole('link', { name: 'Write a post' })).not.toBeInTheDocument();
   });
 });

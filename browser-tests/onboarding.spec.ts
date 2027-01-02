@@ -76,18 +76,14 @@ test.beforeEach(async ({ page }) => {
 
 test('public Team and About pages remain available without workspace sign-in', async ({ page }) => {
   await page.goto('/team');
-  await expect(page.getByRole('heading', { name: 'Meet the founder.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Meet the founder' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Adewale Ayeni-Bepo' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'About Us' })).toHaveAttribute('href', '/about');
 
   await page.goto('/about');
-  await expect(
-    page.getByRole('heading', { name: 'Clearer infrastructure choices.' }),
-  ).toBeVisible();
-  await expect(
-    page.getByText(/AWS is DavDeploy's initial implemented cloud provider/i),
-  ).toBeVisible();
-  await expect(page.getByText('They are not available today.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'About DavDeploy' })).toBeVisible();
+  await expect(page.getByText('AWS only, for now')).toBeVisible();
+  await expect(page.getByText('Other clouds may follow.')).toBeVisible();
 });
 
 test('public homepage serves official local brand media at desktop and mobile widths', async ({
@@ -105,14 +101,14 @@ test('public homepage serves official local brand media at desktop and mobile wi
     '/media/davdeploy/hero-idea-to-architecture.mp4',
   );
   await expect(page.getByRole('button', { name: /architecture illustration/i })).toBeVisible();
-  await expect(page.getByText('Cost is more than compute.')).toBeVisible();
+  await expect(page.getByText('Know the cost first')).toBeVisible();
 });
 
 async function signInToFixtureWorkspace(page: Page, role: 'Developer' | 'Administrator') {
   await page.goto('/login');
   await page.getByRole('button', { name: role }).click();
   await expect(page).toHaveURL(/\/overview$/);
-  await expect(page.getByRole('heading', { name: 'Start with a clear cloud plan.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Create your first plan' })).toBeVisible();
 }
 
 async function navigateWorkspace(page: Page, path: '/connections' | '/plans/new') {
@@ -125,14 +121,14 @@ async function navigateWorkspace(page: Page, path: '/connections' | '/plans/new'
 test('local fixture sign-in reaches the first-plan workspace state', async ({ page }) => {
   await signInToFixtureWorkspace(page, 'Developer');
 
-  await expect(page.getByRole('heading', { name: 'Start with a clear cloud plan.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Create your first plan' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Start setup' })).toHaveAttribute(
     'href',
     '/plans/new',
   );
   await expect(page.getByRole('list', { name: 'First deployment setup' })).toBeVisible();
   await expect(page.getByText('Connect your AWS account', { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'AWS connection steps' })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'connect AWS' })).toHaveAttribute(
     'href',
     '/connections',
   );
@@ -189,7 +185,7 @@ test('first-plan guide marks AWS verification only from backend connection state
   await signInToFixtureWorkspace(page, 'Developer');
 
   await expect(page.getByText('AWS account verified')).toBeVisible();
-  await expect(page.getByText(/plan and deploy roles are reviewed separately/i)).toBeVisible();
+  await expect(page.getByText(/see role status on connections/i)).toBeVisible();
   await expect(page.getByRole('link', { name: 'View', exact: true })).toHaveAttribute(
     'href',
     '/connections',
@@ -239,7 +235,7 @@ test('AWS connection setup offers one bounded stack and never administrator acce
   await signInToFixtureWorkspace(page, 'Administrator');
   await navigateWorkspace(page, '/connections');
 
-  await expect(page.getByRole('heading', { name: 'Customer-owned environments' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'AWS accounts' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Attach an existing role/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Read-only access/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Plan and deploy/ })).toBeVisible();
@@ -253,13 +249,11 @@ test('plan setup keeps provider limits and input errors in plain English', async
   await signInToFixtureWorkspace(page, 'Developer');
   await navigateWorkspace(page, '/plans/new');
 
-  await expect(page.getByRole('heading', { name: 'Start with the outcome.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'New plan' })).toBeVisible();
   await expect(page.getByLabel('AWS account ID')).toBeVisible();
   await expect(page.getByLabel('Cloud provider')).toHaveCount(0);
   await page.getByLabel('AWS account ID').fill('12345678901');
-  await expect(
-    page.getByText(/DavDeploy never asks your browser for cloud credentials/i),
-  ).toBeVisible();
+  await expect(page.getByText(/we never ask for AWS keys/i)).toBeVisible();
 });
 
 test('approved plan leads with current status and keeps future stages collapsed', async ({
@@ -301,8 +295,7 @@ test('approved plan leads with current status and keeps future stages collapsed'
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
 
-  await expect(page.getByText('Current status')).toBeVisible();
-  await expect(page.getByText('Plan created; costed review is still needed')).toBeVisible();
+  await expect(page.getByText('Terraform plan ready for review')).toBeVisible();
   const stageDetails = page.locator('.deployment-details');
   await expect(stageDetails).not.toHaveAttribute('open', '');
   await expect(stageDetails.getByRole('list', { name: 'Deployment progress' })).toBeHidden();
@@ -319,9 +312,9 @@ test('mobile navigation keeps support and product boundaries reachable', async (
   test.skip(testInfo.project.name !== 'mobile', 'mobile-only navigation contract');
   await signInToFixtureWorkspace(page, 'Developer');
   await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('link', { name: 'Help and updates' }).click();
+  await page.getByRole('link', { name: 'Help' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Plan. Approve. Prepare.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Help' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Contact support' })).toHaveAttribute(
     'href',
     'mailto:support@davdeploy.tech',
@@ -478,7 +471,7 @@ test('an administrator approves, deploys and then plans a teardown from the plan
       path: `${process.env.SCREENSHOT_DIR}/deployed-${test.info().project.name}.png`,
     });
   await actions.getByRole('button', { name: 'Plan teardown' }).click();
-  await expect(page.getByText('Teardown planning is in progress')).toBeVisible();
+  await expect(page.getByText('Teardown planning in progress')).toBeVisible();
 });
 
 test('a database teardown keeps its final snapshot unless the administrator chooses otherwise', async ({

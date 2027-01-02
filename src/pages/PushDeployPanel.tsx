@@ -85,8 +85,8 @@ export function PushDeployPanel({
               <>
                 <p>
                   {detail.auto_apply
-                    ? 'A push that only changes the image or settings deploys under the standing approval. Any other change waits for approval.'
-                    : 'Each push is packaged and planned, then waits for approval.'}
+                    ? 'Code and settings changes deploy by themselves. Anything else waits for approval.'
+                    : 'Each push is planned, then waits for approval.'}
                 </p>
                 <dl className="push-deploy-webhook">
                   <div>
@@ -104,10 +104,7 @@ export function PushDeployPanel({
                 </dl>
               </>
             ) : (
-              <p className="muted">
-                Packages, plans and, with your standing approval, deploys each push to the deployed
-                branch.
-              </p>
+              <p className="muted">Plans each push to the deployed branch.</p>
             )}
             {secret ? (
               <div className="notice" role="status">
@@ -131,7 +128,7 @@ export function PushDeployPanel({
                       void change('PUT', { auto_apply: event.target.checked });
                     }}
                   />{' '}
-                  Deploy image and settings changes without asking (my standing approval)
+                  Deploy code and settings changes without asking me
                 </label>
                 {approval.progress ? (
                   <ProgressBar label="Saving…" progress={approval.progress} />

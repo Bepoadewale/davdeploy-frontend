@@ -89,8 +89,8 @@ export default function ConnectionsPage() {
       window.open(setup.quick_create_url, '_blank', 'noopener,noreferrer');
       setMessage(
         accessMode === 'connect'
-          ? 'AWS opened one stack to review: read-only discovery, planning, and a deploy role for plans you approve. Create it, then return and verify here.'
-          : 'AWS opened a review page for a read-only discovery role. No workload resources were requested.',
+          ? 'Create the stack in AWS, then verify it here.'
+          : 'Create the read-only role in AWS, then verify it here.',
       );
       state.reload();
     } catch (error) {
@@ -107,7 +107,7 @@ export default function ConnectionsPage() {
     try {
       await api.request(`/api/v1/cloud-connections/${id}`, { method: 'DELETE', retrySafe: false });
       setMessage(
-        'DavDeploy no longer has this connection record. The AWS role stack still exists until you remove it in CloudFormation.',
+        'Disconnected. The AWS role stack still exists until you delete it in CloudFormation.',
       );
       state.reload();
     } catch (error) {
@@ -145,10 +145,10 @@ export default function ConnectionsPage() {
         job.state === 'SUCCEEDED'
           ? planRoleSetup
             ? 'Plan-only role identity verified. Its effective permissions are not attested.'
-            : 'Cloud connection verified. Live inventory is now available for planning.'
+            : 'AWS account verified.'
           : planRoleSetup
-            ? 'Plan-only role verification queued. Refresh this page shortly to check its status.'
-            : 'Verification queued. Refresh this page shortly to see the verified connection.',
+            ? 'Checking the plan-only role. Refresh in a moment.'
+            : 'Checking. Refresh in a moment.',
       );
       state.reload();
     } catch (error) {
@@ -180,9 +180,7 @@ export default function ConnectionsPage() {
         },
       );
       window.open(setup.quick_create_url, '_blank', 'noopener,noreferrer');
-      setMessage(
-        'AWS opened the deploy role review page. Review and create the role there. DavDeploy checks it against each plan before you approve.',
-      );
+      setMessage('Review and create the deploy role in AWS.');
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Deploy role setup failed.');
     } finally {
@@ -208,9 +206,7 @@ export default function ConnectionsPage() {
         },
       );
       window.open(setup.quick_create_url, '_blank', 'noopener,noreferrer');
-      setMessage(
-        'AWS opened the plan-only role review page. Review and create the role there, then return and verify it here.',
-      );
+      setMessage('Create the plan-only role in AWS, then verify it here.');
       state.reload();
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Plan-only role setup failed.');
@@ -223,9 +219,7 @@ export default function ConnectionsPage() {
     <div className="page">
       <div className="page-heading visual-page-heading">
         <div>
-          <p className="eyebrow">Connections</p>
-          <h1>Connect only what you trust.</h1>
-          <p>Scoped access to code and customer-owned cloud.</p>
+          <h1>Connections</h1>
         </div>
         <ProductVisual kind="connections" />
       </div>
@@ -250,15 +244,11 @@ export default function ConnectionsPage() {
             <section className="panel">
               <div className="section-heading">
                 <div>
-                  <p className="eyebrow">GitHub</p>
-                  <h2>Repository access</h2>
+                  <h2>GitHub</h2>
                 </div>
                 <StatusBadge state={state.data.github.execution} />
               </div>
-              <p className="muted">
-                Repository discovery is read-only. Desired-state writes require a separate reviewed
-                backend capability.
-              </p>
+              <p className="muted">Read-only access to your repositories.</p>
               {state.data.github.installations.length ? (
                 <div className="compact-list">
                   {state.data.github.installations.map((item) => (
@@ -274,7 +264,7 @@ export default function ConnectionsPage() {
               ) : (
                 <EmptyState
                   title="No GitHub installation"
-                  message="Install the DavDeploy GitHub app on the account that owns your repository. Only repositories your own GitHub account can reach are connected to this workspace."
+                  message="Install the GitHub app on the account that owns your repository."
                 />
               )}
               <div className="button-row">
@@ -294,8 +284,8 @@ export default function ConnectionsPage() {
               <div className="connection-guidance" aria-label="GitHub connection guidance">
                 <p>
                   {state.data.github.webhooks_enabled
-                    ? 'Signed installation updates are available for this workspace.'
-                    : 'Repository discovery is available. Signed webhook updates are not enabled yet.'}
+                    ? 'Updates from GitHub are on.'
+                    : 'Updates from GitHub are off.'}
                 </p>
                 {state.data.github.installation_states?.length ? (
                   <ul>
@@ -312,35 +302,23 @@ export default function ConnectionsPage() {
             <section className="panel">
               <div className="section-heading">
                 <div>
-                  <p className="eyebrow">Cloud</p>
-                  <h2>Customer-owned environments</h2>
+                  <h2>AWS accounts</h2>
                 </div>
               </div>
-              <p className="muted">
-                DavDeploy never asks the browser for provider access keys. Connect an AWS account
-                with read-only access for planning, or attach an existing read-only role.
-              </p>
+              <p className="muted">We never ask for AWS keys.</p>
               <div
                 className="connection-access-options"
                 role="radiogroup"
                 aria-label="AWS access type"
               >
                 {[
-                  [
-                    'connect',
-                    'Plan and deploy',
-                    'One AWS stack: read-only discovery, planning, and deploys you approve.',
-                  ],
+                  ['connect', 'Plan and deploy', 'Recommended. Deploys only plans you approve.'],
                   [
                     'existing-role',
                     'Attach an existing role',
-                    'Bring a customer-managed read-only role.',
+                    'Use a read-only role you already have.',
                   ],
-                  [
-                    'discovery',
-                    'Read-only access',
-                    'Discovery only; add planning and deploys later.',
-                  ],
+                  ['discovery', 'Read-only access', 'Add planning and deploys later.'],
                 ].map(([value, title, detail]) => (
                   <button
                     key={value}
@@ -375,7 +353,6 @@ export default function ConnectionsPage() {
                     onChange={(event) => setConnectAcknowledged(event.target.checked)}
                   />{' '}
                   I will review the roles and their permissions in AWS before creating the stack.
-                  The deploy role applies only plans I approve, within a fixed permission limit.
                 </label>
               ) : null}
               <div className="inline-form">
@@ -427,16 +404,12 @@ export default function ConnectionsPage() {
                       ) : null}
                       {item.mode === 'byoc_one_stack' && item.setup_state === 'VERIFIED' ? (
                         <small className="muted">
-                          Deploy role · installed with this connection&apos;s stack. It applies only
-                          plans you approve and is checked against each plan before approval.
+                          Deploy role · applies only plans you approve
                         </small>
                       ) : null}
                       {item.apply_role_setup_available && profile?.user.role === 'administrator' ? (
                         <div className="deploy-role-setup">
-                          <small>
-                            Deploy role · lets DavDeploy apply only plans you approve, within a
-                            fixed permission limit. It is checked against each plan before approval.
-                          </small>
+                          <small>Deploy role · applies only plans you approve</small>
                           <label>
                             <input
                               type="checkbox"
@@ -497,7 +470,7 @@ export default function ConnectionsPage() {
                       !item.plan_role_setup_available &&
                       profile?.user.role === 'administrator' ? (
                         <small className="muted">
-                          Plan-only role setup is not currently available for this connection.
+                          A plan-only role is not available for this connection.
                         </small>
                       ) : null}
                       {item.setup_state === 'VERIFIED' &&
@@ -520,10 +493,9 @@ export default function ConnectionsPage() {
                         Disconnect
                       </ActionButton>
                       <p className="muted">
-                        Disconnecting removes DavDeploy’s connection record only. Tear down active
-                        deployments first, then remove the customer role stack from AWS
-                        CloudFormation to revoke IAM access. GitHub repository access is removed
-                        separately by uninstalling the DavDeploy app in GitHub.
+                        Before you disconnect, tear down active deployments. To remove access, also
+                        delete the DavDeploy stack in CloudFormation and uninstall the DavDeploy app
+                        in GitHub.
                       </p>
                     </article>
                   ))}
@@ -531,7 +503,7 @@ export default function ConnectionsPage() {
               ) : (
                 <EmptyState
                   title="No cloud connection"
-                  message="Connect an AWS account when you are ready to create a targeted plan."
+                  message="Connect an AWS account to create a plan."
                 />
               )}
             </section>

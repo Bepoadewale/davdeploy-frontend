@@ -76,10 +76,12 @@ describe('hosted workspace sign-in', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('heading', { name: /sign in to your workspace/i })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /clear cloud decisions/i })).toBeInTheDocument();
-    expect(screen.getByText(/sign in to continue with your workspace/i)).toBeInTheDocument();
-    expect(screen.getByText('Verified membership')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: /deploy to your own AWS account/i }),
+    ).toBeInTheDocument();
+
+    expect(screen.getByText('Nothing deploys without approval')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Sign in with password' })).toBeEnabled();
     expect(screen.queryByText('Workspace access is not configured')).not.toBeInTheDocument();
@@ -98,7 +100,7 @@ describe('hosted workspace sign-in', () => {
     expect(signIn).toHaveAttribute('aria-pressed', 'true');
     await user.click(createAccount);
     expect(createAccount).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('heading', { name: 'Create your workspace.' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Create your workspace' })).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Create account' })).toHaveLength(2);
   });
 
@@ -108,7 +110,7 @@ describe('hosted workspace sign-in', () => {
         <LoginPage />
       </MemoryRouter>,
     );
-    expect(screen.getByRole('heading', { name: 'Create your workspace.' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Create your workspace' })).toBeInTheDocument();
   });
 
   it('requires an authenticator code after password sign-in', async () => {

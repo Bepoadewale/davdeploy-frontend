@@ -20,28 +20,27 @@ const pages: Record<string, CustomerInfo> = {
     title: 'Security and trust',
     description: 'How DavDeploy separates source access, AWS permissions and deployment approval.',
     intro:
-      'DavDeploy prepares a reviewed AWS plan for an AWS account you own. This page describes the controls that are in place today. DavDeploy does not hold an independent security certification.',
+      'How we protect your code and AWS account. We do not hold an independent security certification.',
     sections: [
       {
         heading: 'Your account and approval',
-        text: 'You connect AWS by installing a DavDeploy role stack in your own account. The plan role checks proposed changes; the separate deploy role applies only after an authorized workspace member approves the exact saved plan. A model cannot approve or run a change.',
+        text: 'You install a DavDeploy role stack in your own AWS account. One role plans. A separate role deploys, only after a workspace member approves that exact plan. AI cannot approve or run a change.',
         bullets: [
-          'Your application and its AWS resources run in your AWS account.',
-          'The estimated monthly cost is shown before approval. It is an estimate, not a bill or a hard spend cap.',
-          'AWS budget alerts notify you but do not stop resources.',
+          'Costs shown before approval are estimates, not a bill or a cap.',
+          'Budget alerts do not stop resources.',
         ],
       },
       {
         heading: 'Repository access',
-        text: 'Private repositories are read through the DavDeploy GitHub App, installed on your GitHub account. A workspace sees only the repositories that the GitHub user who connected it can reach, and each build uses a short-lived, read-only token limited to one repository. The source commit is pinned for the plan and checked again by the builder. DavDeploy never asks for a GitHub token or AWS access key.',
+        text: 'Our GitHub App reads private repositories. A workspace sees only what the person who connected it can see. Each build uses a short-lived, read-only token for one repository, and builds the exact commit you approved. We never ask for a GitHub token or AWS key.',
       },
       {
         heading: 'Sign-in and workspaces',
-        text: 'Sign-in uses Amazon Cognito with email verification and an authenticator app (TOTP). Each workspace’s projects, plans, connections and records are isolated from every other workspace.',
+        text: 'Password sign-in needs a verified email and an authenticator app. Workspaces cannot see each other’s data.',
       },
       {
         heading: 'Reporting a vulnerability',
-        text: `Email ${supportEmail} with the subject “Security report”. Describe the issue and the affected workspace and time, without sending exploit payloads or other people’s data. We acknowledge reports within two business days.`,
+        text: `Email ${supportEmail} with the subject “Security report”. Say what happened, where and when. Do not send exploit code or other people’s data. We reply within two business days.`,
       },
     ],
   },
@@ -213,8 +212,7 @@ const pages: Record<string, CustomerInfo> = {
   pricing: {
     title: 'Pricing',
     description: 'DavDeploy plans and prices, and how AWS charges work.',
-    intro:
-      'Start with a free 14-day trial; no card needed. DavDeploy fees cover planning, review and deployment. AWS bills you directly for the resources you approve.',
+    intro: 'Free for 14 days, no card needed. AWS bills you separately.',
     plans: [
       {
         name: 'Free trial',
@@ -227,7 +225,7 @@ const pages: Record<string, CustomerInfo> = {
         name: 'Starter',
         price: 'US$49',
         period: 'per workspace per month',
-        text: 'For one team shipping a few services.',
+        text: 'For a few services.',
         includes: [
           '100 plans a month',
           '100 repository analyses a month',
@@ -255,11 +253,11 @@ const pages: Record<string, CustomerInfo> = {
       },
       {
         heading: 'Upgrading',
-        text: `A workspace administrator emails ${supportEmail} with the workspace name and plan. We send an invoice, and the plan starts when it is paid. Prices exclude taxes. Cancel at any time; the plan runs to the end of the paid month.`,
+        text: `An administrator emails ${supportEmail} with your workspace name and plan. It starts when the invoice is paid. Prices exclude taxes. Cancel any time; the plan runs to the end of the paid month.`,
       },
       {
         heading: 'AWS charges are separate',
-        text: 'AWS bills the resources, data transfer and services your approved plans use, to your own AWS account. Each plan shows an estimated monthly range before you approve it. It is an estimate, not an invoice or a cap.',
+        text: 'AWS bills your own account for what your plans use. Each plan shows an estimate before you approve. It is not a cap.',
       },
     ],
   },
@@ -267,59 +265,58 @@ const pages: Record<string, CustomerInfo> = {
     title: 'Disconnect and close a workspace',
     description: 'How to stop access and export or delete your DavDeploy data.',
     intro:
-      'Tear down running AWS resources before removing access. Disconnecting an account or repository does not by itself delete resources or records.',
+      'Tear down AWS resources first. Disconnecting does not delete them, and AWS keeps billing you.',
     sections: [
       {
         heading: 'Before disconnecting',
-        text: 'Use the workspace’s teardown controls for resources you no longer need. Review the teardown result, any resources that remain and any final database snapshot you chose to keep. AWS keeps billing for resources left in your account.',
+        text: 'Tear down each deployment on its plan page. Then check for anything left over, including a database snapshot you chose to keep.',
       },
       {
         heading: 'Remove access',
-        text: 'Uninstall the DavDeploy GitHub App, or remove repositories from it, in your GitHub settings; DavDeploy loses access immediately. To revoke AWS access, delete the DavDeploy connection role stack once no deployment or teardown depends on it.',
+        text: 'GitHub: uninstall the DavDeploy app in your GitHub settings. AWS: delete the DavDeploy role stack, after every teardown has finished.',
       },
       {
         heading: 'Export or delete your data',
-        text: `Request an export or deletion from your workspace settings, or email ${supportEmail}. We complete deletion within 30 days, as described in the Privacy Policy, and confirm in writing.`,
+        text: `Use your workspace settings, or email ${supportEmail}. We delete within 30 days and confirm in writing. The Privacy Policy lists the records we must keep longer.`,
       },
     ],
   },
   faq: {
     title: 'Frequently asked questions',
     description: 'Answers about supported applications, approvals, AWS access and cost.',
-    intro:
-      'DavDeploy is for small software teams that want their application in their own AWS account and do not have a dedicated DevOps engineer.',
+    intro: 'For small teams that want to run on their own AWS account without a DevOps engineer.',
     sections: [
       {
         heading: 'Which cloud does it support?',
-        text: 'AWS. Other providers are not available for deployments today.',
+        text: 'AWS only.',
       },
       {
         heading: 'Does DavDeploy need my cloud keys?',
-        text: 'No. You connect an AWS account by installing a role stack in that account. DavDeploy checks the role’s permissions and asks for approval before applying a saved plan.',
+        text: 'No. You install a role stack in your AWS account instead.',
       },
       {
         heading: 'Can AI deploy without me?',
-        text: 'No. The model proposes a plan, deterministic checks validate it, and an authorized workspace member approves the exact plan before it is applied.',
+        text: 'No. A workspace member must approve the exact plan first.',
       },
       {
         heading: 'Can I use it from Claude, Codex or another AI app?',
-        text: 'Yes. Your AI app can read your projects, create plans and, if you allow it, deploy a plan you have already approved. It can never approve a plan, see a secret’s value or remove an AWS account. There is a command line too. Sign in and open Agents and CLI to connect them.',
+        text: 'Yes. It can read projects, create plans and, if you allow it, deploy a plan you approved. It can never approve a plan, see a secret’s value or remove an AWS account. Connect it under Agents and CLI.',
       },
       {
         heading: 'Why not use a hosted app platform?',
-        text: 'If a managed platform meets your needs, it may be simpler. DavDeploy is for teams that need the workload in their own AWS account, with a cost and approval review before every change.',
+        text: 'A hosted platform may be simpler. Choose DavDeploy if you need to run in your own AWS account.',
       },
       {
         heading: 'What applications work?',
-        text: 'Repositories with a root Dockerfile, a supported Python Lambda entry point, a root static index.html, or a root package.json with a build script. Nested monorepos and other runtimes are not supported yet.',
+        text: 'A repository with one of these at its root: a Dockerfile, index.py for AWS Lambda, index.html, or a package.json with a build script. Monorepos are not supported yet.',
       },
       {
         heading: 'Will a budget alert stop AWS resources?',
-        text: 'No. AWS budget notifications alert you; they do not stop a workload. The estimate is not a cap on your AWS bill either.',
+        text: 'No. Alerts only notify you, and the estimate is not a cap.',
       },
       {
         heading: 'How much does it cost?',
-        text: 'A 14-day free trial, then US$49 or US$149 per workspace per month. See Pricing. AWS charges are billed by AWS.',
+        text: 'Free for 14 days, then US$49 or US$149 per workspace per month. AWS bills you separately.',
       },
     ],
   },
@@ -327,19 +324,19 @@ const pages: Record<string, CustomerInfo> = {
     title: 'Support',
     description: 'How to contact DavDeploy and what to include.',
     intro:
-      'Email is the support channel. Trial and Starter workspaces get a reply within two business days, and Team workspaces within one. No general service-level commitment is published. Current service health is on the Status page.',
+      'Support is by email. Trial and Starter: reply within two business days. Team: within one. There is no uptime guarantee.',
     sections: [
       {
         heading: 'Contact',
-        text: `Email ${supportEmail} with the workspace name, project, approximate time and the run or plan reference shown. Include the step you were on and the message shown so we can find the right records.`,
+        text: `Email ${supportEmail} with your workspace, project, the time, and the error message or request ID.`,
       },
       {
         heading: 'Protect your account',
-        text: 'Never email passwords, authenticator codes, AWS access keys, private keys, GitHub tokens, database passwords or production customer data. DavDeploy support will never ask for them.',
+        text: 'Never email passwords, codes, keys, tokens or customer data. We will never ask for them.',
       },
       {
         heading: 'Urgent security issue',
-        text: 'Use the subject “Security report” and describe the affected workspace and time. Do not attach exploit payloads or sensitive data.',
+        text: 'Use the subject “Security report”. Do not attach exploit code or sensitive data.',
       },
     ],
   },
@@ -370,7 +367,6 @@ export default function PublicCustomerInfoPage() {
         className="ac3-editorial ac3-about ac3-customer-info"
         aria-labelledby="customer-info-heading"
       >
-        <p className="ac3-eyebrow">Customer information</p>
         <h1 id="customer-info-heading">{page.title}</h1>
         {page.updated ? (
           <p className="ac3-customer-info-updated">Last updated {page.updated}</p>

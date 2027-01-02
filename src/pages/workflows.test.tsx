@@ -126,7 +126,7 @@ describe('customer workflows', () => {
     expect(await screen.findByRole('option', { name: 'example/support-api' })).toBeInTheDocument();
     await user.type(screen.getByRole('textbox', { name: 'Project name' }), 'Support API');
     await user.type(screen.getByRole('textbox', { name: 'AWS account ID' }), '123456789012');
-    await user.click(screen.getByRole('button', { name: /analyze and create plan/i }));
+    await user.click(screen.getByRole('button', { name: /^create plan/i }));
     expect(await screen.findByText('Supported application layout: Dockerfile.')).toBeVisible();
     expect(screen.getByText('Discovering us-east-1 in your AWS account…')).toBeVisible();
     releaseInventory?.();
@@ -207,10 +207,10 @@ describe('customer workflows', () => {
     await screen.findByRole('option', { name: 'example/support-api' });
     await user.type(screen.getByRole('textbox', { name: 'Project name' }), 'Support API');
     await user.type(screen.getByRole('textbox', { name: 'AWS account ID' }), '123456789012');
-    await user.click(screen.getByRole('button', { name: /analyze and create plan/i }));
+    await user.click(screen.getByRole('button', { name: /^create plan/i }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Your organization can generate up to 5 plans per minute, with a burst allowance of 2. Try again in about 12 seconds. This request did not deploy or change your AWS infrastructure.',
+      'Your organization can generate up to 5 plans per minute, with a burst allowance of 2. Try again in about 12 seconds. Nothing changed in AWS.',
     );
     expect(
       auth.api.request.mock.calls.filter(
@@ -233,7 +233,7 @@ describe('customer workflows', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByRole('heading', { name: 'Choose the closest fit' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Requirements' })).toBeVisible();
     expect(screen.getByRole('textbox', { name: 'Project name' })).toHaveAttribute(
       'maxlength',
       '64',
@@ -245,7 +245,7 @@ describe('customer workflows', () => {
     expect(screen.getByRole('combobox', { name: /peak pattern/i })).toHaveValue('4');
     expect(screen.getByRole('combobox', { name: /monthly budget/i })).toHaveValue('250');
     expect(screen.getByRole('combobox', { name: /product type/i })).toHaveValue('Web application');
-    expect(screen.getByText(/no traffic forecast is required/i)).toBeInTheDocument();
+    expect(screen.getByText(/estimates are fine/i)).toBeInTheDocument();
   });
 
   it('offers only the currently available cloud provider', async () => {
@@ -340,7 +340,7 @@ describe('customer workflows', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Monthly budget' }), '100');
     await user.type(screen.getByRole('textbox', { name: 'Project name' }), 'Support API');
     await user.type(screen.getByRole('textbox', { name: 'AWS account ID' }), '123456789012');
-    await user.click(await screen.findByRole('button', { name: /analyze and create plan/i }));
+    await user.click(await screen.findByRole('button', { name: /^create plan/i }));
     expect(await screen.findByText('This plan needs a larger budget.')).toBeInTheDocument();
     expect(screen.getByText(/choose \$250 or more, then try again/i)).toBeInTheDocument();
     expect(screen.getByText('Technical details')).toBeInTheDocument();
@@ -387,17 +387,17 @@ describe('customer workflows', () => {
     await user.click(screen.getByRole('button', { name: 'Check repository' }));
     await user.type(screen.getByRole('textbox', { name: 'Project name' }), 'Support API');
     await user.type(screen.getByRole('textbox', { name: 'AWS account ID' }), '123456789012');
-    await user.clear(screen.getByRole('textbox', { name: /desired outcome/i }));
+    await user.clear(screen.getByRole('textbox', { name: /description/i }));
     await user.type(
-      screen.getByRole('textbox', { name: /desired outcome/i }),
+      screen.getByRole('textbox', { name: /description/i }),
       'Should I buy a particular stock this week?',
     );
-    await user.click(await screen.findByRole('button', { name: /analyze and create plan/i }));
+    await user.click(await screen.findByRole('button', { name: /^create plan/i }));
 
     expect(
-      await screen.findByText("This request is outside DavDeploy's scope."),
+      await screen.findByText('This is not something DavDeploy can plan.'),
     ).toBeInTheDocument();
-    expect(screen.getByText(/not general questions or investment advice/i)).toBeInTheDocument();
+    expect(screen.getByText(/describe the app you want to deploy/i)).toBeInTheDocument();
     expect(screen.queryByText('Technical details')).not.toBeInTheDocument();
     expect(auth.api.request.mock.calls.map(([path]) => path)).not.toContain(
       '/api/v1/intents/intent-1/plans',
@@ -457,7 +457,7 @@ describe('customer workflows', () => {
     ).toBeInTheDocument();
     await user.type(screen.getByRole('textbox', { name: 'Project name' }), 'AI Control Plane');
     await user.type(screen.getByRole('textbox', { name: 'AWS account ID' }), '123456789012');
-    await user.click(screen.getByRole('button', { name: /analyze and create plan/i }));
+    await user.click(screen.getByRole('button', { name: /^create plan/i }));
 
     expect(await screen.findByText('Public review opened')).toBeInTheDocument();
     expect(auth.api.request).toHaveBeenCalledWith(
@@ -516,7 +516,7 @@ describe('customer workflows', () => {
     await user.click(screen.getByRole('button', { name: 'Check repository' }));
     await user.type(screen.getByRole('textbox', { name: 'Project name' }), 'Unsupported App');
     await user.type(screen.getByRole('textbox', { name: 'AWS account ID' }), '123456789012');
-    await user.click(screen.getByRole('button', { name: /analyze and create plan/i }));
+    await user.click(screen.getByRole('button', { name: /^create plan/i }));
 
     expect(await screen.findByText('This repository layout is not supported yet.')).toBeVisible();
     expect(
@@ -539,9 +539,9 @@ describe('customer workflows', () => {
         </Routes>
       </MemoryRouter>,
     );
-    await screen.findByRole('button', { name: /approve exact digest/i });
+    await screen.findByRole('button', { name: /approve plan/i });
     expect(screen.queryByText('Lowest-complexity viable profile')).not.toBeInTheDocument();
-    await user.click(await screen.findByRole('button', { name: /approve exact digest/i }));
+    await user.click(await screen.findByRole('button', { name: /approve plan/i }));
     await waitFor(() =>
       expect(auth.api.request).toHaveBeenCalledWith(
         '/api/v1/customer-plan-revisions/revision-1/decisions',
@@ -551,7 +551,7 @@ describe('customer workflows', () => {
         }),
       ),
     );
-    expect(await screen.findByText(/approval persisted/i)).toBeInTheDocument();
+    expect(await screen.findByText(/approved\. not deployed yet/i)).toBeInTheDocument();
   });
 
   it('keeps a failed plan decision visible and understandable', async () => {
@@ -570,7 +570,7 @@ describe('customer workflows', () => {
       </MemoryRouter>,
     );
 
-    await user.click(await screen.findByRole('button', { name: /approve exact digest/i }));
+    await user.click(await screen.findByRole('button', { name: /approve plan/i }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'The plan changed. Refresh it first.',
@@ -596,9 +596,7 @@ describe('customer workflows', () => {
       </MemoryRouter>,
     );
 
-    const applicationDetails = (await screen.findByText('Interpreted requirements')).closest(
-      'details',
-    );
+    const applicationDetails = (await screen.findByText('Requirements')).closest('details');
     expect(applicationDetails).not.toHaveAttribute('open');
     expect(screen.getAllByText('Read details')).toHaveLength(5);
     await user.click(screen.getAllByText('Read details')[0]);
@@ -621,14 +619,11 @@ describe('customer workflows', () => {
 
     expect(await screen.findByRole('heading', { name: 'Approval status' })).toBeInTheDocument();
     expect(await screen.findByText('Approved. No deployment has started.')).toBeInTheDocument();
-    expect(screen.getByText(/approval does not start deployment/i)).toBeInTheDocument();
+    expect(screen.getByText(/review and approve the Terraform plan/i)).toBeInTheDocument();
     expect(screen.queryByText('Terraform plan')).not.toBeInTheDocument();
     expect(screen.queryByText('Application health')).not.toBeInTheDocument();
     expect(screen.queryByText('Teardown')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Find this plan later' })).toHaveAttribute(
-      'href',
-      '/history',
-    );
+    expect(screen.getByRole('link', { name: 'Plan history' })).toHaveAttribute('href', '/history');
     expect(screen.queryByRole('button', { name: 'Queue local dry-run' })).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Apply reviewed deployment' }),
@@ -693,9 +688,9 @@ describe('customer workflows', () => {
     expect(
       await screen.findByText('Terraform plan is ready for review. It has not been applied.'),
     ).toBeInTheDocument();
-    expect(screen.getByText('Plan created; costed review is still needed')).toBeInTheDocument();
+    expect(screen.getByText('Terraform plan ready for review')).toBeInTheDocument();
     expect(
-      screen.getByText(/cost review and final approval are separate steps/i),
+      screen.getByText(/nothing changes until you approve and deploy it/i),
     ).toBeInTheDocument();
     expect(screen.getByText('Nova plan request · revision 1')).toBeInTheDocument();
     const stageDisclosure = screen.getByText('View all deployment stages');
@@ -715,9 +710,7 @@ describe('customer workflows', () => {
     expect(within(steps[3]).getByText('Not started')).toBeInTheDocument();
     expect(steps[4]).toHaveTextContent('Teardown');
     expect(within(steps[4]).getByText('Not started')).toBeInTheDocument();
-    expect(
-      screen.getByText(/not started.*informational.*action is available/i),
-    ).toBeInTheDocument();
+
     expect(auth.api.request).toHaveBeenCalledWith(
       '/api/v1/projects/project-1/generated-plan-runs?revision_id=revision-1&limit=10',
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
@@ -790,7 +783,7 @@ describe('customer workflows', () => {
     expect(steps[2]).toHaveTextContent('Complete');
     expect(steps[3]).toHaveTextContent('Application health');
     expect(steps[3]).toHaveTextContent('Healthy');
-    expect(steps[3]).toHaveTextContent('every health check passed');
+    expect(steps[3]).toHaveTextContent('Every health check passed');
     expect(steps[4]).toHaveTextContent('Teardown');
     expect(steps[4]).toHaveTextContent('Not started');
     expect(auth.api.request).toHaveBeenCalledWith(
@@ -865,7 +858,7 @@ describe('customer workflows', () => {
       </MemoryRouter>,
     );
 
-    await user.click(await screen.findByRole('button', { name: 'Download plan evidence' }));
+    await user.click(await screen.findByRole('button', { name: 'Download plan' }));
     expect(download.json).toHaveBeenCalledWith(
       'davdeploy-plan-revision-1.json',
       expect.objectContaining({
@@ -940,11 +933,7 @@ describe('customer workflows', () => {
     );
 
     expect(await screen.findByText('Teardown in progress')).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'Resources may still exist while deletion runs. Do not assume teardown is complete yet.',
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Resources may still exist until it finishes.')).toBeInTheDocument();
     expect(screen.getByText('Deployment is in progress.')).toBeInTheDocument();
     expect(screen.queryByText(/nothing is being deployed/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/no resources are being deleted/i)).not.toBeInTheDocument();
@@ -967,11 +956,7 @@ describe('customer workflows', () => {
     );
 
     expect(await screen.findByText('Deployment in progress')).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'The recorded deployment operation is still running. Application health has not been confirmed.',
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Health is checked when it finishes.')).toBeInTheDocument();
     expect(screen.queryByText(/nothing is being deployed/i)).not.toBeInTheDocument();
   });
 
@@ -992,7 +977,7 @@ describe('customer workflows', () => {
     );
 
     expect(await screen.findByText('An operation needs attention')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Contact workspace support' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Contact support' })).toHaveAttribute(
       'href',
       '/settings',
     );
@@ -1095,7 +1080,7 @@ describe('customer workflows', () => {
         <SettingsPage />
       </MemoryRouter>,
     );
-    expect(await screen.findByText('Metered product activity')).toBeInTheDocument();
+    expect(await screen.findByText('Usage')).toBeInTheDocument();
     expect(auth.api.request.mock.calls.map(([path]) => path)).toEqual([
       '/api/v1/workspace/settings',
     ]);
@@ -1122,7 +1107,7 @@ describe('customer workflows', () => {
     await screen.findByRole('heading', { name: 'Support requests' });
     await user.type(screen.getByLabelText('Subject'), 'Need help with a plan');
     await user.type(screen.getByLabelText('Details'), 'The review needs clarification.');
-    await user.click(screen.getByRole('button', { name: 'Record support request' }));
+    await user.click(screen.getByRole('button', { name: 'Send request' }));
 
     await waitFor(() =>
       expect(auth.api.request).toHaveBeenCalledWith(
@@ -1215,11 +1200,11 @@ describe('customer workflows', () => {
     );
 
     await user.click(await screen.findByRole('button', { name: 'Request data deletion' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('Review the deletion scope');
+    expect(await screen.findByRole('status')).toHaveTextContent('Nothing is deleted yet');
     expect(await screen.findByText(/Data deletion:/)).toBeInTheDocument();
     expect(screen.getAllByText('AWAITING CONFIRMATION').length).toBeGreaterThan(0);
     expect(
-      screen.getByText(/Customer AWS resources and GitHub App installations are not removed/),
+      screen.getByText(/Your AWS resources and GitHub app are not removed/),
     ).toBeInTheDocument();
     const confirm = screen.getByRole('button', { name: 'Confirm workspace deletion' });
     expect(confirm).toBeDisabled();
@@ -1349,7 +1334,7 @@ describe('customer workflows', () => {
         <SettingsPage />
       </MemoryRouter>,
     );
-    expect(await screen.findByText('Metered product activity')).toBeInTheDocument();
+    expect(await screen.findByText('Usage')).toBeInTheDocument();
     expect(document.querySelector('.settings-stack')).toBeInTheDocument();
     expect(document.querySelector('.settings-grid')).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/card number/i)).not.toBeInTheDocument();

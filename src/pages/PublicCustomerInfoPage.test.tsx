@@ -4,15 +4,15 @@ import { describe, expect, it } from 'vitest';
 import PublicCustomerInfoPage from './PublicCustomerInfoPage';
 
 const customerInfoRoutes: Array<[string, string, RegExp]> = [
-  ['/security', 'Security and trust', /does not hold an independent security certification/i],
+  ['/security', 'Security and trust', /do not hold an independent security certification/i],
   ['/privacy', 'Privacy Policy', /we do not sell personal data/i],
   ['/terms', 'Terms of Service', /solely responsible for every charge AWS bills/i],
   ['/acceptable-use', 'Acceptable Use Policy', /mine cryptocurrency/i],
   ['/subprocessors', 'Subprocessors', /delivery of sign-in codes/i],
   ['/pricing', 'Pricing', /no card needed/i],
-  ['/disconnect', 'Disconnect and close a workspace', /does not by itself delete/i],
-  ['/faq', 'Frequently asked questions', /^AWS\. Other providers/i],
-  ['/support', 'Support', /no general service-level commitment/i],
+  ['/disconnect', 'Disconnect and close a workspace', /disconnecting does not delete them/i],
+  ['/faq', 'Frequently asked questions', /^AWS only\./i],
+  ['/support', 'Support', /no uptime guarantee/i],
 ];
 
 describe('public customer information', () => {

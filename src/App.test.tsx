@@ -33,9 +33,7 @@ describe('application routes', () => {
         <App />
       </MemoryRouter>,
     );
-    expect(
-      await screen.findByRole('heading', { name: /sign in to your workspace/i }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
   });
 
   it('waits for a saved browser session before deciding that sign-in is required', () => {
@@ -47,15 +45,13 @@ describe('application routes', () => {
       </MemoryRouter>,
     );
     expect(screen.getByRole('status')).toHaveTextContent('Loading workspace…');
-    expect(
-      screen.queryByRole('heading', { name: /sign in to your workspace/i }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Sign in' })).not.toBeInTheDocument();
     auth.loading = false;
   });
 
   it.each([
     ['/team', /meet the founder/i],
-    ['/about', /clearer infrastructure choices/i],
+    ['/about', /about davdeploy/i],
   ])('renders %s without requiring workspace authentication', async (path, heading) => {
     auth.profile = null;
     render(
@@ -104,9 +100,7 @@ describe('application routes', () => {
         <App />
       </MemoryRouter>,
     );
-    expect(
-      await screen.findByRole('heading', { name: /keep the next cloud decision moving/i }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument();
     expect(await screen.findByText('Support API')).toBeInTheDocument();
     const result = await axe.run(container, {
       runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] },
@@ -139,9 +133,9 @@ describe('application routes', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText(/review queue could not be loaded/i)).toBeInTheDocument();
+    expect(await screen.findByText(/plans to review could not be loaded/i)).toBeInTheDocument();
     expect(screen.queryByText(/could not load workspace overview/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/review queue is clear/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/nothing to review/i)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 
@@ -173,9 +167,9 @@ describe('application routes', () => {
     );
     expect(await screen.findByRole('status', { name: 'Loading review queue' })).toBeVisible();
     expect(screen.getByText('Quick links')).toBeInTheDocument();
-    expect(screen.queryByText(/review queue is clear/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/nothing to review/i)).not.toBeInTheDocument();
     resolveQueue([]);
-    expect(await screen.findByText(/review queue is clear/i)).toBeInTheDocument();
+    expect(await screen.findByText(/nothing to review/i)).toBeInTheDocument();
   });
 
   it('starts independent administrator overview requests together', async () => {
@@ -223,7 +217,7 @@ describe('application routes', () => {
     });
     resolveQueue([]);
     expect(
-      await screen.findByRole('heading', { name: /start with a clear cloud plan/i }),
+      await screen.findByRole('heading', { name: /create your first plan/i }),
     ).toBeInTheDocument();
   });
 
@@ -245,10 +239,10 @@ describe('application routes', () => {
       </MemoryRouter>,
     );
     expect(
-      await screen.findByRole('heading', { name: /start with a clear cloud plan/i }),
+      await screen.findByRole('heading', { name: /create your first plan/i }),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Start setup' })).toBeInTheDocument();
-    expect(screen.queryByText('Plans requiring a decision')).not.toBeInTheDocument();
+    expect(screen.queryByText('Plans to review')).not.toBeInTheDocument();
     expect(screen.queryByText('Cloud work in progress')).not.toBeInTheDocument();
     expect(screen.queryByText('Latest recorded changes')).not.toBeInTheDocument();
   });
@@ -321,10 +315,8 @@ describe('application routes', () => {
         <App />
       </MemoryRouter>,
     );
-    expect(
-      await screen.findByText(/waiting for an authorized workspace administrator/i),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /approve exact digest/i })).not.toBeInTheDocument();
+    expect(await screen.findByText(/waiting for an administrator/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /approve plan/i })).not.toBeInTheDocument();
   });
 
   it('submits a draft using the exact backend contract', async () => {
@@ -358,6 +350,6 @@ describe('application routes', () => {
         expect.objectContaining({ method: 'POST', retrySafe: false }),
       ),
     );
-    expect(await screen.findByText(/submitted for administrator review/i)).toBeInTheDocument();
+    expect(await screen.findByText(/submitted for approval/i)).toBeInTheDocument();
   });
 });

@@ -2406,3 +2406,7 @@ label > textarea + .button {
     border-top: 1px solid var(--ac3-line);
   }
 }
+
+.ac3-workflow h3 + p {
+  margin-top: 6px;
+}

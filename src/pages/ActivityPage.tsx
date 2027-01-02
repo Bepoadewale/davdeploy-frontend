@@ -112,9 +112,7 @@ export default function ActivityPage() {
     <div className="page">
       <div className="page-heading visual-page-heading">
         <div>
-          <p className="eyebrow">Audit activity</p>
-          <h1>Every action leaves a trail.</h1>
-          <p>Actors, decisions, and execution in time.</p>
+          <h1>Activity</h1>
         </div>
         <ProductVisual kind="activity" />
         <ActionButton
@@ -231,10 +229,7 @@ export default function ActivityPage() {
             ))}
           </div>
         ) : (
-          <EmptyState
-            title="No matching activity"
-            message="New governed actions will appear here."
-          />
+          <EmptyState title="No matching activity" message="Actions appear here." />
         )}
         {olderError ? (
           <p className="notice notice-error" role="alert">
@@ -269,7 +264,6 @@ export default function ActivityPage() {
           >
             <div className="section-heading">
               <div>
-                <p className="eyebrow">Audit event</p>
                 <h2 id="event-title">{readableName(selected.action)}</h2>
               </div>
               <button

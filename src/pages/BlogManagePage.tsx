@@ -32,8 +32,7 @@ export default function BlogManagePage() {
       <div className="page blog-manage">
         <div className="page-heading">
           <div>
-            <p className="eyebrow">DavDeploy journal</p>
-            <h1>Could not verify author access</h1>
+            <h1>Could not check your access</h1>
           </div>
         </div>
         <section className="panel" aria-labelledby="blog-access-error">
@@ -57,15 +56,11 @@ export default function BlogManagePage() {
       <div className="page blog-manage">
         <div className="page-heading">
           <div>
-            <p className="eyebrow">DavDeploy journal</p>
-            <h1>Blog author access required</h1>
+            <h1>You can’t publish posts</h1>
           </div>
         </div>
         <section className="panel" aria-labelledby="blog-author-access-required">
-          <p id="blog-author-access-required">
-            Your workspace account is not authorized to publish to the DavDeploy journal. Contact
-            your workspace administrator if you believe this is incorrect.
-          </p>
+          <p id="blog-author-access-required">Ask your administrator if you need access.</p>
           <Link className="button button-secondary" to="/blog">
             View the public blog
           </Link>
@@ -109,9 +104,7 @@ export default function BlogManagePage() {
     <div className="page blog-manage">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">DavDeploy journal</p>
-          <h1>Publish a note</h1>
-          <p>Posts stay draft until you choose Published.</p>
+          <h1>Write a post</h1>
         </div>
       </div>
       <form className="panel form-grid" onSubmit={(event) => void save(event)}>
@@ -146,8 +139,7 @@ export default function BlogManagePage() {
         <div className="blog-markdown-editor">
           <label htmlFor="blog-article-body">Article body (Markdown)</label>
           <p className="blog-markdown-help" id="blog-markdown-help">
-            Use # for a section heading, ## for a subheading, **bold** for emphasis, and - for a
-            list. Your post title is shown above the article.
+            # heading, ## subheading, **bold**, - list
           </p>
           <div className="blog-markdown-columns">
             <textarea

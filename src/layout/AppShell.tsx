@@ -129,7 +129,7 @@ export function AppShell() {
           </span>
         </div>
         <nav aria-label="Workspace navigation">
-          <p className="nav-label">Plan and govern</p>
+          <p className="nav-label">Plans</p>
           {primary.map((item) => (
             <NavLink key={item.to} to={item.to} onClick={() => setMenuOpen(false)}>
               <span>{item.icon}</span>
@@ -153,7 +153,7 @@ export function AppShell() {
                 <path d="M9.8 9a2.3 2.3 0 1 1 3.3 2.1c-.8.4-1.1.9-1.1 1.9M12 17h.01" />
               </Icon>
             </span>
-            Help and updates
+            Help
           </NavLink>
           {blogAuthorAccess.data?.can_publish ? (
             <NavLink to="/blog/manage" onClick={() => setMenuOpen(false)}>
@@ -167,13 +167,6 @@ export function AppShell() {
           ) : null}
         </nav>
         <div className="sidebar-footer">
-          <div className="sidebar-session">
-            <span className="online-dot" aria-hidden="true" />
-            <span>
-              <b>Secure session</b>
-              <small>Verified by DavDeploy</small>
-            </span>
-          </div>
           <Link className="button button-quiet" to="/" onClick={() => setMenuOpen(false)}>
             Visit public site
           </Link>

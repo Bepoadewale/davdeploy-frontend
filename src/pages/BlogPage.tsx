@@ -45,9 +45,7 @@ export default function BlogPage() {
         </Link>
       </header>
       <section className="ac3-editorial ac3-blog" aria-labelledby="blog-heading">
-        <p className="ac3-eyebrow">DavDeploy journal</p>
-        <h1 id="blog-heading">Notes for clearer cloud decisions.</h1>
-        <p className="ac3-intro">Practical ideas from the DavDeploy team about building simply.</p>
+        <h1 id="blog-heading">Blog</h1>
         {authorAccess.data?.can_publish ? (
           <Link className="ac3-text-link" to="/blog/manage">
             Write a post
@@ -71,7 +69,7 @@ export default function BlogPage() {
           </div>
         ) : null}
         {!posts.loading && !posts.error && posts.data?.length === 0 ? (
-          <p className="ac3-blog-empty">The first DavDeploy note is on its way.</p>
+          <p className="ac3-blog-empty">No posts yet.</p>
         ) : null}
         <div className="ac3-blog-list">
           {posts.data?.map((post) => (
