@@ -2,13 +2,10 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import type {
-  ApiCredentialSummary,
   DataLifecycleDownloadLink,
   DataLifecycleRequest,
   SupportTicket,
-  UsageSummary,
-  WorkspaceInvitation,
-  WorkspaceMember,
+  WorkspaceSettings,
 } from '../api/contracts';
 import { AsyncRegion } from '../components/AsyncRegion';
 import { ReadableData } from '../components/ReadableData';
@@ -27,26 +24,20 @@ export default function SettingsPage() {
     profile?.user.role === 'administrator' || profile?.user.role === 'operator';
   const state = useAsync(
     async (signal) => {
-      // Each call is a round trip, so they run together rather than one after another.
-      const [members, invitations, credentials, usage, dataLifecycle, supportTickets] =
-        await Promise.all([
-          api.request<WorkspaceMember[]>('/api/v1/workspace/members', { signal }),
-          admin
-            ? api.request<WorkspaceInvitation[]>('/api/v1/workspace/invitations', { signal })
-            : [],
-          // A failed list must not hide the rest of the settings page.
-          admin
-            ? api
-                .request<ApiCredentialSummary[]>('/api/v1/api-credentials', { signal })
-                .catch(() => null)
-            : [],
-          api.request<UsageSummary>('/api/v1/usage', { signal }),
-          admin ? api.request<DataLifecycleRequest[]>('/api/v1/data-lifecycle', { signal }) : [],
-          api.request<SupportTicket[]>('/api/v1/support/tickets', { signal }),
-        ]);
-      return { members, invitations, credentials, usage, dataLifecycle, supportTickets };
+      // One request: six at once made a quiet API start several slow new instances.
+      const settings = await api.request<WorkspaceSettings>('/api/v1/workspace/settings', {
+        signal,
+      });
+      return {
+        members: settings.members,
+        invitations: settings.invitations,
+        credentials: settings.credentials,
+        usage: settings.usage,
+        dataLifecycle: settings.data_lifecycle,
+        supportTickets: settings.support_tickets,
+      };
     },
-    [admin, api],
+    [api],
   );
   const [email, setEmail] = useState('');
   const [supportSubject, setSupportSubject] = useState('');
@@ -632,11 +623,7 @@ export default function SettingsPage() {
                   </button>
                 </div>
               ) : null}
-              {state.data.credentials === null ? (
-                <p className="muted">
-                  Existing credentials could not be listed right now. Refresh to try again.
-                </p>
-              ) : state.data.credentials.length ? (
+              {state.data.credentials.length ? (
                 <ul className="created-credentials" aria-label="API credentials">
                   {state.data.credentials.map((item) => (
                     <li key={item.id}>

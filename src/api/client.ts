@@ -45,6 +45,9 @@ export interface ApiRequestOptions extends Omit<RequestInit, 'body' | 'headers'>
 // The same retry convention as the CLI and MCP client (ProductApiClient): a gateway error is
 // retried after 2, 5 and 10 seconds when the request is safe to repeat.
 const RETRYABLE_STATUS = new Set([502, 503, 504]);
+// The API holds a request for up to 20 seconds while a paused database wakes, and API Gateway
+// ends it at 30.
+export const REQUEST_TIMEOUT_MS = 30_000;
 export const RETRY_DELAYS_MS = [2_000, 5_000, 10_000];
 
 export class ApiClient {
@@ -95,7 +98,7 @@ export class ApiClient {
     const controller = new AbortController();
     const timeout = window.setTimeout(
       () => controller.abort('timeout'),
-      options.timeoutMs ?? 15_000,
+      options.timeoutMs ?? REQUEST_TIMEOUT_MS,
     );
     const abort = () => controller.abort(options.signal?.reason);
     options.signal?.addEventListener('abort', abort, { once: true });

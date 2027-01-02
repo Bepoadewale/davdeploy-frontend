@@ -10,9 +10,9 @@ const required = [
   ['post', '/api/v1/onboarding'],
   ['get', '/api/v1/dashboard'],
   ['get', '/api/v1/workspace/plan-history'],
-  ['get', '/api/v1/workspace/members'],
+  ['get', '/api/v1/workspace/activity'],
+  ['get', '/api/v1/workspace/settings'],
   ['post', '/api/v1/workspace/invitations'],
-  ['get', '/api/v1/usage'],
   ['get', '/api/v1/billing/subscription'],
   ['post', '/api/v1/api-credentials'],
   ['post', '/api/v1/support/tickets'],
@@ -70,8 +70,6 @@ const required = [
   ['get', '/api/v1/cloud-connections/{connection_id}/aws-verification-jobs/{job_id}'],
   ['post', '/api/v1/customer-plans/{plan_id}/revisions'],
   ['post', '/api/v1/customer-plans/revisions/{revision_id}/comments'],
-  ['get', '/api/v1/audit-evidence'],
-  ['get', '/api/v1/api-credentials'],
   ['post', '/api/v1/generated-plan-runs/{run_id}/replan'],
   ['post', '/api/v1/customer-plan-revisions/{revision_id}/cloud-execution-runs'],
   ['post', '/api/v1/cloud-execution-runs/{run_id}/execute'],
@@ -89,6 +87,7 @@ if (missing.length) {
   );
 }
 const requiredQueryParameters = new Map([
+  ['/api/v1/workspace/activity', ['limit', 'cursor']],
   ['/api/v1/projects/{project_id}/customer-plan-revisions', ['limit', 'cursor']],
   ['/api/v1/projects/{project_id}/generated-plan-runs', ['limit', 'cursor', 'revision_id']],
   ['/api/v1/projects/{project_id}/generated-plan-apply-runs', ['limit', 'cursor', 'revision_id']],

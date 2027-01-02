@@ -579,6 +579,21 @@ export interface ProjectOperations {
 }
 
 /** One page of GET /api/v1/workspace/plan-history, newest project first. */
+export interface WorkspaceActivity {
+  total: number;
+  items: AuditEvent[];
+  next_cursor: string | null;
+}
+
+export interface WorkspaceSettings {
+  members: WorkspaceMember[];
+  invitations: WorkspaceInvitation[];
+  credentials: ApiCredentialSummary[];
+  usage: UsageSummary;
+  data_lifecycle: DataLifecycleRequest[];
+  support_tickets: SupportTicket[];
+}
+
 export interface WorkspacePlanHistory {
   total_projects: number;
   projects: {

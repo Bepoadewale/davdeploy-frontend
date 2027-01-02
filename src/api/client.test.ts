@@ -158,4 +158,28 @@ describe('ApiClient', () => {
       message: 'workspace execution jobs limit reached; update the subscription to continue',
     });
   });
+
+  it('waits long enough for a paused database to wake, then gives up', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.spyOn(globalThis, 'fetch').mockImplementation(
+        (_url, options) =>
+          new Promise((_resolve, reject) => {
+            options?.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+          }),
+      );
+      const client = new ApiClient(() => 'token', 'https://api.example.test');
+      let code: string | undefined;
+      const request = client.request('/api/v1/dashboard').catch((error: ApiError) => {
+        code = error.code;
+      });
+      await vi.advanceTimersByTimeAsync(25_000);
+      expect(code).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(5_000);
+      await request;
+      expect(code).toBe('request_aborted');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

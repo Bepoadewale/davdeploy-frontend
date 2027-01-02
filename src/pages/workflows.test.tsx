@@ -47,6 +47,28 @@ const verifiedAwsConnection = {
   setup_state: 'VERIFIED',
 };
 
+type RequestMock = (
+  path: string,
+  options?: { method?: string; body?: unknown },
+) => Promise<unknown>;
+
+/** Answers the combined Settings request from a mock of each separate list. */
+function mockSettingsApi(answer: RequestMock) {
+  const list = (path: string) => answer(path).catch(() => []);
+  auth.api.request.mockImplementation(async (path: string, options?: { method?: string }) =>
+    path === '/api/v1/workspace/settings'
+      ? {
+          members: await list('/api/v1/workspace/members'),
+          invitations: await list('/api/v1/workspace/invitations'),
+          credentials: await list('/api/v1/api-credentials'),
+          usage: await list('/api/v1/usage'),
+          data_lifecycle: await list('/api/v1/data-lifecycle'),
+          support_tickets: await list('/api/v1/support/tickets'),
+        }
+      : answer(path, options),
+  );
+}
+
 describe('customer workflows', () => {
   it('completes the supported repository-to-review planning contract', async () => {
     auth.profile.user.role = 'developer';
@@ -979,24 +1001,28 @@ describe('customer workflows', () => {
 
   it('groups audit evidence and exposes inspectable event detail', async () => {
     download.json.mockClear();
-    auth.api.request.mockResolvedValue([
-      {
-        id: 'event-1',
-        action: 'plan_submitted',
-        at: '2026-10-16T12:00:00Z',
-        actor_subject: 'developer',
-        entity_type: 'plan',
-        metadata: { digest: 'abc', project_name: 'Payments', environment: 'production' },
-      },
-      {
-        id: 'event-2',
-        action: 'plan_created',
-        at: '2026-10-16T10:00:00Z',
-        actor_subject: 'developer',
-        entity_type: 'plan',
-        metadata: { project_name: 'Analytics', environment: 'staging' },
-      },
-    ]);
+    auth.api.request.mockResolvedValue({
+      total: 2,
+      next_cursor: null,
+      items: [
+        {
+          id: 'event-1',
+          action: 'plan_submitted',
+          at: '2026-10-16T12:00:00Z',
+          actor_subject: 'developer',
+          entity_type: 'plan',
+          metadata: { digest: 'abc', project_name: 'Payments', environment: 'production' },
+        },
+        {
+          id: 'event-2',
+          action: 'plan_created',
+          at: '2026-10-16T10:00:00Z',
+          actor_subject: 'developer',
+          entity_type: 'plan',
+          metadata: { project_name: 'Analytics', environment: 'staging' },
+        },
+      ],
+    });
     const user = userEvent.setup();
     render(
       <MemoryRouter>
@@ -1022,9 +1048,62 @@ describe('customer workflows', () => {
     expect(exported).not.toContain('event-1');
   });
 
+  it('loads older activity a page at a time and can retry', async () => {
+    const event = (id: string, action: string) => ({ id, action, at: '2026-10-16T12:00:00Z' });
+    let failures = 1;
+    auth.api.request.mockReset();
+    auth.api.request.mockImplementation((path: string) => {
+      if (path === '/api/v1/workspace/activity?limit=100')
+        return Promise.resolve({
+          total: 3,
+          items: [event('3', 'newest_event'), event('2', 'middle_event')],
+          next_cursor: '2',
+        });
+      if (path === '/api/v1/workspace/activity?limit=100&cursor=2') {
+        if (failures-- > 0) return Promise.reject(new Error('offline'));
+        return Promise.resolve({
+          total: 3,
+          items: [event('1', 'oldest_event')],
+          next_cursor: null,
+        });
+      }
+      return Promise.reject(new Error(`Unexpected ${path}`));
+    });
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <ActivityPage />
+      </MemoryRouter>,
+    );
+    const more = await screen.findByRole('button', { name: 'Show older activity (1 left)' });
+    expect(screen.getByText(/cover the 2 newest events/)).toBeInTheDocument();
+    await user.click(more);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Unable to load older activity');
+    await user.click(screen.getByRole('button', { name: 'Show older activity (1 left)' }));
+    expect(await screen.findByRole('button', { name: /oldest event/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /newest event/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /show older/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('opens settings with one request', async () => {
+    auth.profile.user.role = 'administrator';
+    auth.api.request.mockReset();
+    mockSettingsApi(() => Promise.resolve([]));
+    render(
+      <MemoryRouter>
+        <SettingsPage />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText('Metered product activity')).toBeInTheDocument();
+    expect(auth.api.request.mock.calls.map(([path]) => path)).toEqual([
+      '/api/v1/workspace/settings',
+    ]);
+  });
+
   it('records a support request without claiming it sends an email', async () => {
     auth.profile.user.role = 'developer';
-    auth.api.request.mockImplementation((path: string, options?: { method?: string }) => {
+    mockSettingsApi((path: string, options?: { method?: string }) => {
       if (path.endsWith('/members'))
         return Promise.resolve([{ subject: 'developer', role: 'developer' }]);
       if (path.endsWith('/usage')) return Promise.resolve({});
@@ -1063,7 +1142,7 @@ describe('customer workflows', () => {
 
   it('lets workspace support managers update a ticket status without exposing another workspace', async () => {
     auth.profile.user.role = 'administrator';
-    auth.api.request.mockImplementation((path: string, options?: { method?: string }) => {
+    mockSettingsApi((path: string, options?: { method?: string }) => {
       if (path.endsWith('/members')) return Promise.resolve([]);
       if (path.endsWith('/workspace/invitations')) return Promise.resolve([]);
       if (path.endsWith('/usage')) return Promise.resolve({});
@@ -1106,30 +1185,28 @@ describe('customer workflows', () => {
       state: string;
       confirmation_phrase?: string;
     }> = [];
-    auth.api.request.mockImplementation(
-      (path: string, options?: { method?: string; body?: unknown }) => {
-        if (path.endsWith('/members') || path.endsWith('/workspace/invitations'))
-          return Promise.resolve([]);
-        if (path.endsWith('/usage')) return Promise.resolve({});
-        if (path === '/api/v1/data-lifecycle' && !options?.method) return Promise.resolve(requests);
-        if (path === '/api/v1/data-lifecycle' && options?.method === 'POST') {
-          requests = [
-            {
-              id: 'request-1',
-              request_type: 'DELETE',
-              state: 'AWAITING_CONFIRMATION',
-              confirmation_phrase: 'DELETE Example workspace',
-            },
-          ];
-          return Promise.resolve(requests[0]);
-        }
-        if (path.endsWith('/confirm-delete') && options?.method === 'POST') {
-          return Promise.resolve({ id: 'request-1', request_type: 'DELETE', state: 'CONFIRMED' });
-        }
-        if (path === '/api/v1/support/tickets') return Promise.resolve([]);
-        return Promise.reject(new Error(`Unexpected ${path}`));
-      },
-    );
+    mockSettingsApi((path: string, options?: { method?: string; body?: unknown }) => {
+      if (path.endsWith('/members') || path.endsWith('/workspace/invitations'))
+        return Promise.resolve([]);
+      if (path.endsWith('/usage')) return Promise.resolve({});
+      if (path === '/api/v1/data-lifecycle' && !options?.method) return Promise.resolve(requests);
+      if (path === '/api/v1/data-lifecycle' && options?.method === 'POST') {
+        requests = [
+          {
+            id: 'request-1',
+            request_type: 'DELETE',
+            state: 'AWAITING_CONFIRMATION',
+            confirmation_phrase: 'DELETE Example workspace',
+          },
+        ];
+        return Promise.resolve(requests[0]);
+      }
+      if (path.endsWith('/confirm-delete') && options?.method === 'POST') {
+        return Promise.resolve({ id: 'request-1', request_type: 'DELETE', state: 'CONFIRMED' });
+      }
+      if (path === '/api/v1/support/tickets') return Promise.resolve([]);
+      return Promise.reject(new Error(`Unexpected ${path}`));
+    });
     const user = userEvent.setup();
     render(
       <MemoryRouter>
@@ -1181,7 +1258,7 @@ describe('customer workflows', () => {
       },
     };
     let downloadCalls = 0;
-    auth.api.request.mockImplementation((path: string) => {
+    mockSettingsApi((path: string) => {
       if (path.endsWith('/members') || path.endsWith('/workspace/invitations'))
         return Promise.resolve([]);
       if (path.endsWith('/usage')) return Promise.resolve({});
@@ -1216,7 +1293,7 @@ describe('customer workflows', () => {
 
   it('filters support history by status without exposing internal requester IDs', async () => {
     auth.profile.user.role = 'administrator';
-    auth.api.request.mockImplementation((path: string) => {
+    mockSettingsApi((path: string) => {
       if (path.endsWith('/members') || path.endsWith('/workspace/invitations'))
         return Promise.resolve([]);
       if (path.endsWith('/usage')) return Promise.resolve({});
@@ -1260,7 +1337,7 @@ describe('customer workflows', () => {
 
   it('keeps internal entitlement names and payment collection out of customer settings', async () => {
     auth.profile.user.role = 'developer';
-    auth.api.request.mockImplementation((path: string) => {
+    mockSettingsApi((path: string) => {
       if (path.endsWith('/members'))
         return Promise.resolve([{ subject: 'developer', role: 'developer' }]);
       if (path.endsWith('/usage')) return Promise.resolve({ plans_created: 2 });
@@ -1288,52 +1365,50 @@ describe('customer workflows', () => {
     const requests: Array<{ path: string; method?: string; body?: unknown }> = [];
     let created = false;
     let revoked = false;
-    auth.api.request.mockImplementation(
-      (path: string, options?: { method?: string; body?: unknown }) => {
-        requests.push({ path, method: options?.method, body: options?.body });
-        if (path.endsWith('/members') && !options?.method)
-          return Promise.resolve([
-            { subject: 'developer', role: 'administrator', email: 'me@example.com' },
-            { subject: 'teammate', role: 'developer', email: 'teammate@example.com' },
-          ]);
-        if (path === '/api/v1/workspace/invitations') return Promise.resolve([]);
-        if (path.endsWith('/usage')) return Promise.resolve({});
-        if (path === '/api/v1/data-lifecycle') return Promise.resolve([]);
-        if (path === '/api/v1/support/tickets') return Promise.resolve([]);
-        if (path === '/api/v1/workspace/members/teammate')
-          return Promise.resolve({ subject: 'teammate', role: 'operator' });
-        if (path === '/api/v1/api-credentials' && options?.method === 'POST') {
-          created = true;
-          return Promise.resolve({ id: 'credential-1', name: 'browser-key', token: 'dd_secret' });
-        }
-        if (path === '/api/v1/api-credentials')
-          return Promise.resolve([
-            ...(created
-              ? [
-                  {
-                    id: 'credential-1',
-                    name: 'browser-key',
-                    scopes: ['read'],
-                    created_at: '2026-12-25T08:00:00Z',
-                    revoked_at: revoked ? '2026-12-25T09:00:00Z' : null,
-                  },
-                ]
-              : []),
-            {
-              id: 'credential-0',
-              name: 'old-ci',
-              scopes: ['read'],
-              created_at: '2026-11-01T08:00:00Z',
-              revoked_at: '2026-11-02T08:00:00Z',
-            },
-          ]);
-        if (path === '/api/v1/api-credentials/credential-1') {
-          revoked = true;
-          return Promise.resolve(undefined);
-        }
-        return Promise.reject(new Error(`Unexpected ${path}`));
-      },
-    );
+    mockSettingsApi((path: string, options?: { method?: string; body?: unknown }) => {
+      requests.push({ path, method: options?.method, body: options?.body });
+      if (path.endsWith('/members') && !options?.method)
+        return Promise.resolve([
+          { subject: 'developer', role: 'administrator', email: 'me@example.com' },
+          { subject: 'teammate', role: 'developer', email: 'teammate@example.com' },
+        ]);
+      if (path === '/api/v1/workspace/invitations') return Promise.resolve([]);
+      if (path.endsWith('/usage')) return Promise.resolve({});
+      if (path === '/api/v1/data-lifecycle') return Promise.resolve([]);
+      if (path === '/api/v1/support/tickets') return Promise.resolve([]);
+      if (path === '/api/v1/workspace/members/teammate')
+        return Promise.resolve({ subject: 'teammate', role: 'operator' });
+      if (path === '/api/v1/api-credentials' && options?.method === 'POST') {
+        created = true;
+        return Promise.resolve({ id: 'credential-1', name: 'browser-key', token: 'dd_secret' });
+      }
+      if (path === '/api/v1/api-credentials')
+        return Promise.resolve([
+          ...(created
+            ? [
+                {
+                  id: 'credential-1',
+                  name: 'browser-key',
+                  scopes: ['read'],
+                  created_at: '2026-12-25T08:00:00Z',
+                  revoked_at: revoked ? '2026-12-25T09:00:00Z' : null,
+                },
+              ]
+            : []),
+          {
+            id: 'credential-0',
+            name: 'old-ci',
+            scopes: ['read'],
+            created_at: '2026-11-01T08:00:00Z',
+            revoked_at: '2026-11-02T08:00:00Z',
+          },
+        ]);
+      if (path === '/api/v1/api-credentials/credential-1') {
+        revoked = true;
+        return Promise.resolve(undefined);
+      }
+      return Promise.reject(new Error(`Unexpected ${path}`));
+    });
     const user = userEvent.setup();
     render(
       <MemoryRouter>
@@ -1376,7 +1451,7 @@ describe('customer workflows', () => {
   it('lets administrators inspect, resend, and cancel email invitations', async () => {
     auth.profile.user.role = 'administrator';
     const requests: Array<{ path: string; method?: string }> = [];
-    auth.api.request.mockImplementation((path: string, options?: { method?: string }) => {
+    mockSettingsApi((path: string, options?: { method?: string }) => {
       requests.push({ path, method: options?.method });
       if (path.endsWith('/members'))
         return Promise.resolve([{ subject: 'administrator', role: 'administrator' }]);
