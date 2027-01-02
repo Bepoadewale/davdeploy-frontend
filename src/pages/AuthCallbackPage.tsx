@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { WaitProgress } from '../components/Progress';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import { afterSignIn } from '../auth/pendingApproval';
 import { ProductVisual } from '../components/ProductVisual';
 
 export default function AuthCallbackPage() {
@@ -13,7 +14,7 @@ export default function AuthCallbackPage() {
       void completeCallback();
     }
   }, [completeCallback, profile]);
-  if (profile) return <Navigate to="/overview" replace />;
+  if (profile) return <Navigate to={afterSignIn()} replace />;
   return (
     <main className="auth-page">
       <section className="auth-card">

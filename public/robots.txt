@@ -5,6 +5,8 @@ Disallow: /history
 Disallow: /activity
 Disallow: /connections
 Disallow: /settings
+Disallow: /agents
+Disallow: /authorize
 
 Sitemap: https://davdeploy.tech/sitemap.xml
 

@@ -276,6 +276,10 @@ const pages: Record<string, CustomerInfo> = {
         text: 'No. The model proposes a plan, deterministic checks validate it, and an authorized workspace member approves the exact plan before it is applied.',
       },
       {
+        heading: 'Can I use it from Claude, Codex or another AI app?',
+        text: 'Yes. Your AI app can read your projects, create plans and, if you allow it, deploy a plan you have already approved. It can never approve a plan, see a secret’s value or remove an AWS account. There is a command line too. Sign in and open Agents and CLI to connect them.',
+      },
+      {
         heading: 'Why not use a hosted app platform?',
         text: 'If a managed platform meets your needs, it may be simpler. DavDeploy is for teams that need the workload in their own AWS account, with a cost and approval review before every change.',
       },
