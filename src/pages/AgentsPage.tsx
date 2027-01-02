@@ -18,7 +18,7 @@ interface ConnectedApp {
 
 const MCP_URL = 'https://api.davdeploy.tech/mcp';
 export const CLI_PACKAGE =
-  'https://github.com/Bepoadewale/davdeploy/releases/download/cli-v1.0.0/davdeploy_cli-1.0.0-py3-none-any.whl';
+  'https://github.com/Bepoadewale/davdeploy/releases/download/cli-v1.0.1/davdeploy_cli-1.0.1-py3-none-any.whl';
 
 const APPS: { name: string; steps: string; code?: string }[] = [
   {
@@ -318,6 +318,8 @@ export default function AgentsPage() {
         <CodeBlock name="CLI install" code={`uv tool install ${CLI_PACKAGE}`} />
         <p>Sign in. Your browser opens, and you approve the command line there.</p>
         <CodeBlock name="CLI sign-in" code="davdeploy auth login" />
+        <p>List your projects. Most commands need a project’s id.</p>
+        <CodeBlock name="CLI projects" code="davdeploy projects" />
         <p>See every command.</p>
         <CodeBlock name="CLI help" code="davdeploy --help" />
         <p className="muted">
