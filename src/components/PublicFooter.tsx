@@ -37,7 +37,7 @@ export default function PublicFooter() {
         </nav>
       </div>
       <Link className="ac3-footer-sign-in" to="/overview">
-        Workspace sign in
+        Sign in
       </Link>
     </footer>
   );

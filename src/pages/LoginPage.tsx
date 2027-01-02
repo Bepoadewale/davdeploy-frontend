@@ -184,34 +184,24 @@ export default function LoginPage() {
       <div className="auth-layout auth-layout-v2">
         <section className="auth-context auth-context-v2" aria-labelledby="auth-context-heading">
           <div>
-            <p className="auth-eyebrow-v2">DavDeploy</p>
-            <h1 id="auth-context-heading">Clear cloud decisions.</h1>
-            <p>Sign in to continue with your workspace.</p>
+            <h1 id="auth-context-heading">Deploy to your own AWS account.</h1>
           </div>
 
           <ul className="auth-principles auth-principles-v2" aria-label="Workspace safeguards">
             <li>
-              <CheckIcon /> Verified membership
+              <CheckIcon /> See the cost first
             </li>
             <li>
-              <CheckIcon /> Clear approvals
+              <CheckIcon /> Nothing deploys without approval
             </li>
             <li>
-              <CheckIcon /> Private by design
+              <CheckIcon /> No AWS keys needed
             </li>
           </ul>
         </section>
 
         <section className="auth-card auth-card-v2" aria-labelledby="login-heading">
-          <p className="auth-eyebrow-v2">Secure workspace access</p>
-          <h1 id="login-heading">
-            {mode === 'sign-in' ? 'Sign in to your workspace.' : 'Create your workspace.'}
-          </h1>
-          <p>
-            {mode === 'sign-in'
-              ? 'Use your work email to access your workspace.'
-              : 'Start with your work email.'}
-          </p>
+          <h1 id="login-heading">{mode === 'sign-in' ? 'Sign in' : 'Create your workspace'}</h1>
 
           {error ? (
             <div className="notice notice-error" role="alert">
@@ -287,12 +277,10 @@ export default function LoginPage() {
                         alt="Scan this QR code with your authenticator app to add DavDeploy"
                       />
                     ) : null}
-                    <p className="auth-totp-instruction">
-                      Scan this QR code with Google Authenticator, Authy, or 1Password.
-                    </p>
+                    <p className="auth-totp-instruction">Scan with your authenticator app.</p>
                     <label htmlFor="authenticator-setup-key">Manual setup key</label>
                     <input id="authenticator-setup-key" readOnly value={totpSecret} />
-                    <small>If you cannot scan the code, add this key manually instead.</small>
+                    <small>Or enter this key by hand.</small>
                     <label htmlFor="email-code">Authenticator code</label>
                     <input
                       id="email-code"
@@ -478,11 +466,6 @@ export default function LoginPage() {
               </span>
             </div>
           ) : null}
-
-          <div className="auth-assurance-v2">
-            <CheckIcon />
-            <small>Your cloud credentials are never requested here.</small>
-          </div>
         </section>
       </div>
     </main>

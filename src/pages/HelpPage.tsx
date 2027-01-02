@@ -6,9 +6,7 @@ export default function HelpPage() {
     <div className="page">
       <div className="page-heading visual-page-heading">
         <div>
-          <p className="eyebrow">Help & updates</p>
-          <h1>Plan. Approve. Prepare.</h1>
-          <p>Clear decisions before any cloud change.</p>
+          <h1>Help</h1>
         </div>
         <ProductVisual kind="help" />
       </div>
@@ -16,35 +14,24 @@ export default function HelpPage() {
         <article className="panel">
           <span className="feature-icon">01</span>
           <h2>Get started</h2>
-          <p>
-            Choose a repository, describe the workload, and connect the AWS account where it should
-            run. Public repositories do not require a GitHub installation.
-          </p>
-          <Link to="/plans/new">Start a plan</Link>
+          <p>Choose a repository, describe your app and connect an AWS account.</p>
+          <Link to="/plans/new">Create a plan</Link>
         </article>
         <article className="panel">
           <span className="feature-icon">02</span>
-          <h2>Review before approval</h2>
-          <p>
-            Check the selected resources, estimated cost, assumptions, exclusions and exact plan
-            digest. Approval records your decision; it does not start a deployment.
-          </p>
-          <Link to="/history">Review plan history</Link>
+          <h2>Review and approve</h2>
+          <p>Check the resources and the cost. Approving does not deploy.</p>
+          <Link to="/history">See plan history</Link>
         </article>
         <article className="panel">
           <span className="feature-icon">03</span>
-          <h2>Follow deployment and recovery</h2>
-          <p>
-            Follow the recorded plan, permission check, apply and health-check states. If a step
-            fails, use the returned guidance and request ID; DavDeploy does not make its role wider
-            automatically.
-          </p>
-          <Link to="/activity">Inspect activity</Link>
+          <h2>Deploy</h2>
+          <p>Start the deployment and follow it. If a step fails, the page says what to do.</p>
+          <Link to="/activity">See activity</Link>
         </article>
       </div>
       <section className="panel changelog" aria-labelledby="customer-guides-title">
-        <p className="eyebrow">Step-by-step help</p>
-        <h2 id="customer-guides-title">Customer guides</h2>
+        <h2 id="customer-guides-title">Guides</h2>
         <ul>
           <li>
             <a
@@ -85,39 +72,25 @@ export default function HelpPage() {
         </ul>
       </section>
       <section className="panel changelog">
-        <p className="eyebrow">Current release</p>
-        <h2>What is available today</h2>
+        <h2>Good to know</h2>
         <ul>
-          <li>Plan with repository and cloud-account context.</li>
-          <li>Review immutable plan evidence and record the decision for that exact plan.</li>
-          <li>Connect AWS through a customer-owned role; no browser access keys are requested.</li>
+          <li>AWS only for now.</li>
           <li>
-            AWS is available today. Azure, Google Cloud, and other providers are planned, not
-            active.
+            Works with a root Dockerfile, a Python Lambda (index.py), or a static site (index.html,
+            or package.json with a build script).
           </li>
+          <li>You approve twice: the plan, then the exact Terraform changes.</li>
           <li>
-            Deploy and tear down a serverless HTTP API with a queue worker and a DynamoDB table,
-            through a deploy role you install. Other workload types are planned.
+            If AWS denies a permission, update the DavDeploy stack when offered. Otherwise ask your
+            AWS administrator. Do not give DavDeploy wider access.
           </li>
-          <li>
-            A revision approval or a plan is not a deployment. Each Terraform plan needs its own
-            review and approval, and an approved plan is applied only after the separate deploy
-            action.
-          </li>
-          <li>
-            If a plan is denied, read the AWS action and resource in the permission result. Update
-            only the DavDeploy role stack when it is offered; ask your AWS administrator about an
-            account policy denial. Do not retry with broader access.
-          </li>
-          <li>
-            Use the request ID when contacting support about an invitation, connection or run.
-          </li>
+          <li>Include the request ID when you contact support.</li>
         </ul>
         <a className="button button-secondary" href="mailto:support@davdeploy.tech">
           Contact support
         </a>
         <Link className="button button-quiet" to="/settings">
-          Record a support request
+          Send a support request
         </Link>
       </section>
     </div>

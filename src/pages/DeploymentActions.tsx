@@ -51,7 +51,7 @@ function errorText(error: unknown, fallback: string): string {
             error.retryAfterSeconds === 1 ? 'second' : 'seconds'
           }. `
         : 'Wait for the retry period shown by the API, then try again. ';
-    return `${policy}${retry}This request did not deploy or change your AWS infrastructure.`;
+    return `${policy}${retry}Nothing changed in AWS.`;
   }
   return error instanceof Error && error.message ? error.message : fallback;
 }
@@ -286,8 +286,7 @@ export function DeploymentActions({
               at commit <code>{sourcePackage.commit.slice(0, 12)}</code>
             </>
           ) : null}
-          . Create a Terraform plan for this approved revision. Planning reads your AWS account and
-          changes nothing; if an earlier revision is deployed, the plan shows the changes to it.
+          . Next, create the Terraform plan. This changes nothing in AWS.
         </p>
         <ActionButton
           className="button button-primary"
@@ -355,14 +354,12 @@ export function DeploymentActions({
         'The plan’s status could not be confirmed.',
       );
     body = !isAdmin ? (
-      <p>
-        This plan needs its status confirmed. A workspace administrator can check it from this page.
-      </p>
+      <p>This plan needs its status confirmed. An administrator can check it from this page.</p>
     ) : recovery === 'build' ? (
       <div className="action-stack">
         <p>
-          DavDeploy lost track of the plan’s build. Checking finds that exact build in your account
-          and continues it; it never starts a second one.
+          We lost track of this build. Checking finds it and continues it. It never starts a second
+          one.
         </p>
         <ActionButton
           className="button button-secondary"
@@ -376,8 +373,7 @@ export function DeploymentActions({
     ) : recovery === 'input' ? (
       <div className="action-stack">
         <p>
-          It is unclear whether the plan’s input was saved. The plan had not started, so checking or
-          discarding this attempt cannot change anything in AWS.
+          We could not confirm this plan started. Checking or discarding it changes nothing in AWS.
         </p>
         <ActionButton
           className="button button-secondary"
@@ -428,7 +424,7 @@ export function DeploymentActions({
     body = (
       <p>
         This plan needs its status confirmed before anything else can happen.{' '}
-        <Link to="/settings">Contact workspace support</Link>.
+        <Link to="/settings">Contact support</Link>.
       </p>
     );
   }
@@ -442,7 +438,7 @@ export function DeploymentActions({
           className="button button-quiet"
           to={supportReferenceHref({ kind: 'generated_plan_apply_run', id: operation.id })}
         >
-          Get help with this deployment run
+          Get help
         </Link>
       ) : null}
       {body}
@@ -501,7 +497,7 @@ function SourcePackageStep({
     );
   }
   if (!isAdmin) {
-    return <p>A workspace administrator packages your code before the first plan.</p>;
+    return <p>An administrator packages your code before the first plan.</p>;
   }
   if (sourcePackage?.state === 'READY_FOR_OPERATOR_SERVERLESS_CERTIFICATION') {
     return (
@@ -524,8 +520,8 @@ function SourcePackageStep({
         <p>{sourcePackage.failure || 'The last packaging attempt did not finish.'}</p>
       ) : null}
       <p>
-        First, package your code: DavDeploy builds the head of the approved branch, pinned to one
-        commit, so the plan deploys exactly that code. Nothing changes in AWS.
+        First, package your code. This builds the latest commit on the approved branch and changes
+        nothing in AWS.
       </p>
       <ActionButton className="button button-primary" type="button" busy={busy} onClick={onPackage}>
         {sourcePackage ? 'Package again' : 'Package source code'}
@@ -565,7 +561,7 @@ function FinishedOperation({
         </ActionButton>
       </div>
     ) : (
-      <p>A workspace administrator can retry it.</p>
+      <p>An administrator can retry it.</p>
     );
   }
   if (
@@ -574,10 +570,7 @@ function FinishedOperation({
   ) {
     return (
       <div className="action-stack">
-        <p>
-          To remove this deployment, create a teardown plan. It lists everything that will be
-          deleted, and nothing is deleted until it is approved.
-        </p>
+        <p>To remove this deployment, plan a teardown. Nothing is deleted until you approve it.</p>
         <ActionButton
           className="button button-secondary"
           type="button"
@@ -642,7 +635,7 @@ function FinishedOperation({
   return (
     <p>
       DavDeploy cannot safely take another step on its own here.{' '}
-      <Link to="/settings">Contact workspace support</Link>.
+      <Link to="/settings">Contact support</Link>.
     </p>
   );
 }
@@ -865,7 +858,7 @@ function PlanReview({
             {planAgain}
           </div>
         ) : (
-          <p>Approved. Waiting for a workspace administrator to start it.</p>
+          <p>Approved. Waiting for an administrator to start it.</p>
         )
       ) : blockers.length ? (
         <div className="action-stack">
@@ -878,10 +871,7 @@ function PlanReview({
         </div>
       ) : isAdmin ? (
         <div className="action-stack">
-          <p>
-            Approving records your decision for this exact plan. It does not start anything on its
-            own.
-          </p>
+          <p>Approving does not start the deployment.</p>
           <ActionButton
             className="button button-primary"
             type="button"
@@ -907,7 +897,7 @@ function PlanReview({
           </ActionButton>
         </div>
       ) : (
-        <p>Waiting for a workspace administrator to approve this plan.</p>
+        <p>Waiting for an administrator to approve this plan.</p>
       )}
     </div>
   );
@@ -938,10 +928,7 @@ function PreflightResult({
               them.
             </p>
           ) : (
-            <p>
-              Your deploy role profile is out of date. Apply the stack update below before approving
-              this plan.
-            </p>
+            <p>Your deploy role needs the update below before you can approve this plan.</p>
           )}
           {missingRoleActions.length ? (
             <ul aria-label="Missing permissions">
@@ -983,10 +970,7 @@ function PreflightResult({
               })}
             </ul>
           ) : null}
-          <p>
-            DavDeploy will not retry deployment with broader access. Re-run the permission check
-            after the AWS policy is corrected.
-          </p>
+          <p>Correct the AWS policy, then check again.</p>
         </>
       ) : preflight.status === 'REQUIRED' ? (
         <p>Not checked yet for this plan.</p>

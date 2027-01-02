@@ -78,9 +78,7 @@ describe('revising plan requirements', () => {
       '99.99%',
     );
     await user.click(screen.getByRole('checkbox', { name: /reachable from the internet/i }));
-    await user.click(
-      screen.getByRole('button', { name: 'Create revised draft with these requirements' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Save as new draft' }));
 
     expect(await screen.findByText('Revision 2 opened')).toBeInTheDocument();
     expect(auth.api.request).toHaveBeenCalledWith(
@@ -146,18 +144,14 @@ describe('a static website custom domain', () => {
     await user.click(await screen.findByText('Change requirements'));
     const field = screen.getByRole('textbox', { name: /Custom domain/ });
     await user.type(field, 'https://shop.example.com/');
-    await user.click(
-      screen.getByRole('button', { name: 'Create revised draft with these requirements' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Save as new draft' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Enter a hostname such as www.example.com',
     );
 
     await user.clear(field);
     await user.type(field, 'Shop.Example.com');
-    await user.click(
-      screen.getByRole('button', { name: 'Create revised draft with these requirements' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Save as new draft' }));
     expect(await screen.findByText('Revision 2 opened')).toBeInTheDocument();
     expect(auth.api.request).toHaveBeenCalledWith(
       '/api/v1/customer-plans/plan-1/constraint-revisions',
@@ -190,9 +184,7 @@ describe('a static website custom domain', () => {
       screen.getByRole('combobox', { name: /Amazon Bedrock model/ }),
       'us.amazon.nova-2-lite-v1:0',
     );
-    await user.click(
-      screen.getByRole('button', { name: 'Create revised draft with these requirements' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Save as new draft' }));
     expect(await screen.findByText('Revision 2 opened')).toBeInTheDocument();
     expect(auth.api.request).toHaveBeenCalledWith(
       '/api/v1/customer-plans/plan-1/constraint-revisions',
@@ -236,9 +228,7 @@ describe('a static website custom domain', () => {
     renderPlan();
     await user.click(await screen.findByText('Change requirements'));
     await user.type(screen.getByRole('textbox', { name: /Custom domain/ }), 'App.Example.com');
-    await user.click(
-      screen.getByRole('button', { name: 'Create revised draft with these requirements' }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Save as new draft' }));
     await waitFor(() =>
       expect(auth.api.request).toHaveBeenCalledWith(
         '/api/v1/customer-plans/plan-1/constraint-revisions',

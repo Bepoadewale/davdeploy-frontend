@@ -175,9 +175,7 @@ export default function HistoryPage() {
     <div className="page">
       <div className="page-heading visual-page-heading">
         <div>
-          <p className="eyebrow">Plan history</p>
-          <h1>Every decision, in context.</h1>
-          <p>Compare revisions and trace what changed.</p>
+          <h1>Plan history</h1>
         </div>
         <ProductVisual kind="history" />
         <Link className="button button-primary" to="/plans/new">
@@ -315,8 +313,7 @@ export default function HistoryPage() {
         ) : null}
         {(query || filter !== 'ALL') && (hasOlderRevisions || remainingProjects > 0) ? (
           <p className="muted" aria-live="polite">
-            Filters include the projects and revisions loaded so far. Load more to search further
-            back.
+            Filters cover what is loaded. Load more to search further back.
           </p>
         ) : null}
       </AsyncRegion>

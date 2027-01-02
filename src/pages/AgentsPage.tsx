@@ -48,7 +48,7 @@ const APPS: { name: string; steps: string; code?: string }[] = [
   },
   {
     name: 'Another AI app',
-    steps: 'If it supports remote MCP servers with sign-in, give it this address.',
+    steps: 'Give it this address. It must support remote MCP servers.',
     code: MCP_URL,
   },
 ];
@@ -281,18 +281,16 @@ export default function AgentsPage() {
     <div className="page agents-page">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">Agents and CLI</p>
-          <h1>Use DavDeploy from your AI app or terminal.</h1>
-          <p>You sign in here and choose what each one may do. People approve every plan.</p>
+          <h1>Agents and CLI</h1>
+          <p>You choose what each app may do. People approve every plan.</p>
         </div>
       </div>
       <ConnectedApps />
       <section className="panel" aria-labelledby="agent-setup-heading">
         <h2 id="agent-setup-heading">Connect an AI app</h2>
         <p>
-          It can read your projects and create plans. Deploying a plan you approved is a separate
-          choice, off unless you tick it. You can change it later with Change permissions above, and
-          an agent can never change it itself.
+          It can read projects and create plans. Deploying is off unless you allow it. Only you can
+          change that, here.
         </p>
         {APPS.map((app) => (
           <details key={app.name} className="agent-app">
@@ -302,8 +300,7 @@ export default function AgentsPage() {
           </details>
         ))}
         <p className="muted">
-          Then ask it something like “List my DavDeploy projects.” After a quiet spell the first
-          answer can take about 30 seconds.
+          Try “List my DavDeploy projects.” The first answer can take 30 seconds.
         </p>
       </section>
       <section className="panel" aria-labelledby="cli-setup-heading">
@@ -323,8 +320,8 @@ export default function AgentsPage() {
         <p>See every command.</p>
         <CodeBlock name="CLI help" code="davdeploy --help" />
         <p className="muted">
-          The command line can approve plans as you, so an AI agent that runs commands on your
-          computer could too. Give agents the MCP address above instead.
+          The command line can approve plans as you. Don’t let AI agents use it: give them the
+          address above.
         </p>
       </section>
     </div>

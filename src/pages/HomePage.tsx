@@ -5,10 +5,10 @@ import WebsiteMedia from '../components/WebsiteMedia';
 import { usePublicMetadata } from '../hooks/usePublicMetadata';
 
 const workflow = [
-  ['01', 'Connect'],
-  ['02', 'Plan'],
-  ['03', 'Review'],
-  ['04', 'Deploy'],
+  ['01', 'Connect', 'Your repository and AWS account.'],
+  ['02', 'Plan', 'Get an architecture and a monthly cost.'],
+  ['03', 'Review', 'Approve the exact changes, or don’t.'],
+  ['04', 'Deploy', 'We apply that plan and check your app.'],
 ];
 
 function ArrowIcon() {
@@ -29,9 +29,9 @@ function CheckIcon() {
 
 export default function HomePage() {
   usePublicMetadata({
-    title: 'DavDeploy | AWS deployment plans for small teams',
+    title: 'DavDeploy | Deploy to your own AWS account',
     description:
-      'Prepare an AWS deployment in your own account. Review the estimated cost and exact infrastructure plan before you approve a change.',
+      'Deploy to your own AWS account. See the cost and every change before you approve.',
     path: '/',
   });
 
@@ -50,19 +50,18 @@ export default function HomePage() {
       <section className="ac3-hero" aria-labelledby="hero-heading">
         <div className="ac3-hero-copy">
           <p className="ac3-kicker">
-            <span /> AWS deployments for small software teams
+            <span /> For small software teams
           </p>
-          <h1 id="hero-heading">Plan an AWS deployment in your own account</h1>
+          <h1 id="hero-heading">Deploy to your own AWS account</h1>
           <p className="ac3-hero-summary">
-            DavDeploy helps teams without a DevOps hire prepare an AWS deployment in their own
-            account. Review the estimated cost and exact plan before you approve a change.
+            No DevOps hire needed. See the cost and every change before you approve.
           </p>
           <div className="ac3-actions">
             <Link className="ac3-button ac3-button-primary" to="/login?mode=create-account">
               Start your free trial <ArrowIcon />
             </Link>
             <Link className="ac3-button ac3-button-secondary" to="/overview">
-              Workspace sign in
+              Sign in
             </Link>
           </div>
         </div>
@@ -70,9 +69,9 @@ export default function HomePage() {
         <figure className="ac3-hero-product" aria-label="Illustrative davdeploy decision brief">
           <div className="ac3-product-topbar">
             <span>
-              <i /> Decision brief
+              <i /> Plan
             </span>
-            <small>Evidence linked</small>
+            <small>Example</small>
           </div>
           <div className="ac3-product-canvas">
             <WebsiteMedia
@@ -83,14 +82,14 @@ export default function HomePage() {
               priority
             />
             <div className="ac3-plan-card">
-              <p>Recommended approach</p>
-              <h2>Managed compute. Private data. No cluster.</h2>
+              <p>Architecture</p>
+              <h2>Serverless API with a private database</h2>
               <div className="ac3-plan-route" aria-label="Illustrative architecture">
-                <span>Managed edge</span>
+                <span>API Gateway</span>
                 <i />
-                <span>Autoscaled API</span>
+                <span>Lambda</span>
                 <i />
-                <span>Private store</span>
+                <span>Aurora</span>
               </div>
             </div>
             <div className="ac3-status-card">
@@ -98,7 +97,7 @@ export default function HomePage() {
                 <CheckIcon />
               </span>
               <div>
-                <small>Policy result</small>
+                <small>Checks passed</small>
                 <strong>Ready for review</strong>
               </div>
             </div>
@@ -108,16 +107,16 @@ export default function HomePage() {
 
       <section className="ac3-trust" aria-label="DavDeploy principles">
         <div>
-          <strong>Customer-cloud</strong>
+          <strong>Your AWS account</strong>
         </div>
         <div>
-          <strong>Evidence-led</strong>
+          <strong>Cost shown first</strong>
         </div>
         <div>
-          <strong>AWS-first</strong>
+          <strong>No AWS keys needed</strong>
         </div>
         <div>
-          <strong>Human-approved</strong>
+          <strong>You approve every change</strong>
         </div>
       </section>
 
@@ -126,12 +125,8 @@ export default function HomePage() {
         aria-labelledby="simplicity-heading"
       >
         <div>
-          <p className="ac3-eyebrow">Minimum necessary</p>
-          <h2 id="simplicity-heading">Infrastructure should fit the work.</h2>
-          <p>
-            Start with the simplest viable architecture, then add capability when a real workload
-            needs it. DavDeploy makes the trade-offs visible before they become operating burden.
-          </p>
+          <h2 id="simplicity-heading">Only what your app needs</h2>
+          <p>You get the simplest setup that works. Add more when you need it.</p>
         </div>
         <img
           src="/media/davdeploy/simplicity.webp"
@@ -153,34 +148,21 @@ export default function HomePage() {
           alt="An illustration of visible compute cost and hidden operational cost"
         />
         <div>
-          <p className="ac3-eyebrow">Cost awareness</p>
-          <h2 id="cost-heading">Cost is more than compute.</h2>
-          <p>
-            Egress, idle capacity, maintenance, and monitoring all shape the cost of a cloud
-            decision. A useful plan brings those considerations into the review, not after launch.
-          </p>
+          <h2 id="cost-heading">Know the cost first</h2>
+          <p>Every plan shows an estimated monthly cost, including data transfer and monitoring.</p>
         </div>
-      </section>
-
-      <section className="ac3-who" aria-labelledby="audience-heading">
-        <p className="ac3-eyebrow">Who it is for</p>
-        <h2 id="audience-heading">Founders and product teams making cloud decisions.</h2>
-        <p>
-          Connect your AWS account in the browser, or use the governed API from the command line and
-          AI tools.
-        </p>
       </section>
 
       <section id="workflow" className="ac3-workflow" aria-labelledby="workflow-heading">
         <div className="ac3-workflow-heading">
-          <p className="ac3-eyebrow">How it works</p>
-          <h2 id="workflow-heading">Four clear steps</h2>
+          <h2 id="workflow-heading">How it works</h2>
         </div>
         <ol>
-          {workflow.map(([number, title]) => (
+          {workflow.map(([number, title, text]) => (
             <li key={number}>
               <span>{number}</span>
               <h3>{title}</h3>
+              <p>{text}</p>
             </li>
           ))}
         </ol>
@@ -193,22 +175,18 @@ export default function HomePage() {
           label="governance illustration"
         />
         <div>
-          <p className="ac3-eyebrow">Governance</p>
-          <h2 id="governance-heading">AI proposes. Humans approve.</h2>
-          <p>
-            Plans are tied to an immutable digest, policy checks, role-based review, and an audit
-            trail. Approval records a decision. It is not the same thing as deployment.
-          </p>
-          <Link to="/about" className="ac3-text-link">
-            How DavDeploy is designed <ArrowIcon />
+          <h2 id="governance-heading">AI plans. You approve.</h2>
+          <p>AI can never approve a plan. Every decision is logged.</p>
+          <Link to="/security" className="ac3-text-link">
+            {' '}
+            Security <ArrowIcon />
           </Link>
         </div>
       </section>
 
       <section className="ac3-use-cases" aria-labelledby="use-cases-heading">
         <div className="ac3-section-heading">
-          <p className="ac3-eyebrow">Start where you are</p>
-          <h2 id="use-cases-heading">A clearer path for each stage of work.</h2>
+          <h2 id="use-cases-heading">What you can deploy</h2>
         </div>
         <img
           src="/media/davdeploy/use-cases.webp"
@@ -216,20 +194,20 @@ export default function HomePage() {
           height="1536"
           loading="lazy"
           decoding="async"
-          alt="Three illustrative infrastructure shapes for a small website, e-commerce API, and growing application"
+          alt="Three example setups, from small to large"
         />
         <div className="ac3-use-case-grid">
           <article>
-            <h3>Small website</h3>
-            <p>A focused plan for a simple public product presence.</p>
+            <h3>Static site</h3>
+            <p>An index.html, or a package.json with a build script.</p>
           </article>
           <article>
-            <h3>E-commerce API</h3>
-            <p>Clearer choices around data, resilience, and security boundaries.</p>
+            <h3>Python API</h3>
+            <p>An index.py that runs on AWS Lambda.</p>
           </article>
           <article>
-            <h3>Growing application</h3>
-            <p>A path that can adapt as workload and operating needs change.</p>
+            <h3>Container</h3>
+            <p>An app with a Dockerfile.</p>
           </article>
         </div>
       </section>
@@ -239,12 +217,8 @@ export default function HomePage() {
         aria-labelledby="ownership-heading"
       >
         <div>
-          <p className="ac3-eyebrow">Customer control</p>
-          <h2 id="ownership-heading">Your application stays in your account.</h2>
-          <p>
-            Permission boundaries and authorized actions are essential. DavDeploy is built to give
-            customers visibility and control over the cloud resources their product relies on.
-          </p>
+          <h2 id="ownership-heading">You own it</h2>
+          <p>Your app and data run in your AWS account, and stay there if you leave.</p>
         </div>
         <img
           src="/media/davdeploy/ownership.webp"
@@ -254,25 +228,6 @@ export default function HomePage() {
           decoding="async"
           alt="A customer holding a protected cloud infrastructure environment"
         />
-      </section>
-
-      <section className="ac3-lifecycle" aria-labelledby="lifecycle-heading">
-        <img
-          src="/media/davdeploy/lifecycle.webp"
-          width="2752"
-          height="1536"
-          loading="lazy"
-          decoding="async"
-          alt="An illustrated lifecycle from cloud connection to plan, review, and governed action"
-        />
-        <div>
-          <p className="ac3-eyebrow">Evidence at every stage</p>
-          <h2 id="lifecycle-heading">Connect. Plan. Review. Then act with authorization.</h2>
-          <p>
-            Every step builds an evidence trail. Where supported, execution is separately authorized
-            and remains bounded by the reviewed plan and permission model.
-          </p>
-        </div>
       </section>
 
       <section className="ac3-brand-close" aria-label="DavDeploy brand">

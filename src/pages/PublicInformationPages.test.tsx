@@ -25,7 +25,7 @@ describe('public company information pages', () => {
       'href',
       'mailto:support@davdeploy.tech',
     );
-    expect(within(footer).getByRole('link', { name: 'Workspace sign in' })).toHaveAttribute(
+    expect(within(footer).getByRole('link', { name: 'Sign in' })).toHaveAttribute(
       'href',
       '/overview',
     );
@@ -40,7 +40,7 @@ describe('public company information pages', () => {
 
     expect(screen.getByRole('heading', { name: /meet the founder/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Adewale Ayeni-Bepo' })).toBeInTheDocument();
-    expect(screen.getByText('Founder, DavDeploy')).toBeInTheDocument();
+    expect(screen.getByText('Founder')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'bepoadewale@davdeploy.tech' })).toHaveAttribute(
       'href',
       'mailto:bepoadewale@davdeploy.tech',
@@ -53,15 +53,11 @@ describe('public company information pages', () => {
     expect(
       screen.getByRole('img', { name: /adewale ayeni-bepo, founder of davdeploy/i }),
     ).toHaveAttribute('src', '/images/adewale-ayeni-bepo.jpeg');
-    expect(
-      screen.getByRole('img', {
-        name: /practical cloud engineering and infrastructure decisions/i,
-      }),
-    ).toHaveAttribute('src', '/media/davdeploy/team-engineering-origin.webp');
+
     expect(document.title).toBe('Team | DavDeploy');
     expect(document.querySelector('meta[name="description"]')).toHaveAttribute(
       'content',
-      'Meet Adewale Ayeni-Bepo, founder of DavDeploy, an evidence-led cloud infrastructure platform.',
+      'Meet Adewale Ayeni-Bepo, founder of DavDeploy.',
     );
     expect(document.querySelector('meta[property="og:url"]')).toHaveAttribute(
       'content',
@@ -84,21 +80,14 @@ describe('public company information pages', () => {
       </MemoryRouter>,
     );
 
-    expect(
-      screen.getByRole('heading', { name: /clearer infrastructure choices/i }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/AWS is DavDeploy's initial implemented cloud provider/i),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /about davdeploy/i })).toBeInTheDocument();
+    expect(screen.getByText('AWS only, for now')).toBeInTheDocument();
     expect(
       screen.queryByText(/customer workload deployment is a controlled pilot capability/i),
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByText(/future integrations may include microsoft azure/i),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/they are not available today/i)).toBeInTheDocument();
+    expect(screen.getByText('Other clouds may follow.')).toBeInTheDocument();
     expect(screen.getByText('Founded in October 2026.')).toBeInTheDocument();
-    expect(screen.getByText(/AI proposes. Humans approve./i)).toBeInTheDocument();
+    expect(screen.getByText(/AI plans. You approve./i)).toBeInTheDocument();
     expect(
       screen.getByRole('img', { name: /protected cloud infrastructure with security controls/i }),
     ).toHaveAttribute('src', '/media/davdeploy/security.webp');
@@ -117,7 +106,7 @@ describe('public company information pages', () => {
     expect(document.title).toBe('About Us | DavDeploy');
     expect(document.querySelector('meta[name="description"]')).toHaveAttribute(
       'content',
-      'Learn how DavDeploy helps teams create simpler, cost-aware cloud infrastructure plans and controlled paths to deployment.',
+      'What DavDeploy does and why it exists.',
     );
     expect(document.querySelector('meta[property="og:url"]')).toHaveAttribute(
       'content',

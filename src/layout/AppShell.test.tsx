@@ -51,7 +51,7 @@ describe('workspace blog author navigation', () => {
   it('keeps the editor link hidden when the backend denies author access', async () => {
     renderWorkspace();
 
-    expect(await screen.findByRole('link', { name: 'Help and updates' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Help' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Write a post' })).not.toBeInTheDocument();
   });
 });

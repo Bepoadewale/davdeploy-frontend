@@ -203,7 +203,7 @@ describe('deploy and teardown actions on an approved revision', () => {
     await user.click(await screen.findByRole('button', { name: 'Create deployment plan' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Plan generation is limited to 5 requests per minute, with up to 2 extra requests for a short burst. Try again in about 12 seconds. This request did not deploy or change your AWS infrastructure.',
+      'Plan generation is limited to 5 requests per minute, with up to 2 extra requests for a short burst. Try again in about 12 seconds. Nothing changed in AWS.',
     );
     expect(
       auth.api.request.mock.calls.filter(([, options]) => options?.method === 'POST'),
@@ -292,7 +292,7 @@ describe('deploy and teardown actions on an approved revision', () => {
     expect(screen.getByText('kms:DescribeKey')).toBeVisible();
     expect(screen.getByText('arn:aws:kms:us-east-1:123456789012:key/example')).toBeVisible();
     expect(screen.getByText('explicitDeny')).toBeVisible();
-    expect(screen.getByText(/will not retry deployment with broader access/i)).toBeVisible();
+    expect(screen.getByText(/correct the AWS policy, then check again/i)).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Approve this plan' })).not.toBeInTheDocument();
   });
 
@@ -301,7 +301,7 @@ describe('deploy and teardown actions on an approved revision', () => {
     mockApi({ plans: [planRun()], artifactDetail: artifact() });
     renderPlan();
     expect(
-      await screen.findByText('Waiting for a workspace administrator to approve this plan.'),
+      await screen.findByText('Waiting for an administrator to approve this plan.'),
     ).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Approve this plan' })).not.toBeInTheDocument();
   });
@@ -747,7 +747,7 @@ describe('deploy and teardown actions on an approved revision', () => {
       },
     });
     renderPlan();
-    expect(await screen.findByText(/a newer approved revision replaced this one/i)).toBeVisible();
+    expect(await screen.findByText(/a newer revision replaced this one/i)).toBeVisible();
     expect(screen.getByRole('link', { name: 'revision 3' })).toHaveAttribute(
       'href',
       '/plans/revision-2',
@@ -778,9 +778,7 @@ describe('deploy and teardown actions on an approved revision', () => {
     });
     renderPlan();
     expect(await screen.findByText('Change requirements')).toBeVisible();
-    expect(
-      screen.getByText(/anything deployed from this plan stays as it is/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/what is deployed stays as it is/i)).toBeInTheDocument();
   });
 
   it('lets an administrator confirm a plan whose build was lost, without a second build', async () => {
@@ -844,9 +842,7 @@ describe('deploy and teardown actions on an approved revision', () => {
     unmount();
     auth.profile.user.role = 'developer';
     renderPlan();
-    expect(
-      await screen.findByText(/a workspace administrator can check it from this page/i),
-    ).toBeVisible();
+    expect(await screen.findByText(/an administrator can check it from this page/i)).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Discard this attempt' })).not.toBeInTheDocument();
   });
 

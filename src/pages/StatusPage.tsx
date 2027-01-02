@@ -70,7 +70,6 @@ export default function StatusPage() {
         className="ac3-editorial ac3-about ac3-customer-info"
         aria-labelledby="status-heading"
       >
-        <p className="ac3-eyebrow">Service status</p>
         <h1 id="status-heading">
           {api === 'unavailable'
             ? 'Some services are not reachable'
@@ -107,11 +106,7 @@ export default function StatusPage() {
         </section>
         <section aria-labelledby="status-monitoring">
           <h2 id="status-monitoring">Monitoring</h2>
-          <p>
-            Both are checked every 30 seconds from three AWS regions, and the on-call operator is
-            alerted after three failed checks in a row. Resources already deployed to your own AWS
-            account keep running if DavDeploy is unavailable.
-          </p>
+          <p>Checked every 30 seconds. Your deployed apps keep running if DavDeploy is down.</p>
         </section>
         <p className="ac3-customer-info-contact">
           Seeing a problem? <a href="mailto:support@davdeploy.tech">support@davdeploy.tech</a>

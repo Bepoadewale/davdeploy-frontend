@@ -55,7 +55,7 @@ describe('deploy on push panel', () => {
     );
     render(<PushDeployPanel projectId="project-1" api={api} isAdmin={false} />);
     expect(await screen.findByRole('heading', { name: 'On for example/app' })).toBeInTheDocument();
-    expect(screen.getByText(/deploys under the standing approval/)).toBeInTheDocument();
+    expect(screen.getByText(/deploy by themselves/)).toBeInTheDocument();
     expect(
       screen.getByText('https://api.davdeploy.tech/api/v1/push-webhooks/abc'),
     ).toBeInTheDocument();
@@ -84,9 +84,9 @@ describe('deploy on push panel', () => {
       body: { auto_apply: false },
     });
     expect(await screen.findByText('f'.repeat(64))).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('checkbox', { name: /standing approval/ }));
+    await userEvent.click(screen.getByRole('checkbox', { name: /without asking me/ }));
     expect(api.request).toHaveBeenCalledWith(path, { method: 'PUT', body: { auto_apply: true } });
-    expect(await screen.findByText(/deploys under the standing approval/)).toBeInTheDocument();
+    expect(await screen.findByText(/deploy by themselves/)).toBeInTheDocument();
     expect(screen.getByText('f'.repeat(64))).toBeInTheDocument();
   });
 

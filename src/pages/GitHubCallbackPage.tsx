@@ -51,7 +51,7 @@ export default function GitHubCallbackPage() {
     <main className="auth-page">
       <section className="auth-card">
         <ProductVisual kind="connections" compact />
-        <p className="eyebrow">GitHub</p>
+
         <h1>{error ? 'GitHub could not be connected.' : 'Connecting GitHub…'}</h1>
         {error ? (
           <p role="alert">{error}</p>

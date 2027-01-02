@@ -19,7 +19,7 @@ export default function AuthCallbackPage() {
     <main className="auth-page">
       <section className="auth-card">
         <ProductVisual kind="connections" compact />
-        <p className="eyebrow">Identity callback</p>
+
         <h1>{error ? 'Sign-in could not be completed.' : 'Completing secure sign-in…'}</h1>
         {error ? (
           <p role="alert">{error}</p>

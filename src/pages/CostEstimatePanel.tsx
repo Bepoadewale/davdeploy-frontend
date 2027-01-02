@@ -56,10 +56,7 @@ export function CostEstimatePanel({ value }: { value: unknown }) {
       <h2 id="cost-estimate-title">
         {monthlyRange(range?.monthly_low, range?.monthly_high, currency)}
       </h2>
-      <p className="muted">
-        {label ??
-          'Modeled monthly AWS cost. This is an estimate, not an AWS bill or a spending cap.'}
-      </p>
+      <p className="muted">{label ?? 'An estimate, not a bill or a spending cap.'}</p>
       {catalog || quotedAt ? (
         <p className="cost-estimate-provenance">
           {catalog ? `Pricing catalog ${catalog}` : 'Pricing catalog not identified'}

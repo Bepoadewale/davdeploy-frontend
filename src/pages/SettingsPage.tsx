@@ -131,9 +131,9 @@ export default function SettingsPage() {
         result.secret ??
           result.token ??
           result.value ??
-          'Credential created; secret format was not returned by this backend.',
+          'Credential created, but its secret was not returned.',
       );
-      setMessage('Credential created. Copy it now; this view will not persist it.');
+      setMessage('Credential created. Copy it now. It is shown once.');
       state.reload();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Credential creation failed.');
@@ -222,11 +222,9 @@ export default function SettingsPage() {
       if (requestType === 'DELETE') {
         setDeleteConfirmation(request);
         setDeleteConfirmationPhrase('');
-        setMessage('Review the deletion scope and confirm it below. No data has been deleted yet.');
+        setMessage('Nothing is deleted yet. Review and confirm below.');
       } else {
-        setMessage(
-          'Export request recorded. It will be prepared automatically; check its status below.',
-        );
+        setMessage('Export requested. See its status below.');
       }
       state.reload();
     } catch (reason) {
@@ -252,9 +250,7 @@ export default function SettingsPage() {
       );
       setDeleteConfirmation(null);
       setDeleteConfirmationPhrase('');
-      setMessage(
-        'Deletion confirmed. DavDeploy will verify the recorded data inventory before reporting completion.',
-      );
+      setMessage('Deletion confirmed. Its status is below.');
       state.reload();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Deletion confirmation failed.');
@@ -295,9 +291,7 @@ export default function SettingsPage() {
     <div className="page">
       <div className="page-heading visual-page-heading">
         <div>
-          <p className="eyebrow">Workspace settings</p>
-          <h1>Your workspace, under control.</h1>
-          <p>Members, usage, access, and data.</p>
+          <h1>Settings</h1>
         </div>
         <ProductVisual kind="settings" />
       </div>
@@ -322,8 +316,7 @@ export default function SettingsPage() {
             <section className="panel">
               <div className="section-heading">
                 <div>
-                  <p className="eyebrow">Members</p>
-                  <h2>Workspace members and roles</h2>
+                  <h2>Members</h2>
                 </div>
               </div>
               <div className="member-list">
@@ -411,25 +404,19 @@ export default function SettingsPage() {
                   </div>
                 </>
               ) : (
-                <p className="muted">Only administrators can change workspace membership.</p>
+                <p className="muted">Only administrators can change members.</p>
               )}
             </section>
             <section className="panel">
-              <p className="eyebrow">Usage</p>
-              <h2>Metered product activity</h2>
+              <h2>Usage</h2>
               <ReadableData value={state.data.usage} />
             </section>
             {admin ? (
               <section className="panel" aria-labelledby="data-lifecycle-heading">
-                <p className="eyebrow">Workspace data</p>
-                <h2 id="data-lifecycle-heading">Export or delete workspace data</h2>
+                <h2 id="data-lifecycle-heading">Workspace data</h2>
                 <p>
-                  Export files are stored privately and become eligible for cleanup after seven
-                  days; cleanup can take longer. Each download link expires after 15 minutes.
-                  Exports are limited to 25 MiB and 50,000 records. Deletion requires a separate
-                  typed confirmation and is reported complete only after workspace records,
-                  DavDeploy-managed secrets and stored objects are checked. Customer AWS resources
-                  and GitHub App installations stay in your account.
+                  Exports hold up to 25 MiB or 50,000 records, and links last 15 minutes. Deleting
+                  asks you to confirm first. Your AWS resources and GitHub app are not touched.
                 </p>
                 <div className="button-row">
                   <ActionButton
@@ -456,15 +443,14 @@ export default function SettingsPage() {
                       Request status: <StatusBadge state={deleteConfirmation.state} />
                     </p>
                     <p>
-                      This removes workspace members, invitations, API credentials, projects, source
-                      connections, plans, deployment history, support requests, DavDeploy-managed
-                      connection and webhook secrets, and stored workspace objects. DavDeploy keeps
-                      only an anonymised completion record.
+                      This deletes everything in this workspace: members, invitations, API
+                      credentials, projects, connections, plans, deployment history, support
+                      requests, and stored secrets and files. We keep only an anonymised record that
+                      it happened.
                     </p>
                     <p>
-                      Customer AWS resources and GitHub App installations are not removed.
-                      CloudWatch logs and database backups follow their configured retention
-                      periods.
+                      Your AWS resources and GitHub app are not removed. Logs and backups expire on
+                      their normal schedule.
                     </p>
                     <label htmlFor="delete-confirmation-phrase">
                       Type <code>{deleteConfirmation.confirmation_phrase}</code> to confirm
@@ -560,8 +546,7 @@ export default function SettingsPage() {
                           ) : null}{' '}
                           {request.request_type === 'DELETE' && request.state === 'FAILED' ? (
                             <span>
-                              DavDeploy could not verify the deletion inventory. No completion is
-                              claimed; contact support with this request ID.
+                              Deletion could not be verified. Contact support with this request ID.
                             </span>
                           ) : null}{' '}
                           {request.request_type === 'DELETE' &&
@@ -591,17 +576,13 @@ export default function SettingsPage() {
                     })}
                   </ul>
                 ) : (
-                  <p className="muted">No workspace data requests have been recorded.</p>
+                  <p className="muted">No requests yet.</p>
                 )}
               </section>
             ) : null}
             <section className="panel">
-              <p className="eyebrow">Developer access</p>
-              <h2>Scoped API credential</h2>
-              <p className="muted">
-                Create a read-only credential. The secret is shown once and never saved by this
-                browser.
-              </p>
+              <h2>API credentials</h2>
+              <p className="muted">Read-only. The secret is shown once.</p>
               <ActionButton
                 className="button button-secondary"
                 busy={busy}
@@ -662,26 +643,13 @@ export default function SettingsPage() {
                 <p className="muted">No API credentials yet.</p>
               ) : null}
             </section>
-            <section className="panel">
-              <p className="eyebrow">Sign-in security</p>
-              <h2>Authenticator app</h2>
-              <p className="muted">
-                DavDeploy requires an authenticator app with your password. Set it up during your
-                first password sign-in, then use a fresh code from the app each time you sign in.
-              </p>
-            </section>
+
             <section className="panel" id="support-requests">
-              <p className="eyebrow">Support</p>
               <h2>Support requests</h2>
-              <p className="muted">
-                Record a workspace-scoped request here, or email support for access and incident
-                help. Never include passwords, one-time codes, keys, or cloud credentials.
-              </p>
+              <p className="muted">Never include passwords, codes or keys.</p>
               {deploymentReference ? (
                 <p className="muted" role="status">
-                  Deployment run reference attached:{' '}
-                  <code>{deploymentReference.id.slice(0, 8)}</code>. DavDeploy checks that it
-                  belongs to this workspace.
+                  Deployment attached: <code>{deploymentReference.id.slice(0, 8)}</code>.
                 </p>
               ) : null}
               <form className="support-form" onSubmit={(event) => void support(event)}>
@@ -704,7 +672,7 @@ export default function SettingsPage() {
                 </label>
                 <div className="button-row">
                   <ActionButton className="button button-primary" busy={busy} type="submit">
-                    Record support request
+                    Send request
                   </ActionButton>
                   <a className="button button-quiet" href="mailto:support@davdeploy.tech">
                     Email support instead

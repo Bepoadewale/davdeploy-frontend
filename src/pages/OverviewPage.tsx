@@ -36,15 +36,6 @@ export default function OverviewPage() {
     [api, administrator],
   );
 
-  const roleCopy = administrator
-    ? {
-        eyebrow: 'Administrator workspace',
-        title: 'Keep the next cloud decision moving.',
-      }
-    : {
-        eyebrow: 'Developer workspace',
-        title: 'Turn the next big idea into a clear plan.',
-      };
   const emptyDashboard =
     state.data != null &&
     !state.data.projects.length &&
@@ -62,8 +53,7 @@ export default function OverviewPage() {
     <div className="page workspace-overview">
       <header className="page-heading workspace-overview-heading visual-page-heading">
         <div>
-          <p className="eyebrow">{roleCopy.eyebrow}</p>
-          <h1>{roleCopy.title}</h1>
+          <h1>Overview</h1>
         </div>
         <ProductVisual kind="overview" />
         <Link className="button button-primary" to="/plans/new">
@@ -81,27 +71,22 @@ export default function OverviewPage() {
           showFirstPlanGuide ? (
             <section className="panel workspace-first-plan">
               <div>
-                <p className="eyebrow">Your first deployment</p>
-                <h1>Start with a clear cloud plan.</h1>
-                <p>
-                  Choose a repository and describe what it should do. Connect your AWS account when
-                  prompted, then review the exact plan and estimate. Approval alone does not deploy
-                  anything.
-                </p>
+                <h1>Create your first plan</h1>
+                <p>Approving a plan does not deploy it. You start that separately.</p>
                 <Link className="button button-primary" to="/plans/new">
                   Start setup
                 </Link>
                 <p className="workspace-first-plan-help">
-                  Need help? <Link to="/help">Read the in-app guide</Link> or review the{' '}
-                  <Link to="/connections">AWS connection steps</Link>.
+                  Need help? <Link to="/help">Read the guide</Link> or{' '}
+                  <Link to="/connections">connect AWS</Link>.
                 </p>
               </div>
               <ol aria-label="First deployment setup">
                 <li>
                   <span>1</span>
                   <div>
-                    <b>Choose your repository and describe the workload</b>
-                    <small>Public repositories work without a GitHub installation.</small>
+                    <b>Choose a repository and describe your app</b>
+                    <small>Public repositories need no GitHub app.</small>
                   </div>
                 </li>
                 <li>
@@ -114,8 +99,8 @@ export default function OverviewPage() {
                     </b>
                     <small>
                       {hasVerifiedAwsConnection
-                        ? 'Check the role status on Connections; plan and deploy roles are reviewed separately.'
-                        : 'DavDeploy opens AWS for your review and never asks for cloud credentials.'}
+                        ? 'See role status on Connections.'
+                        : 'You review it in AWS. We never ask for keys.'}
                     </small>
                   </div>
                   <Link to="/connections">{hasVerifiedAwsConnection ? 'View' : 'Connect'}</Link>
@@ -123,10 +108,8 @@ export default function OverviewPage() {
                 <li>
                   <span>3</span>
                   <div>
-                    <b>Review before anything changes</b>
-                    <small>
-                      See resources, estimate, assumptions and the exact approval record.
-                    </small>
+                    <b>Review and approve</b>
+                    <small>Check the resources and the cost.</small>
                   </div>
                 </li>
               </ol>
@@ -147,7 +130,7 @@ export default function OverviewPage() {
                   <strong>{state.data.plans.length}</strong>
                 </article>
                 <article>
-                  <span>{administrator ? 'Awaiting decision' : 'Latest plan state'}</span>
+                  <span>{administrator ? 'To review' : 'Latest plan state'}</span>
                   {administrator ? (
                     <strong>
                       {queue.loading
@@ -170,12 +153,7 @@ export default function OverviewPage() {
                 >
                   <div className="section-heading">
                     <div>
-                      <p className="eyebrow">{administrator ? 'Review queue' : 'Recent plans'}</p>
-                      <h2>
-                        {administrator
-                          ? 'Plans requiring a decision'
-                          : 'Continue where you left off'}
-                      </h2>
+                      <h2>{administrator ? 'Plans to review' : 'Recent plans'}</h2>
                     </div>
                     <Link to="/history">View history</Link>
                   </div>
@@ -187,8 +165,7 @@ export default function OverviewPage() {
                     </div>
                   ) : administrator && queue.error ? (
                     <div className="notice notice-error" role="alert">
-                      The review queue could not be loaded, so plans awaiting a decision are not
-                      shown.{' '}
+                      Plans to review could not be loaded.{' '}
                       <button type="button" className="button button-quiet" onClick={queue.reload}>
                         Try again
                       </button>
@@ -213,11 +190,11 @@ export default function OverviewPage() {
                     </div>
                   ) : (
                     <EmptyState
-                      title={administrator ? 'The review queue is clear' : 'No plans yet'}
+                      title={administrator ? 'Nothing to review' : 'No plans yet'}
                       message={
                         administrator
-                          ? 'Submitted plans will appear here when an authorized decision is needed.'
-                          : 'Describe the outcome you need and create your first governed deployment plan.'
+                          ? 'Submitted plans appear here.'
+                          : 'Create one to get started.'
                       }
                       action={
                         administrator ? undefined : { label: 'Create a plan', to: '/plans/new' }
@@ -229,7 +206,6 @@ export default function OverviewPage() {
                 <aside className="panel workspace-readiness-panel">
                   <div className="section-heading">
                     <div>
-                      <p className="eyebrow">Workspace</p>
                       <h2>Quick links</h2>
                     </div>
                   </div>

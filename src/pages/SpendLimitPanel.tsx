@@ -13,7 +13,7 @@ type Api = ReturnType<typeof useAuth>['api'];
 const BUDGET_TEXT: Record<string, string> = {
   WAITING_FOR_DEPLOYMENT:
     'The budget is created in your AWS account when this project is first deployed.',
-  ACTIVE: 'AWS Budgets is watching this project’s spend in your AWS account.',
+  ACTIVE: 'AWS is watching this project’s spend.',
   ROLE_UPDATE_REQUIRED:
     'Your DavDeploy stack in AWS needs its latest update before AWS can watch this project’s spend. It is one stack update, and alerts start right after.',
   FAILED: 'The budget could not be updated. DavDeploy tries again when you reopen this page.',
@@ -218,21 +218,14 @@ export function SpendLimitPanel({
                       {detail.spend.retrieved_at
                         ? `; read by DavDeploy ${new Date(detail.spend.retrieved_at).toLocaleString()}`
                         : ''}
-                      . AWS billing data may arrive late. Project charges can include resources from
-                      earlier revisions, so this is not an exact bill for this plan.
+                      . AWS reports charges late, so this is not an exact bill.
                     </p>
                     {detail.spend.actual_usd == null ? (
-                      <p className="muted">
-                        AWS has not reported usable current-month charges yet. DavDeploy shows the
-                        amount as unavailable instead of treating it as $0.
-                      </p>
+                      <p className="muted">AWS has not reported this month’s charges yet.</p>
                     ) : null}
                   </>
                 ) : detail.budget.state === 'ACTIVE' ? (
-                  <p className="muted">
-                    AWS has not reported usable current-month charges yet. DavDeploy shows the
-                    amount as unavailable instead of treating it as $0.
-                  </p>
+                  <p className="muted">AWS has not reported this month’s charges yet.</p>
                 ) : null}
                 {detail.budget.state === 'ROLE_UPDATE_REQUIRED' && detail.budget.role_update ? (
                   <RoleUpdateInstructions update={detail.budget.role_update} />

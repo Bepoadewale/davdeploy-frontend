@@ -55,10 +55,10 @@ export function describePlanRun(run: GeneratedPlanRunSummary): string {
       return `The ${subject} could not be created.`;
     case 'RECONCILIATION_REQUIRED':
       return planRecoveryOf(run)
-        ? `The ${subject} status needs confirmation. A workspace administrator can check it from the plan page.`
-        : `The ${subject} status needs confirmation. Contact workspace support for help.`;
+        ? `The ${subject} status needs confirmation. An administrator can check it from the plan page.`
+        : `The ${subject} status needs confirmation. Contact support.`;
     default:
-      return `A ${subject} request exists, but its status is unclear. Contact workspace support for help.`;
+      return `A ${subject} request exists, but its status is unclear. Contact support.`;
   }
 }
 
@@ -117,12 +117,12 @@ export function describeApplyRun(run: GeneratedPlanApplyRunSummary): string {
     case 'FAILED':
       return (
         failureGuidance(run) ??
-        `The ${destroying ? 'teardown' : 'deployment'} failed. Contact workspace support for help.`
+        `The ${destroying ? 'teardown' : 'deployment'} failed. Contact support.`
       );
     case 'CANCELLED':
       return `The ${destroying ? 'teardown' : 'deployment'} was cancelled.`;
     default:
-      return `A ${destroying ? 'teardown' : 'deployment'} record exists, but its status is unclear. Contact workspace support for help.`;
+      return `A ${destroying ? 'teardown' : 'deployment'} record exists, but its status is unclear. Contact support.`;
   }
 }
 
@@ -164,7 +164,7 @@ export function healthStep(
     return {
       tone: 'complete',
       label: 'Healthy',
-      description: 'DavDeploy called the deployed application and every health check passed.',
+      description: 'Every health check passed.',
     };
   if (deployment.state === 'APPLIED_UNHEALTHY')
     return {

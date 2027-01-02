@@ -135,7 +135,6 @@ export function AppSettingsPanel({
     <section className="panel app-settings-panel" aria-labelledby="app-settings-title">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Settings</p>
           <h2 id="app-settings-title">Environment variables and secrets</h2>
         </div>
         {isAdmin && detail && !editing ? (
@@ -153,8 +152,7 @@ export function AppSettingsPanel({
         {detail ? (
           <>
             <p className="muted">
-              Changes reach your service with the next plan and deploy. Secret values go straight to
-              Secrets Manager in your AWS account; DavDeploy never stores them.
+              Changes apply on the next deploy. Secrets are stored in your AWS account, never by us.
             </p>
             {editing ? (
               <form className="spend-limit-form" onSubmit={(event) => void saveVariables(event)}>

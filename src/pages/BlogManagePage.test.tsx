@@ -40,7 +40,7 @@ describe('blog author access', () => {
 
     renderManagePage();
 
-    expect(await screen.findByRole('heading', { name: 'Publish a note' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Write a post' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save post' })).toBeInTheDocument();
     expect(screen.getByLabelText('Article body (Markdown)')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Preview' })).toBeInTheDocument();
@@ -71,9 +71,9 @@ describe('blog author access', () => {
     renderManagePage();
 
     expect(
-      await screen.findByRole('heading', { name: 'Blog author access required' }),
+      await screen.findByRole('heading', { name: 'You can’t publish posts' }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/not authorized to publish to the DavDeploy journal/i)).toBeVisible();
+    expect(screen.getByText(/ask your administrator if you need access/i)).toBeVisible();
     expect(screen.queryByText(/bepoadewale1@gmail.com/i)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'View the public blog' })).toHaveAttribute(
       'href',
@@ -96,10 +96,10 @@ describe('blog author access', () => {
 
     const retry = await screen.findByRole('button', { name: 'Try again' });
     expect(
-      screen.getByRole('heading', { name: 'Could not verify author access' }),
+      screen.getByRole('heading', { name: 'Could not check your access' }),
     ).toBeInTheDocument();
     fireEvent.click(retry);
 
-    expect(await screen.findByRole('heading', { name: 'Publish a note' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Write a post' })).toBeInTheDocument();
   });
 });

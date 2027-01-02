@@ -300,7 +300,7 @@ test('signing out shows progress until the session has ended', async ({ page }) 
   await signOut.click();
   await expect(signOut).toHaveAttribute('aria-busy', 'true');
   await expect(signOut).toHaveText(/[1-9]\d?%$/);
-  await expect(page.getByRole('heading', { name: 'Sign in to your workspace.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible();
 });
 
 test('every settings action shows progress', async ({ page }) => {
@@ -322,7 +322,7 @@ test('every settings action shows progress', async ({ page }) => {
     'Get download link',
     'Create read-only credential',
     'Revoke laptop',
-    'Record support request',
+    'Send request',
   ])
     await fills(page, button(name));
   await page.getByLabel('Role for dev@example.com').selectOption('operator');
@@ -402,14 +402,14 @@ test('every connection action shows progress', async ({ page }) => {
 
 for (const [state, names] of [
   ['DRAFT', ['Submit for approval']],
-  ['SUBMITTED', ['Approve exact digest', 'Reject plan']],
+  ['SUBMITTED', ['Approve plan', 'Reject plan']],
   ['REJECTED', ['Create revised draft']],
 ] as const) {
   test(`every action on a ${state} plan shows progress`, async ({ page }) => {
     test.slow();
     await serve(page, { '/api/v1/customer-plan-revisions/revision-1': revision(state) });
     await open(page, '/plans/revision-1');
-    await page.getByLabel('Add context for reviewers').fill('A comment');
+    await page.getByLabel('Add a comment').fill('A comment');
     if (state === 'SUBMITTED') await page.getByLabel('Rejection reason').fill('Too costly');
     for (const name of [...names, 'Add comment', 'New webhook secret', 'Turn off', 'Save secret'])
       if (name === 'Save secret') {
@@ -429,9 +429,9 @@ for (const [state, names] of [
     if (state !== 'SUBMITTED') {
       await page.getByText('Change requirements').click();
       await page.getByLabel('Monthly budget (USD)').fill('50');
-      await fills(page, page.getByRole('button', { name: /^Create revised draft with/ }));
+      await fills(page, page.getByRole('button', { name: 'Save as new draft' }));
     }
-    await page.getByLabel(/my standing approval/).click();
+    await page.getByLabel(/without asking me/).click();
     await expect(page.getByRole('progressbar', { name: 'Saving' })).toBeVisible();
   });
 }
@@ -748,7 +748,7 @@ test('each step of a new plan moves one bar forward', async ({ page }) => {
       if (bar) seen.push(Number(bar.getAttribute('aria-valuenow')));
     }, 30);
   });
-  await page.getByRole('button', { name: 'Analyze and create plan' }).click();
+  await page.getByRole('button', { name: 'Create plan' }).click();
   for (const step of ['Checking supported', 'Discovering', 'Interpreting', 'Comparing', 'Creating'])
     await expect(page.getByRole('progressbar', { name: new RegExp(`^${step}`) })).toBeVisible();
   // The fixture refuses the last step, which ends the wait.

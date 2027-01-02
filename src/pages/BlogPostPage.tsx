@@ -86,9 +86,7 @@ export default function BlogPostPage() {
         </Link>
       </header>
       <article className="ac3-editorial ac3-blog-post" aria-labelledby="post-heading">
-        <p className="ac3-eyebrow">
-          DavDeploy journal · {formatDate(post.published_at ?? post.created_at)}
-        </p>
+        <p className="ac3-eyebrow">{formatDate(post.published_at ?? post.created_at)}</p>
         <h1 id="post-heading">{post.title}</h1>
         <p className="ac3-intro">{post.summary}</p>
         <div className="ac3-blog-body">
