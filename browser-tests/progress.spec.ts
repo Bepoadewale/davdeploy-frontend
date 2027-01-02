@@ -165,7 +165,8 @@ const reads: Record<string, unknown> = {
   },
 };
 
-async function serve(page: Page, overrides: Record<string, unknown> = {}) {
+/** `overrides` adds reads by path, and changes that succeed by method and path. */
+async function serve(page: Page, overrides: Record<string, unknown> = {}, slow: string[] = []) {
   const answers = { ...reads, ...overrides };
   await page.route('**/api/v1/**', async (route) => {
     const request = route.request();
@@ -178,8 +179,13 @@ async function serve(page: Page, overrides: Record<string, unknown> = {}) {
       await pause(SLOW_MS);
       return route.fulfill({ status: 204 });
     }
-    if (request.method() === 'GET' && pathname in answers) return json(answers[pathname]);
+    if (request.method() === 'GET' && pathname in answers) {
+      if (slow.includes(pathname)) await pause(SLOW_MS);
+      return json(answers[pathname]);
+    }
     await pause(SLOW_MS);
+    const change = `${request.method()} ${pathname}`;
+    if (change in answers) return json(answers[change]);
     return json({ detail: 'The fixture refuses every change.' }, 409);
   });
 }
@@ -361,6 +367,11 @@ const lists = (plans: unknown[], applies: unknown[] = []) => ({
     next_cursor: null,
   },
 });
+const uncertain = (error_code: string) => ({
+  ...planRun,
+  state: 'RECONCILIATION_REQUIRED',
+  error_code,
+});
 const approval = { approval: { is_self_approval: true }, state: 'APPROVED' };
 for (const [title, names, answers] of [
   ['packaging', ['Package source code'], { runs: [] }],
@@ -377,6 +388,82 @@ for (const [title, names, answers] of [
     { ...lists([planRun]), '/api/v1/generated-plan-artifacts/artifact-1': artifact(approval) },
   ],
   ['a finished deployment', ['Plan teardown'], lists([planRun], [applyRun])],
+  [
+    'packaging that did not start',
+    ['Start packaging'],
+    { runs: [{ ...packaged, state: 'READY_FOR_OPERATOR_SERVERLESS_CERTIFICATION' }] },
+  ],
+  ['packaging that failed', ['Package again'], { runs: [{ ...packaged, state: 'FAILED' }] }],
+  [
+    'a plan whose build was lost',
+    ['Check the plan’s status'],
+    lists([uncertain('BUILD_STATUS_UNCONFIRMED')]),
+  ],
+  [
+    'a plan whose input was lost',
+    ['Check again', 'Discard this attempt'],
+    lists([uncertain('INPUT_STAGE_RECONCILIATION_REQUIRED')]),
+  ],
+  [
+    'a plan interrupted while written',
+    ['Discard this attempt'],
+    lists([uncertain('PREPARATION_LEASE_EXPIRED')]),
+  ],
+  [
+    'a deployment that did not start',
+    ['Retry starting it'],
+    lists([planRun], [{ ...applyRun, ...uncertain('APPLY_DISPATCH_LEASE_EXPIRED') }]),
+  ],
+  [
+    'a deployment that stopped',
+    ['Plan again'],
+    lists([planRun], [{ ...applyRun, state: 'FAILED', error_code: 'APPLY_BUILD_FAILED' }]),
+  ],
+  [
+    'an expired plan',
+    ['Plan again'],
+    {
+      ...lists([planRun]),
+      '/api/v1/generated-plan-artifacts/artifact-1': artifact({
+        state: 'EXPIRED',
+        approval_blockers: ['PLAN_EXPIRED'],
+      }),
+    },
+  ],
+  [
+    'a teardown to approve',
+    ['Approve this teardown'],
+    {
+      ...lists([{ ...planRun, plan_mode: 'destroy' }]),
+      '/api/v1/generated-plan-artifacts/artifact-1': artifact({ plan_mode: 'destroy' }),
+    },
+  ],
+  [
+    'an approved teardown',
+    ['Tear down now'],
+    {
+      ...lists([{ ...planRun, plan_mode: 'destroy' }]),
+      '/api/v1/generated-plan-artifacts/artifact-1': artifact({
+        ...approval,
+        plan_mode: 'destroy',
+      }),
+    },
+  ],
+  [
+    'a finished teardown',
+    ['Plan a new deployment'],
+    lists(
+      [{ ...planRun, id: 'run-2', plan_mode: 'destroy', artifact_id: 'artifact-2' }, planRun],
+      [
+        {
+          ...applyRun,
+          plan_mode: 'destroy',
+          artifact_id: 'artifact-2',
+          state: 'DESTROYED_VERIFIED',
+        },
+      ],
+    ),
+  ],
 ] as const) {
   test(`deployment actions show progress: ${title}`, async ({ page }) => {
     const { runs = [packaged], ...rest } = answers as Record<string, unknown>;
@@ -399,4 +486,293 @@ test('publishing a post shows progress', async ({ page }) => {
   await page.getByLabel('Summary').fill('Short.');
   await page.getByLabel('Article body (Markdown)').fill('# Text');
   await fills(page, page.getByRole('button', { name: 'Save post' }));
+});
+
+const account = {
+  id: 'connection-1',
+  display_name: 'Customer AWS account',
+  provider: 'aws',
+  account_id: '123456789012',
+  setup_state: 'VERIFIED',
+};
+
+test('connecting, attaching and updating an AWS account show progress', async ({ page }) => {
+  await serve(page, {
+    '/api/v1/cloud-connections': [{ ...account, apply_role_setup_available: true }],
+  });
+  await open(page, '/connections');
+  await page.getByLabel('AWS account ID').fill('123456789012');
+  await page.getByLabel(/review the roles and their permissions/).check();
+  await fills(page, page.getByRole('button', { name: 'Connect account' }));
+  await page.getByRole('button', { name: /^Attach an existing role/ }).click();
+  await page.getByLabel('Discovery role ARN').fill('arn:aws:iam::123456789012:role/Discovery');
+  await fills(page, page.getByRole('button', { name: 'Attach read-only role' }));
+  await page.getByLabel(/review the deploy role/).check();
+  await fills(page, page.getByRole('button', { name: 'Set up or update deploy role' }));
+});
+
+test('moving an account to one stack shows progress', async ({ page }) => {
+  const plan = { plan_role_arn: 'arn:aws:iam::123456789012:role/Plan' };
+  await serve(page, {
+    '/api/v1/cloud-connections': [{ ...account, ...plan }],
+    'POST /api/v1/cloud-connections/connection-1/one-stack-migration': {
+      connection_id: 'connection-1',
+      stack_name: 'davdeploy-connect',
+      filename: 'move.sh',
+      script: '# fixture',
+    },
+  });
+  await open(page, '/connections');
+  const move = page.getByRole('button', { name: 'Move to one stack' });
+  await move.click();
+  await expect(move).toHaveText(/[1-9]\d?%$/);
+  await fills(page, page.getByRole('button', { name: 'I ran it' }));
+});
+
+test('confirming workspace deletion and changing a ticket show progress', async ({ page }) => {
+  await serve(page, {
+    '/api/v1/workspace/settings': {
+      ...(reads['/api/v1/workspace/settings'] as object),
+      data_lifecycle: [
+        {
+          id: 'delete-1',
+          request_type: 'DELETE',
+          state: 'AWAITING_CONFIRMATION',
+          confirmation_phrase: 'DELETE fixture',
+        },
+      ],
+      support_tickets: [{ id: 'ticket-1', subject: 'Help', state: 'OPEN' }],
+    },
+  });
+  await open(page, '/settings');
+  await page.getByRole('button', { name: 'Review and confirm deletion' }).click();
+  await page.getByLabel(/^Type/).fill('DELETE fixture');
+  await fills(page, page.getByRole('button', { name: 'Confirm workspace deletion' }));
+  await page.getByLabel('Status for Help').selectOption('RESOLVED');
+  await expect(page.getByRole('progressbar', { name: 'Saving' })).toBeVisible();
+});
+
+test('rollback, deploy on push, DNS and refresh show progress', async ({ page }) => {
+  const at = '2026-12-27T17:06:55Z';
+  const healthy = { revision_id: 'revision-1', state: 'APPLIED_HEALTHY', healthy: true, at };
+  const base = revision('APPROVED', { cloud_execution_runs: [packaged] });
+  await serve(
+    page,
+    {
+      '/api/v1/customer-plan-revisions/revision-1': {
+        ...base,
+        content: {
+          ...base.content,
+          target: { ...base.content.target, custom_domain: 'www.example.com' },
+        },
+      },
+      '/api/v1/customer-plan-revisions/revision-1/custom-domain': {
+        hostname: 'www.example.com',
+        stage: 'ATTACHED',
+        records: [],
+      },
+      [`${project}/operations`]: {
+        project_id: 'project-1',
+        hours: 24,
+        deployed: true,
+        health_history: [
+          { ...healthy, apply_run_id: 'apply-2' },
+          { ...healthy, apply_run_id: 'apply-1' },
+        ],
+        workload: null,
+        logs: null,
+        metrics: null,
+        role_update: null,
+        unavailable: null,
+      },
+      [`${project}/push-deploy`]: {
+        ...(reads[`${project}/push-deploy`] as object),
+        enabled: false,
+      },
+    },
+    [
+      '/api/v1/customer-plan-revisions/revision-1/custom-domain',
+      `${project}/operations`,
+      `${project}/generated-plan-runs`,
+    ],
+  );
+  await open(page, '/plans/revision-1');
+  await fills(page, page.getByRole('button', { name: /^Roll back to/ }));
+  for (const name of ['Turn on', 'Check DNS again', 'Refresh'])
+    await fills(page, page.getByRole('button', { name, exact: true }));
+  const status = page.getByRole('button', { name: 'Refresh status' });
+  await status.click();
+  await expect(page.getByRole('progressbar').first()).toBeAttached();
+  await expect(status).toBeEnabled();
+});
+
+test('activity and plan history show progress for their next pages', async ({ page }) => {
+  const entry = {
+    project: { id: 'project-1', name: 'Support API' },
+    revisions: {
+      items: [{ id: 'revision-1', plan_id: 'plan-1', title: 'Plan', revision: 1, state: 'DRAFT' }],
+      next_cursor: 'older',
+    },
+    plan_runs: { items: [] },
+    apply_runs: { items: [] },
+  };
+  await serve(
+    page,
+    {
+      '/api/v1/workspace/activity': {
+        items: [{ id: 'event-1', action: 'plan_created', at: '2026-12-27T17:06:55Z' }],
+        next_cursor: 'older',
+        total: 300,
+      },
+      '/api/v1/workspace/plan-history': { total_projects: 20, projects: [entry] },
+    },
+    ['/api/v1/workspace/activity', '/api/v1/workspace/plan-history'],
+  );
+  await open(page, '/activity');
+  await expect(page.getByRole('progressbar', { name: 'Loading audit activity' })).toBeVisible();
+  const older = page.locator('button', { hasText: /older activity/ });
+  await fills(page, older);
+  await fills(page, page.getByRole('button', { name: 'Refresh' }));
+  await open(page, '/history');
+  await fills(page, page.locator('.main-content button', { hasText: /more projects|Loading…/ }));
+  await page.getByRole('button', { name: 'Load older revisions' }).click();
+  await expect(page.locator('button.is-working')).toHaveText(/[1-9]\d?%$/);
+});
+
+test('each step of a new plan moves one bar forward', async ({ page }) => {
+  await serve(page, {
+    '/api/v1/cloud-connections': [account],
+    'GET /api/v1/github/public-repository': {
+      full_name: 'acme/app',
+      html_url: 'https://github.com/acme/app',
+      default_branch: 'main',
+      branches: ['main'],
+    },
+    'POST /api/v1/projects': { id: 'project-1', name: 'App' },
+    [`GET ${project}/repository-discovery`]: {
+      compatibility: { status: 'SUPPORTED_LAYOUT_FOUND', supported_paths: ['Dockerfile'] },
+    },
+    'GET /api/v1/cloud-connections/connection-1/inventory-snapshots': [{ region: 'us-east-1' }],
+    'POST /api/v1/intents': { id: 'intent-1' },
+    'POST /api/v1/intents/intent-1/plans': { id: 'generated-1' },
+  });
+  await open(page, '/plans/new');
+  await page.getByRole('button', { name: 'Public GitHub URL' }).click();
+  await page.getByLabel('Public GitHub repository').fill('https://github.com/acme/app');
+  await fills(page, page.getByRole('button', { name: 'Check repository' }));
+  await page.getByLabel('Project name').fill('Payments');
+  await page.getByLabel('AWS account ID').fill('123456789012');
+  await page.locator('textarea').first().fill('Run a small public web API for our customers.');
+  await page.evaluate(() => {
+    const seen: number[] = [];
+    Object.assign(window, { seen });
+    window.setInterval(() => {
+      const bar = document.querySelector('form [role=progressbar]');
+      if (bar) seen.push(Number(bar.getAttribute('aria-valuenow')));
+    }, 30);
+  });
+  await page.getByRole('button', { name: 'Analyze and create plan' }).click();
+  for (const step of ['Checking supported', 'Discovering', 'Interpreting', 'Comparing', 'Creating'])
+    await expect(page.getByRole('progressbar', { name: new RegExp(`^${step}`) })).toBeVisible();
+  // The fixture refuses the last step, which ends the wait.
+  await expect(page.getByRole('progressbar')).toHaveCount(0);
+  const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
+  expect(seen).toEqual([...seen].sort((a, b) => a - b));
+  expect(seen.at(-1)).toBeGreaterThan(89);
+});
+
+test('blog, comments, status and the GitHub return page show progress', async ({ page }) => {
+  const post = {
+    id: 'post-1',
+    slug: 'note',
+    title: 'A note',
+    summary: 'Short.',
+    body: 'Text',
+    state: 'PUBLISHED',
+  };
+  const posts = '/api/v1/blog/posts';
+  await serve(
+    page,
+    {
+      [posts]: [post],
+      [`${posts}/note`]: post,
+      [`${posts}/note/comments`]: [
+        { id: 'comment-1', body: 'Mine', author_name: 'Owner', author_subject: 'owner' },
+      ],
+    },
+    [posts, `${posts}/note`],
+  );
+  await page.route('**/healthz', async (route) => {
+    await pause(SLOW_MS);
+    await route.fulfill({ contentType: 'application/json', body: '{"status":"ok"}' });
+  });
+  const bar = (name: string) => page.getByRole('progressbar', { name });
+  await page.goto('/blog');
+  await expect(bar('Loading posts')).toBeVisible();
+  await page.goto('/status');
+  await expect(bar('Checking the API')).toBeVisible();
+  await fills(page, page.getByRole('button', { name: 'Check again' }));
+  await open(page, '/blog/note');
+  await expect(bar('Loading article')).toBeVisible();
+  await page.getByLabel('Add a comment').fill('Thanks');
+  await fills(page, page.getByRole('button', { name: 'Post comment' }));
+  await page.getByRole('button', { name: 'Edit comment' }).click();
+  await fills(page, page.getByRole('button', { name: 'Save comment' }));
+  await open(page, '/connections/github/callback');
+  await expect(bar('Checking which repositories your GitHub account can reach')).toBeVisible();
+});
+
+test('creating an account, resetting a password and setting up a code show progress', async ({
+  page,
+}) => {
+  const answers: Record<string, unknown> = {
+    SignUp: { UserConfirmed: false, UserSub: 'sub' },
+    ForgotPassword: {},
+    ConfirmForgotPassword: {},
+    InitiateAuth: { ChallengeName: 'MFA_SETUP', Session: 'first' },
+    AssociateSoftwareToken: { SecretCode: 'JBSWY3DPEHPK3PXP', Session: 'second' },
+  };
+  await page.route('https://cognito-idp.us-east-1.amazonaws.com/**', async (route) => {
+    const operation = (route.request().headers()['x-amz-target'] ?? '').split('.').pop() ?? '';
+    await pause(SLOW_MS);
+    await route.fulfill({
+      status: operation in answers ? 200 : 400,
+      headers: { 'access-control-allow-origin': '*' },
+      contentType: 'application/x-amz-json-1.1',
+      body: JSON.stringify(
+        answers[operation] ?? { __type: 'CodeMismatchException', message: 'Wrong code.' },
+      ),
+    });
+  });
+  await serve(page);
+  await page.route('**/api/v1/me', (route) => route.fulfill({ status: 401, body: '{}' }));
+  const counts = async (name: string) => {
+    const bar = page.getByRole('progressbar', { name });
+    await expect(bar).toHaveAttribute('aria-valuenow', /^[1-9]/);
+    await expect(bar).toHaveCount(0);
+  };
+  await page.goto(`${HOSTED}/login`);
+  await page.getByLabel('Work email').fill('person@example.com');
+  await page.getByRole('button', { name: 'Set or reset password' }).click();
+  await counts('Sending your code');
+  await page.getByLabel('Email verification code').fill('123456');
+  await page.getByLabel('New password').fill('Fixture-password-1');
+  await page.getByRole('button', { name: 'Set password' }).click();
+  await counts('Setting your password');
+  await page.getByRole('button', { name: 'Sign in with password' }).click();
+  // Cognito is asked twice here; the bar stays until the setup key is ready.
+  await counts('Checking your password');
+  await expect(page.getByLabel('Manual setup key')).toHaveValue('JBSWY3DPEHPK3PXP');
+  await page.getByLabel('Authenticator code').fill('123456');
+  await page.getByRole('button', { name: 'Verify and continue' }).click();
+  await counts('Checking your code and opening your workspace');
+
+  await page.goto(`${HOSTED}/login?mode=create-account`);
+  await page.getByLabel('Work email').fill('new@example.com');
+  await page.getByLabel('Password', { exact: true }).fill('Fixture-password-1');
+  await page.locator('form button[type=submit]').click();
+  await counts('Creating your account');
+  await page.getByLabel('Email verification code').fill('123456');
+  await page.getByRole('button', { name: 'Verify and continue' }).click();
+  await counts('Checking your code');
 });
