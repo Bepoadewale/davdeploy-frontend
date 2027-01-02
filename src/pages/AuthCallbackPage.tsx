@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { WaitProgress } from '../components/Progress';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { ProductVisual } from '../components/ProductVisual';
@@ -15,11 +16,15 @@ export default function AuthCallbackPage() {
   if (profile) return <Navigate to="/overview" replace />;
   return (
     <main className="auth-page">
-      <section className="auth-card" role="status">
+      <section className="auth-card">
         <ProductVisual kind="connections" compact />
         <p className="eyebrow">Identity callback</p>
         <h1>{error ? 'Sign-in could not be completed.' : 'Completing secure sign-in…'}</h1>
-        <p>{error ?? 'Verifying identity and workspace access.'}</p>
+        {error ? (
+          <p role="alert">{error}</p>
+        ) : (
+          <WaitProgress active page label="Verifying identity and workspace access…" />
+        )}
         {error ? (
           <a className="button button-secondary" href="/login">
             Return to sign in

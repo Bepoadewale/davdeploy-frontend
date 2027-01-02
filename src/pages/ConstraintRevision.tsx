@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { ActionButton } from '../components/Progress';
 import { useNavigate } from 'react-router-dom';
 import type { CustomerPlanRevision } from '../api/contracts';
 import type { useAuth } from '../auth/AuthContext';
@@ -193,9 +194,9 @@ export function ConstraintRevision({ review, api }: { review: CustomerPlanRevisi
             {error}
           </div>
         ) : null}
-        <button className="button button-primary" type="submit" disabled={busy}>
+        <ActionButton className="button button-primary" type="submit" busy={busy}>
           Create revised draft with these requirements
-        </button>
+        </ActionButton>
       </form>
     </details>
   );

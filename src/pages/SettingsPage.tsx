@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
+import { ActionButton, ActionSelect } from '../components/Progress';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import type {
@@ -334,15 +335,15 @@ export default function SettingsPage() {
                         <span className="sr-only">
                           Role for {member.email ?? 'workspace member'}
                         </span>
-                        <select
+                        <ActionSelect
                           value={member.role}
-                          disabled={busy}
+                          busy={busy}
                           onChange={(event) => void changeRole(member.subject, event.target.value)}
                         >
                           <option value="developer">Developer</option>
                           <option value="operator">Operator</option>
                           <option value="administrator">Administrator</option>
-                        </select>
+                        </ActionSelect>
                       </label>
                     ) : (
                       <StatusBadge state={member.role} />
@@ -363,9 +364,9 @@ export default function SettingsPage() {
                         required
                       />
                     </label>
-                    <button className="button button-secondary" disabled={busy} type="submit">
+                    <ActionButton className="button button-secondary" busy={busy} type="submit">
                       Send invitation
-                    </button>
+                    </ActionButton>
                   </form>
                   <div className="invitation-list" aria-label="Workspace invitations">
                     {state.data.invitations.length ? (
@@ -382,22 +383,22 @@ export default function SettingsPage() {
                           <StatusBadge state={invitation.state} />
                           {invitation.state === 'PENDING' ? (
                             <div className="invitation-actions">
-                              <button
+                              <ActionButton
                                 className="button button-quiet"
-                                disabled={busy}
+                                busy={busy}
                                 type="button"
                                 onClick={() => void resendInvitation(invitation.id)}
                               >
                                 Resend
-                              </button>
-                              <button
+                              </ActionButton>
+                              <ActionButton
                                 className="button button-quiet"
-                                disabled={busy}
+                                busy={busy}
                                 type="button"
                                 onClick={() => void cancelInvitation(invitation.id)}
                               >
                                 Cancel
-                              </button>
+                              </ActionButton>
                             </div>
                           ) : null}
                         </div>
@@ -429,22 +430,22 @@ export default function SettingsPage() {
                   and GitHub App installations stay in your account.
                 </p>
                 <div className="button-row">
-                  <button
+                  <ActionButton
                     className="button button-secondary"
-                    disabled={busy}
+                    busy={busy}
                     onClick={() => void requestDataLifecycle('EXPORT')}
                     type="button"
                   >
                     Request data export
-                  </button>
-                  <button
+                  </ActionButton>
+                  <ActionButton
                     className="button button-secondary"
-                    disabled={busy}
+                    busy={busy}
                     onClick={() => void requestDataLifecycle('DELETE')}
                     type="button"
                   >
                     Request data deletion
-                  </button>
+                  </ActionButton>
                 </div>
                 {deleteConfirmation ? (
                   <div className="panel" aria-labelledby="delete-confirmation-heading">
@@ -473,10 +474,10 @@ export default function SettingsPage() {
                       onChange={(event) => setDeleteConfirmationPhrase(event.target.value)}
                     />
                     <div className="button-row">
-                      <button
+                      <ActionButton
                         className="button button-danger"
+                        busy={busy}
                         disabled={
-                          busy ||
                           !deleteConfirmation.confirmation_phrase ||
                           deleteConfirmationPhrase !== deleteConfirmation.confirmation_phrase
                         }
@@ -484,7 +485,7 @@ export default function SettingsPage() {
                         type="button"
                       >
                         Confirm workspace deletion
-                      </button>
+                      </ActionButton>
                       <button
                         className="button button-quiet"
                         disabled={busy}
@@ -527,14 +528,14 @@ export default function SettingsPage() {
                                   {serverDate(downloadLink.expires_at).toLocaleString()})
                                 </a>
                               ) : null}
-                              <button
+                              <ActionButton
                                 className="button button-quiet"
-                                disabled={busy}
+                                busy={busy}
                                 type="button"
                                 onClick={() => void getExportDownload(request.id)}
                               >
                                 {downloadLink ? 'Get a fresh download link' : 'Get download link'}
-                              </button>
+                              </ActionButton>
                             </>
                           ) : null}
                           {request.request_type === 'EXPORT' && request.state === 'FAILED' ? (
@@ -599,14 +600,14 @@ export default function SettingsPage() {
                 Create a read-only credential. The secret is shown once and never saved by this
                 browser.
               </p>
-              <button
+              <ActionButton
                 className="button button-secondary"
-                disabled={busy}
+                busy={busy}
                 type="button"
                 onClick={() => void createCredential()}
               >
                 Create read-only credential
-              </button>
+              </ActionButton>
               {credential ? (
                 <div className="one-time-secret">
                   <strong>Copy now</strong>
@@ -642,15 +643,15 @@ export default function SettingsPage() {
                           Revoked {serverDate(item.revoked_at).toLocaleDateString()}
                         </span>
                       ) : (
-                        <button
+                        <ActionButton
                           className="button button-quiet"
                           type="button"
-                          disabled={busy}
+                          busy={busy}
                           aria-label={`Revoke ${item.name}`}
                           onClick={() => void revokeCredential(item.id)}
                         >
                           Revoke
-                        </button>
+                        </ActionButton>
                       )}
                     </li>
                   ))}
@@ -699,9 +700,9 @@ export default function SettingsPage() {
                     required
                   />
                 </label>
-                <button className="button button-primary" disabled={busy} type="submit">
+                <ActionButton className="button button-primary" busy={busy} type="submit">
                   Record support request
-                </button>
+                </ActionButton>
               </form>
               <a className="button button-quiet" href="mailto:support@davdeploy.tech">
                 Email support instead
@@ -737,10 +738,10 @@ export default function SettingsPage() {
                       {supportManager ? (
                         <label>
                           Status
-                          <select
+                          <ActionSelect
                             aria-label={`Status for ${ticket.subject}`}
                             value={ticket.state}
-                            disabled={busy}
+                            busy={busy}
                             onChange={(event) =>
                               void updateSupportTicket(ticket.id, event.target.value)
                             }
@@ -749,7 +750,7 @@ export default function SettingsPage() {
                             <option value="IN_PROGRESS">In progress</option>
                             <option value="RESOLVED">Resolved</option>
                             <option value="CLOSED">Closed</option>
-                          </select>
+                          </ActionSelect>
                         </label>
                       ) : (
                         <StatusBadge state={ticket.state} />

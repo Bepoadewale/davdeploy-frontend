@@ -177,6 +177,17 @@ describe('deploy and teardown actions on an approved revision', () => {
     expect(await screen.findByText(/nothing changes in aws until you approve/i)).toBeVisible();
   });
 
+  it('shows how far a running deployment is, counted from its own start', async () => {
+    const at = new Date(Date.now() - 240_000).toISOString();
+    mockApi({
+      plans: [planRun()],
+      applies: [applyRun({ state: 'BUILD_STARTED', started_at: at, created_at: at })],
+    });
+    renderPlan();
+    const bar = await screen.findByRole('progressbar', { name: 'Deploying' });
+    expect(Number(bar.getAttribute('aria-valuenow'))).toBeGreaterThanOrEqual(49);
+  });
+
   it('explains organization limits and safe retry timing when plan generation is throttled', async () => {
     mockApi({
       postError: new ApiError('Plan generation is temporarily limited for this organization.', {

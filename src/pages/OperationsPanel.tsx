@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ActionButton } from '../components/Progress';
 import { useNavigate } from 'react-router-dom';
 import { newIdempotencyKey } from '../api/client';
 import type { useAuth } from '../auth/AuthContext';
@@ -106,9 +107,14 @@ export function OperationsPanel({ projectId, api }: { projectId: string; api: Ap
           </h2>
         </div>
         {detail ? (
-          <button className="button button-secondary" type="button" onClick={state.reload}>
+          <ActionButton
+            busy={state.loading}
+            className="button button-secondary"
+            type="button"
+            onClick={state.reload}
+          >
             Refresh
-          </button>
+          </ActionButton>
         ) : null}
       </div>
       <AsyncRegion
@@ -201,14 +207,14 @@ export function OperationsPanel({ projectId, api }: { projectId: string; api: Ap
             ) : null}
             {canRollBack ? (
               <div className="ops-rollback">
-                <button
+                <ActionButton
                   className="button button-secondary"
                   type="button"
-                  disabled={rollback.busy}
+                  busy={rollback.busy}
                   onClick={() => void requestRollback()}
                 >
                   Roll back to the previous healthy deploy
-                </button>
+                </ActionButton>
                 <small className="muted">
                   DavDeploy plans that deploy&rsquo;s build and settings again. You review and
                   approve the plan before anything changes.

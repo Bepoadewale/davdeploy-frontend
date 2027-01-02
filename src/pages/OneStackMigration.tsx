@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ActionButton } from '../components/Progress';
 import type { useAuth } from '../auth/AuthContext';
 
 type Api = ReturnType<typeof useAuth>['api'];
@@ -77,28 +78,28 @@ export function OneStackMigration({
             into <strong>{stack}</strong> without replacing a role, then delete the file: it holds
             this connection&rsquo;s ExternalId.
           </p>
-          <button
+          <ActionButton
             className="button button-primary"
             type="button"
-            disabled={busy}
+            busy={busy}
             onClick={() => void complete()}
           >
             I ran it
-          </button>
+          </ActionButton>
         </>
       ) : (
         <>
           <small className="muted">
             This connection uses three stacks. Move it into one, so every update is one stack.
           </small>
-          <button
+          <ActionButton
             className="button button-secondary"
             type="button"
-            disabled={busy}
+            busy={busy}
             onClick={() => void download()}
           >
             Move to one stack
-          </button>
+          </ActionButton>
         </>
       )}
       {error ? (

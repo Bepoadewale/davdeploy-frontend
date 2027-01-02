@@ -36,8 +36,9 @@ describe('hosted authentication callback', () => {
   it('starts callback completion once and explains the pending state', async () => {
     renderCallback();
 
-    expect(screen.getByRole('status')).toHaveTextContent('Completing secure sign-in');
-    expect(screen.getByText('Verifying identity and workspace access.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /completing secure sign-in/i })).toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent('Verifying identity and workspace access');
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
     await waitFor(() => expect(state.auth.completeCallback).toHaveBeenCalledTimes(1));
   });
 

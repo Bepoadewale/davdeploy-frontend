@@ -1,7 +1,8 @@
-import { type ReactNode, useState } from 'react';
+import { Suspense, type ReactNode, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import BrandMark from '../components/BrandMark';
+import { PageLoading } from '../components/Progress';
 import { publicConfigurationIssues } from '../config';
 import { useAsync } from '../hooks/useAsync';
 
@@ -181,7 +182,10 @@ export function AppShell() {
             <span>{issues.join(' ')}</span>
           </div>
         ) : null}
-        <Outlet />
+        {/* The menu stays in place while a page's code loads. */}
+        <Suspense fallback={<PageLoading label="Loading page…" inline />}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   );

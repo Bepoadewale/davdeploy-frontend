@@ -128,8 +128,11 @@ describe('application settings panel', () => {
         body: { health_path: '/home' },
       }),
     );
-    await userEvent.clear(field);
-    await userEvent.type(field, 'home');
+    // Saving reloads the panel, which replaces the field.
+    await waitFor(() => expect(field).not.toBeInTheDocument());
+    const reloaded = await screen.findByLabelText('Health check path');
+    await userEvent.clear(reloaded);
+    await userEvent.type(reloaded, 'home');
     await userEvent.click(screen.getByRole('button', { name: 'Save health check path' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('starts with /');
   });

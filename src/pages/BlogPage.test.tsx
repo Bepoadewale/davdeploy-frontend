@@ -4,10 +4,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import BlogPage from './BlogPage';
 
 const mocks = vi.hoisted(() => ({ profile: null as unknown, request: vi.fn() }));
+const api = { request: mocks.request };
 
 vi.mock('../auth/AuthContext', () => ({
   useAuth: () => ({
-    api: { request: mocks.request },
+    api,
     profile: mocks.profile,
   }),
 }));

@@ -142,6 +142,36 @@ describe('hosted workspace sign-in', () => {
     );
   });
 
+  it('shows progress from the authenticator code until the workspace answers', async () => {
+    auth.startPasswordSignIn.mockResolvedValue({
+      status: 'TOTP_CHALLENGE',
+      email: 'person@example.com',
+      session: 'session-1',
+    });
+    let answer: (value: null) => void = () => undefined;
+    auth.verifyTotpSignIn.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>,
+    );
+    await user.type(screen.getByLabelText('Work email'), 'person@example.com');
+    await user.type(screen.getByLabelText('Password'), 'password');
+    await user.click(screen.getByRole('button', { name: 'Sign in with password' }));
+    await user.type(await screen.findByLabelText('Authenticator code'), '123456');
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Verify and continue' }));
+
+    const bar = screen.getByRole('progressbar', {
+      name: 'Checking your code and opening your workspace',
+    });
+    await waitFor(() => expect(Number(bar.getAttribute('aria-valuenow'))).toBeGreaterThan(0));
+    answer(null);
+    await waitFor(() => expect(bar).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: 'Verify and continue' })).toBeEnabled();
+  });
+
   it('lets customers show and hide their password before submitting it', async () => {
     const user = userEvent.setup();
     render(

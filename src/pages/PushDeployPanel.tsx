@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { ActionButton, ProgressBar } from '../components/Progress';
 import type { useAuth } from '../auth/AuthContext';
 import type { PushDeploySetting } from '../api/contracts';
 import { AsyncRegion } from '../components/AsyncRegion';
 import { useAsync } from '../hooks/useAsync';
+import { useOwnProgress } from '../hooks/useProgress';
 
 type Api = ReturnType<typeof useAuth>['api'];
 
@@ -36,6 +38,7 @@ export function PushDeployPanel({
   const state = useAsync((signal) => api.request<PushDeploySetting>(path, { signal }), [api, path]);
   const [secret, setSecret] = useState('');
   const [busy, setBusy] = useState(false);
+  const approval = useOwnProgress(busy);
   const [error, setError] = useState('');
   const detail = state.data && Array.isArray(state.data.pushes) ? state.data : null;
 
@@ -123,40 +126,46 @@ export function PushDeployPanel({
                     type="checkbox"
                     checked={detail.auto_apply}
                     disabled={busy || !detail.enabled}
-                    onChange={(event) => void change('PUT', { auto_apply: event.target.checked })}
+                    onChange={(event) => {
+                      approval.mark();
+                      void change('PUT', { auto_apply: event.target.checked });
+                    }}
                   />{' '}
                   Deploy image and settings changes without asking (my standing approval)
                 </label>
+                {approval.progress ? (
+                  <ProgressBar label="Saving…" progress={approval.progress} />
+                ) : null}
                 {detail.enabled ? (
                   <>
-                    <button
+                    <ActionButton
                       className="button button-secondary"
                       type="button"
-                      disabled={busy}
+                      busy={busy}
                       onClick={() =>
                         void change('PUT', { auto_apply: detail.auto_apply, rotate_secret: true })
                       }
                     >
                       New webhook secret
-                    </button>
-                    <button
+                    </ActionButton>
+                    <ActionButton
                       className="button button-quiet"
                       type="button"
-                      disabled={busy}
+                      busy={busy}
                       onClick={() => void change('DELETE')}
                     >
                       Turn off
-                    </button>
+                    </ActionButton>
                   </>
                 ) : (
-                  <button
+                  <ActionButton
                     className="button button-primary"
                     type="button"
-                    disabled={busy}
+                    busy={busy}
                     onClick={() => void change('PUT', { auto_apply: false })}
                   >
                     Turn on
-                  </button>
+                  </ActionButton>
                 )}
               </div>
             ) : null}

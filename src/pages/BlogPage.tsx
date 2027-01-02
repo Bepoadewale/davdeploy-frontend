@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { WaitProgress } from '../components/Progress';
 import type { BlogPost } from '../api/contracts';
 import BrandMark from '../components/BrandMark';
 import PublicFooter from '../components/PublicFooter';
@@ -60,7 +61,7 @@ export default function BlogPage() {
             </button>
           </div>
         ) : null}
-        {posts.loading ? <p role="status">Loading posts…</p> : null}
+        <WaitProgress active={posts.loading} label="Loading posts…" />
         {posts.error ? (
           <div className="notice notice-error" role="alert">
             <p>Posts could not be loaded right now.</p>

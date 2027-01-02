@@ -1,4 +1,5 @@
 import { FormEvent, useState } from 'react';
+import { ActionButton, PageLoading } from '../components/Progress';
 import { Link, useParams } from 'react-router-dom';
 import type { BlogComment, BlogPost } from '../api/contracts';
 import BrandMark from '../components/BrandMark';
@@ -20,6 +21,7 @@ export default function BlogPostPage() {
   const { api, profile } = useAuth();
   const [comment, setComment] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const data = useAsync(
     async (signal) => {
@@ -44,6 +46,7 @@ export default function BlogPostPage() {
     event.preventDefault();
     if (!comment.trim()) return;
     setMessage(null);
+    setBusy(true);
     try {
       await api.request(
         commentId ? `/api/v1/blog/comments/${commentId}` : `/api/v1/blog/posts/${slug}/comments`,
@@ -54,15 +57,12 @@ export default function BlogPostPage() {
       data.reload();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Your comment could not be saved.');
+    } finally {
+      setBusy(false);
     }
   }
 
-  if (data.loading)
-    return (
-      <p className="route-loading" role="status">
-        Loading article…
-      </p>
-    );
+  if (data.loading) return <PageLoading label="Loading article…" />;
   if (data.error || !data.data) {
     return (
       <main className="ac3-page ac3-editorial-page">
@@ -106,9 +106,9 @@ export default function BlogPostPage() {
                 maxLength={4000}
                 required
               />
-              <button className="button button-primary" type="submit">
+              <ActionButton className="button button-primary" type="submit" busy={busy}>
                 Post comment
-              </button>
+              </ActionButton>
             </form>
           ) : (
             <p>
@@ -134,9 +134,9 @@ export default function BlogPostPage() {
                     maxLength={4000}
                     required
                   />
-                  <button className="button button-primary" type="submit">
+                  <ActionButton className="button button-primary" type="submit" busy={busy}>
                     Save comment
-                  </button>
+                  </ActionButton>
                   <button
                     className="button button-quiet"
                     type="button"

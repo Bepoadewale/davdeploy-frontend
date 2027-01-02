@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ActionButton } from '../components/Progress';
 import { useSearchParams } from 'react-router-dom';
 import { OneStackMigration } from './OneStackMigration';
 import { useAuth } from '../auth/AuthContext';
@@ -387,11 +388,11 @@ export default function ConnectionsPage() {
                     placeholder="123456789012"
                   />
                 </label>
-                <button
+                <ActionButton
                   className="button button-primary"
                   type="button"
+                  busy={busy}
                   disabled={
-                    busy ||
                     !accountId ||
                     (accessMode === 'existing-role' && !discoveryRoleArn) ||
                     (accessMode === 'connect' && !connectAcknowledged)
@@ -399,7 +400,7 @@ export default function ConnectionsPage() {
                   onClick={() => void beginCloudConnection()}
                 >
                   {accessMode === 'existing-role' ? 'Attach read-only role' : 'Connect account'}
-                </button>
+                </ActionButton>
               </div>
               {state.data.cloud.length ? (
                 <div className="connection-list">
@@ -449,32 +450,34 @@ export default function ConnectionsPage() {
                             I will review the deploy role and its permissions in AWS before creating
                             it.
                           </label>
-                          <button
+                          <ActionButton
                             className="button button-secondary"
-                            disabled={busy || !deployRoleAcknowledged[item.id]}
+                            busy={busy}
+                            disabled={!deployRoleAcknowledged[item.id]}
                             type="button"
                             onClick={() => void beginDeployRoleSetup(item)}
                           >
                             Set up or update deploy role
-                          </button>
+                          </ActionButton>
                         </div>
                       ) : null}
                       {item.plan_role_setup_available && profile?.user.role === 'administrator' ? (
-                        <button
+                        <ActionButton
                           className="button button-secondary"
-                          disabled={busy}
+                          busy={busy}
                           type="button"
                           onClick={() => void beginPlanRoleSetup(item)}
                         >
                           Set up plan-only role
-                        </button>
+                        </ActionButton>
                       ) : null}
                       {item.setup_state === 'SETUP_LINK_GENERATED' ||
                       item.plan_role_setup_state === 'SETUP_LINK_GENERATED' ? (
-                        <button
+                        <ActionButton
                           className="button button-secondary"
-                          disabled={busy}
+                          busy={busy}
                           type="button"
+                          halfLife={10}
                           onClick={() =>
                             void verifyConnection(
                               item.id,
@@ -486,7 +489,7 @@ export default function ConnectionsPage() {
                           item.setup_state !== 'SETUP_LINK_GENERATED'
                             ? 'Verify plan-only role'
                             : 'Verify setup'}
-                        </button>
+                        </ActionButton>
                       ) : null}
                       {item.setup_state === 'VERIFIED' &&
                       !item.plan_role_arn &&
@@ -507,14 +510,14 @@ export default function ConnectionsPage() {
                           onDone={state.reload}
                         />
                       ) : null}
-                      <button
+                      <ActionButton
                         className="button button-quiet"
-                        disabled={busy}
+                        busy={busy}
                         type="button"
                         onClick={() => void disconnect(item.id)}
                       >
                         Disconnect
-                      </button>
+                      </ActionButton>
                       <p className="muted">
                         Disconnecting removes DavDeploy’s connection record only. Tear down active
                         deployments first, then remove the customer role stack from AWS

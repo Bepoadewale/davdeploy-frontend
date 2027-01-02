@@ -1,4 +1,5 @@
 import type { useAuth } from '../auth/AuthContext';
+import { ActionButton } from '../components/Progress';
 import { AsyncRegion } from '../components/AsyncRegion';
 import { useAsync } from '../hooks/useAsync';
 
@@ -60,9 +61,9 @@ export function CustomDomainPanel({ revisionId, api }: { revisionId: string; api
           <p className="eyebrow">Custom domain</p>
           <h2 id="custom-domain-title">{status?.hostname ?? 'Your hostname'}</h2>
         </div>
-        <button className="button" type="button" onClick={state.reload} disabled={state.loading}>
+        <ActionButton className="button" type="button" onClick={state.reload} busy={state.loading}>
           Check DNS again
-        </button>
+        </ActionButton>
       </div>
       <AsyncRegion
         loading={state.loading}
