@@ -79,16 +79,22 @@ export default function StatusPage() {
               : 'Checking service status…'}
         </h1>
         <WaitProgress active={api === 'checking'} label="Checking the API…" hint={null} />
-        <section aria-label="Components">
+        <section aria-labelledby="status-components">
+          <h2 id="status-components">Services</h2>
           <ul className="status-list">
             {components.map(([name, host, state]) => (
               <li key={name} data-state={state}>
-                <b>{name}</b> <small>{host}</small>: <span>{LABEL[state]}</span>
+                <div>
+                  <b>{name}</b> <small>{host}</small>
+                </div>{' '}
+                <span>{LABEL[state]}</span>
               </li>
             ))}
           </ul>
-          <p>
-            {checkedAt ? `Checked from your browser at ${checkedAt.toLocaleTimeString()}. ` : null}
+          <div className="status-check">
+            <p>
+              {checkedAt ? `Checked from your browser at ${checkedAt.toLocaleTimeString()}.` : null}
+            </p>
             <ActionButton
               type="button"
               busy={api === 'checking'}
@@ -97,7 +103,7 @@ export default function StatusPage() {
             >
               Check again
             </ActionButton>
-          </p>
+          </div>
         </section>
         <section aria-labelledby="status-monitoring">
           <h2 id="status-monitoring">Monitoring</h2>

@@ -106,8 +106,10 @@ export default function AboutPage() {
         </section>
 
         <section aria-labelledby="clouds-heading">
-          <p className="ac3-eyebrow">Starting with AWS</p>
-          <h2 id="clouds-heading">Designed for a multicloud future.</h2>
+          <div>
+            <p className="ac3-eyebrow">Starting with AWS</p>
+            <h2 id="clouds-heading">Designed for a multicloud future.</h2>
+          </div>
           <p>
             AWS is DavDeploy&apos;s initial implemented cloud provider. The product is being
             designed to support the infrastructure choices that best fit a customer&apos;s

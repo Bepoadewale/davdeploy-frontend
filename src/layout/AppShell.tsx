@@ -127,9 +127,6 @@ export function AppShell() {
             <b>{profile?.workspace.name ?? 'Workspace'}</b>
             <small>{profile?.user.role ?? 'member'} workspace</small>
           </span>
-          <span className="workspace-chevron" aria-hidden="true">
-            ⌄
-          </span>
         </div>
         <nav aria-label="Workspace navigation">
           <p className="nav-label">Plan and govern</p>

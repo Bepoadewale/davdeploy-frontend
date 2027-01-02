@@ -1,17 +1,4 @@
 .workspace-shell-v2 {
-  --canvas: #f5f3ed;
-  --surface: #fffefa;
-  --surface-subtle: #f1eee7;
-  --ink: #182018;
-  --muted: #686d65;
-  --faint: #959990;
-  --line: #dedbd1;
-  --line-strong: #cbc7bc;
-  --brand: #356da8;
-  --brand-strong: #285985;
-  --brand-soft: #e9f0f7;
-  --success: #1d795e;
-  --success-soft: #e5f1ec;
   --workspace-ink: #182018;
   --workspace-ink-soft: #263126;
   --workspace-canvas: #f5f3ed;
@@ -19,7 +6,7 @@
   --workspace-orange: #ec6b2d;
   --workspace-orange-dark: #c94d17;
   --workspace-green: #1d795e;
-  --workspace-blue: #356da8;
+  --workspace-blue: #17563f;
   color: var(--workspace-ink);
   background: var(--workspace-canvas);
 }
@@ -143,11 +130,6 @@
   color: #aeb8aa;
 }
 
-.workspace-chevron {
-  margin-left: auto;
-  color: #859181;
-}
-
 .workspace-shell-v2 .nav-label {
   margin-top: 20px;
   color: #aeb8aa;
@@ -247,7 +229,7 @@
 }
 
 .workspace-overview-heading .eyebrow {
-  color: #913d1a;
+  color: var(--brand);
 }
 
 .workspace-overview .section-heading .eyebrow {
@@ -272,7 +254,7 @@
   gap: 7px;
   min-height: 44px;
   padding-inline: 17px;
-  background: #913d1a;
+  background: var(--brand);
   border-radius: 9px;
 }
 
@@ -292,7 +274,7 @@
 }
 
 .workspace-first-plan .eyebrow {
-  color: #913d1a;
+  color: var(--brand);
 }
 
 .workspace-first-plan h1 {
@@ -312,7 +294,7 @@
 .workspace-first-plan .button-primary {
   min-height: 44px;
   padding-inline: 18px;
-  background: #913d1a;
+  background: var(--brand);
   border-radius: 9px;
 }
 
@@ -339,7 +321,7 @@
   place-items: center;
   width: 24px;
   height: 24px;
-  color: #913d1a;
+  color: var(--brand);
   background: #fff0e6;
   border-radius: 50%;
   font-size: 11px;
@@ -489,7 +471,7 @@
   width: 32px;
   height: 32px;
   color: var(--workspace-blue);
-  background: #e9f0f7;
+  background: var(--brand-soft);
   border-radius: 8px;
   font-size: 10px;
   font-weight: 850;

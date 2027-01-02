@@ -853,3 +853,41 @@ test('creating an account, resetting a password and setting up a code show progr
   await page.getByRole('button', { name: 'Verify and continue' }).click();
   await counts('Checking your code');
 });
+
+test('fields have borders, line up in their row, and no page scrolls sideways', async ({
+  page,
+}) => {
+  await serve(page);
+  for (const path of ['/plans/new', '/blog/manage', '/connections', '/settings', '/history']) {
+    await open(page, path);
+    await expect(page.getByRole('progressbar')).toHaveCount(0);
+    await expect(page.locator('main h1')).toBeVisible();
+    await expect(page.locator('main').locator('input, select, textarea').first()).toBeVisible();
+    const faults = await page.evaluate(() => {
+      const found: string[] = [];
+      if (document.documentElement.scrollWidth > window.innerWidth + 1)
+        found.push('page scrolls sideways');
+      const fields = [
+        ...document.querySelectorAll<HTMLElement>(
+          'main input:not([type=checkbox]):not([type=radio]):not([type=hidden]), main select, main textarea',
+        ),
+      ].filter((field) => field.getBoundingClientRect().height > 1);
+      for (const field of fields) {
+        const style = getComputedStyle(field);
+        if (parseFloat(style.borderTopWidth) === 0 || style.borderTopStyle === 'none')
+          found.push(`no border: ${field.closest('label')?.textContent ?? field.id}`);
+      }
+      for (const grid of document.querySelectorAll('main .form-grid')) {
+        const tops = fields
+          .filter((field) => grid.contains(field))
+          .map((field) => field.getBoundingClientRect().top)
+          .sort((a, b) => a - b);
+        // Fields in one row share a top edge; the next row starts at least a field lower.
+        if (tops.some((top, i) => i > 0 && top - tops[i - 1] > 1 && top - tops[i - 1] < 40))
+          found.push(`uneven row: ${tops.map(Math.round).join(', ')}`);
+      }
+      return found;
+    });
+    expect(faults, path).toEqual([]);
+  }
+});
