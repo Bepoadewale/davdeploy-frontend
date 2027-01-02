@@ -43,9 +43,9 @@ describe('progress', () => {
     pass(3_000);
     expect(percent()).toBe(50);
     expect(screen.getByText('50%')).toBeInTheDocument();
-    expect(screen.queryByText(/up to 30 seconds/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/about 30 seconds/)).not.toBeInTheDocument();
     pass(3_000);
-    expect(screen.getByText(/up to 30 seconds/)).toBeInTheDocument();
+    expect(screen.getByText(/about 30 seconds/)).toBeInTheDocument();
     rerender(view(false));
     expect(screen.getByText('Events')).toBeInTheDocument();
     expect(screen.getByText('100%')).toBeInTheDocument();
