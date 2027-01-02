@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { AsyncRegion } from '../components/AsyncRegion';
 import { ActionButton } from '../components/Progress';
@@ -10,6 +10,7 @@ interface ConnectedApp {
   name: string;
   host: string | null;
   scopes: { name: string; text: string }[];
+  choices?: { name: string; text: string; required: boolean }[];
   connected_at: string | null;
   last_used_at: string | null;
   expires_at: string;
@@ -77,6 +78,79 @@ function CodeBlock({ code, name }: { code: string; name: string }) {
   );
 }
 
+const DEPLOY = 'davdeploy:deploy';
+
+function PermissionForm({
+  app,
+  busy,
+  onSave,
+  onCancel,
+}: {
+  app: ConnectedApp;
+  busy: boolean;
+  onSave: (scopes: string[]) => void;
+  onCancel: () => void;
+}) {
+  const current = app.scopes.map((scope) => scope.name);
+  const [chosen, setChosen] = useState(current);
+  const unchanged =
+    chosen.length === current.length && chosen.every((scope) => current.includes(scope));
+  return (
+    <form
+      className="permission-form"
+      onSubmit={(event: FormEvent) => {
+        event.preventDefault();
+        onSave(chosen);
+      }}
+    >
+      <fieldset className="authorize-scopes" disabled={busy}>
+        <legend>{app.name} can</legend>
+        {app.choices?.map((choice) => (
+          <label key={choice.name}>
+            <input
+              type="checkbox"
+              checked={choice.required || chosen.includes(choice.name)}
+              disabled={choice.required}
+              onChange={(event) =>
+                setChosen(
+                  event.target.checked
+                    ? [...chosen, choice.name]
+                    : chosen.filter((scope) => scope !== choice.name),
+                )
+              }
+            />
+            <span>{choice.text}</span>
+          </label>
+        ))}
+      </fieldset>
+      {chosen.includes(DEPLOY) && !current.includes(DEPLOY) ? (
+        <div className="notice" role="alert">
+          {app.name} could then change or delete real resources in your AWS account, and add to your
+          AWS bill, without asking you again. It can use only plans a person has approved.
+        </div>
+      ) : null}
+      <div className="authorize-actions">
+        <ActionButton
+          className="button button-primary"
+          type="submit"
+          busy={busy}
+          disabled={busy || unchanged}
+        >
+          Save permissions
+        </ActionButton>
+        <button
+          className="button button-secondary"
+          type="button"
+          disabled={busy}
+          onClick={onCancel}
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
 const day = (value: string) => serverDate(value).toLocaleDateString();
 
 function ConnectedApps() {
@@ -86,6 +160,7 @@ function ConnectedApps() {
     [api],
   );
   const [busy, setBusy] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -102,6 +177,25 @@ function ConnectedApps() {
       apps.refresh();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'The app could not be disconnected.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function changePermissions(app: ConnectedApp, scopes: string[]) {
+    setBusy(app.id);
+    setMessage(null);
+    setError(null);
+    try {
+      await api.request(`/api/v1/agent-access/connections/${encodeURIComponent(app.id)}`, {
+        method: 'PUT',
+        body: { scopes },
+      });
+      setMessage(`${app.name}’s permissions are changed, starting with its next request.`);
+      setEditing(null);
+      apps.refresh();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'The permissions could not be changed.');
     } finally {
       setBusy(null);
     }
@@ -140,16 +234,37 @@ function ConnectedApps() {
                   </span>
                   <span className="muted">{app.scopes.map((scope) => scope.text).join('. ')}.</span>
                 </div>
-                <ActionButton
-                  className="button button-secondary"
-                  type="button"
-                  busy={busy === app.id}
-                  disabled={busy !== null}
-                  aria-label={`Disconnect ${app.name}`}
-                  onClick={() => void disconnect(app)}
-                >
-                  Disconnect
-                </ActionButton>
+                <div className="connected-app-actions">
+                  {app.choices?.length && editing !== app.id ? (
+                    <button
+                      className="button button-secondary"
+                      type="button"
+                      disabled={busy !== null}
+                      aria-label={`Change permissions for ${app.name}`}
+                      onClick={() => setEditing(app.id)}
+                    >
+                      Change permissions
+                    </button>
+                  ) : null}
+                  <ActionButton
+                    className="button button-secondary"
+                    type="button"
+                    busy={busy === app.id && editing !== app.id}
+                    disabled={busy !== null}
+                    aria-label={`Disconnect ${app.name}`}
+                    onClick={() => void disconnect(app)}
+                  >
+                    Disconnect
+                  </ActionButton>
+                </div>
+                {editing === app.id ? (
+                  <PermissionForm
+                    app={app}
+                    busy={busy === app.id}
+                    onSave={(scopes) => void changePermissions(app, scopes)}
+                    onCancel={() => setEditing(null)}
+                  />
+                ) : null}
               </li>
             ))}
           </ul>
@@ -176,7 +291,8 @@ export default function AgentsPage() {
         <h2 id="agent-setup-heading">Connect an AI app</h2>
         <p>
           It can read your projects and create plans. Deploying a plan you approved is a separate
-          choice, off unless you tick it.
+          choice, off unless you tick it. You can change it later with Change permissions above, and
+          an agent can never change it itself.
         </p>
         {APPS.map((app) => (
           <details key={app.name} className="agent-app">
