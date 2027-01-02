@@ -10,7 +10,7 @@ import {
 } from '../hooks/useProgress';
 
 const SLOW_HINT =
-  'Still working. After a quiet spell the workspace takes up to 30 seconds to wake up.';
+  'Still working. After a quiet spell the workspace takes about 30 seconds to wake up.';
 
 /** A labelled 0-100% bar. The percentage is silent for screen readers, which read the bar itself. */
 export function ProgressBar({
